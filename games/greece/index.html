@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>Voyage of the Gods</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+
+  <section id="title" class="screen">
+    <div class="title-wrap">
+      <div class="kicker">An Odyssey for Avi</div>
+      <h1>Voyage of the Gods</h1>
+      <p>Sail nine islands. Outwit monsters. Earn your seat at the Feast of Olympus.</p>
+      <div id="slots"></div>
+      <a class="btn ghost" href="../../">Back to the hub</a>
+    </div>
+  </section>
+
+  <section id="map" class="screen" hidden>
+    <div id="mapArea"></div>
+    <header class="hud">
+      <button class="icon-btn" id="mapPause" aria-label="Pause"><span></span><span></span></button>
+      <div class="hud-pill" id="hudTokens"></div>
+      <div class="hud-pill" id="hudStars"></div>
+      <div class="hud-pill" id="hudGems"></div>
+      <button class="btn small" id="bookBtn">📖 Book of Beasts</button>
+    </header>
+  </section>
+
+  <section id="sail" class="screen" hidden><div id="sailArea"></div></section>
+
+  <section id="story" class="screen" hidden>
+    <div id="storyChar"></div>
+    <div class="dialogue">
+      <div id="storyName"></div>
+      <div id="storyText"></div>
+      <div id="storyBtns"></div>
+    </div>
+  </section>
+
+  <section id="rounds" class="screen" hidden>
+    <button class="btn ghost back" id="roundsBack">◂ Map</button>
+    <div id="roundsChar"></div>
+    <div class="rounds-panel">
+      <div class="kicker" id="roundsWho"></div>
+      <h1 id="roundsTitle"></h1>
+      <p id="roundsHow"></p>
+      <div id="roundCards"></div>
+    </div>
+    <button id="pot" aria-label="Something shiny">🏺</button>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <header class="playbar">
+      <button class="btn ghost small" id="quitBtn">◂ Leave</button>
+      <div id="playTitle"></div>
+      <button class="btn small hint" id="hintBtn">💡 Hint</button>
+    </header>
+    <div id="playArea"></div>
+  </section>
+
+  <section id="results" class="screen" hidden>
+    <div id="resultsBox"></div>
+  </section>
+
+  <section id="book" class="screen" hidden>
+    <header class="playbar">
+      <button class="btn ghost small" id="bookBack">◂ Map</button>
+      <div>Book of Beasts</div>
+      <div id="bookCount"></div>
+    </header>
+    <div id="bookGrid"></div>
+  </section>
+
+  <div id="toast" hidden></div>
+</div>
+<div class="rotate">Turn the iPad sideways to sail!</div>
+
+<script src="../../config.js"></script>
+<script src="../../catalog.js"></script>
+<script src="../../hub.js"></script>
+<script src="js/data.js"></script>
+<script src="js/hubapi.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sail.js"></script>
+<script src="js/games/lyre.js"></script>
+<script src="js/games/riddles.js"></script>
+<script src="js/games/pegasus.js"></script>
+<script src="js/games/circe.js"></script>
+<script src="js/games/cyclops.js"></script>
+<script src="js/games/medusa.js"></script>
+<script src="js/games/hydra.js"></script>
+<script src="js/games/maze.js"></script>
+<script src="js/games/strait.js"></script>
+<script src="js/games/feast.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Avi's Hub">
+<meta name="theme-color" content="#14182b">
+<meta name="robots" content="noindex, nofollow">
+<title>Avi's Adventure Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg class="bg" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="1120" cy="60" r="160" fill="#1f2440"/>
+    <path d="M0 820 L0 560 L260 820z" fill="#1f2440"/>
+    <rect x="1040" y="700" width="90" height="90" fill="none" stroke="#2b3157" stroke-width="3" transform="rotate(20 1085 745)"/>
+    <circle cx="70" cy="70" r="36" fill="none" stroke="#2b3157" stroke-width="3"/>
+    <path d="M560 20 l20 34 h-40z" fill="#2b3157"/>
+  </svg>
+<div id="stage" class="stage">
+
+  <!-- Unlock screen -->
+  <section id="lock" class="screen" hidden>
+    <div class="lock-box">
+      <div class="avatar big" aria-hidden="true"></div>
+      <h1>Avi's Adventure Hub</h1>
+      <p class="muted">Say the secret password to enter.</p>
+      <form id="lockForm" autocomplete="off">
+        <label for="lockInput" class="sr">Password</label>
+        <input id="lockInput" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Secret password">
+        <button type="submit" class="btn primary">Enter</button>
+      </form>
+      <p id="lockMsg" class="msg" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Main hub -->
+  <section id="hub" class="screen" hidden>
+    <header class="top">
+      <h1>Avi's Adventure Hub</h1>
+      <div class="top-right">
+        <div id="gemChip" class="gem-chip" aria-label="Gems"></div>
+        <button id="trophyBtn" class="icon-chip" aria-label="Trophy shelf"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffcf4a" stroke-width="2" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8M9 18h6"/></svg><span>Trophies</span></button>
+        <button id="customizeBtn" class="player"><span class="avatar" aria-hidden="true"></span><span class="pname"><span id="playerName">Avi</span><small id="playerTitle"></small></span><span class="chip-hint">Wardrobe</span></button>
+      </div>
+    </header>
+    <div id="grid" class="grid">
+      <div class="slot" style="grid-area:a"></div>
+      <div class="slot" style="grid-area:b"></div>
+      <div class="slot" style="grid-area:c"></div>
+      <div class="slot" style="grid-area:d"></div>
+      <div class="avatar-spot"><canvas id="hubAvatar" aria-label="Avi's 3D character"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Wardrobe (all shopping happens here) -->
+  <section id="custom" class="screen" hidden>
+    <header class="top">
+      <h1 class="small">Wardrobe</h1>
+      <div class="top-right"><div id="wardGems" class="gem-chip" aria-label="Gems"></div><button id="customSave" class="btn primary">Done</button></div>
+    </header>
+    <div class="custom-body">
+      <div class="preview">
+        <div id="canvasWrap" class="canvas-wrap"><canvas id="customAvatar" aria-label="Avatar preview"></canvas><p class="muted hint">Drag to spin</p></div>
+        <div id="preview2d" class="preview2d" hidden></div>
+        <p id="wardMsg" class="msg ward-msg" aria-live="polite"></p>
+      </div>
+      <div class="ward-right">
+        <div id="wardTabs" class="tabs" role="tablist"></div>
+        <div id="customOptions" class="options"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trophy shelf -->
+  <section id="trophies" class="screen" hidden>
+    <header class="top">
+      <h1 class="small">Trophy shelf <span id="trophyCount" class="count"></span></h1>
+      <button id="trophyBack" class="btn primary">Back</button>
+    </header>
+    <div id="trophyTabs" class="tabs"></div>
+    <div class="shelf-wrap"><canvas id="shelfCanvas" aria-label="Trophy shelf"></canvas></div>
+    <div id="trophyInfo" class="trophy-info" aria-live="polite">Tap a trophy to see how to win it.</div>
+  </section>
+
+  <button id="parentBtn" class="parent-btn" aria-label="Parent mode (press and hold)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+  </button>
+</div>
+
+<!-- Parent password -->
+<div id="pinModal" class="modal" hidden>
+  <form id="pinForm" class="sheet small" autocomplete="off">
+    <h2>Parent mode</h2>
+    <label for="pinInput">Parent password</label>
+    <input id="pinInput" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p id="pinMsg" class="msg" aria-live="polite"></p>
+    <div class="row"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">Open</button></div>
+  </form>
+</div>
+
+<!-- Parent panel -->
+<div id="parentModal" class="modal" hidden>
+  <div class="sheet wide">
+    <div class="row between"><h2>Parent mode</h2><button class="btn" data-close>Done</button></div>
+    <div class="cols3">
+      <div>
+        <h3>Player</h3>
+        <label for="setName">Player name</label>
+        <input id="setName" type="text">
+        <h3>Games on the hub</h3>
+        <div id="gameToggles"></div>
+        <h3>Unlock everything in a game</h3>
+        <p class="muted small">Opens every level, chamber or race so Avi can jump anywhere.</p>
+        <div id="contentToggles"></div>
+      </div>
+      <div>
+        <h3>Play settings</h3>
+        <label for="setTimers">Timers in games</label>
+        <select id="setTimers"><option value="normal">Normal</option><option value="relaxed">Relaxed (extra time)</option><option value="off">Off</option></select>
+        <label for="setBreak">Break reminder</label>
+        <select id="setBreak"><option value="0">Off</option><option value="20">Every 20 minutes</option><option value="30">Every 30 minutes</option><option value="45">Every 45 minutes</option><option value="60">Every hour</option></select>
+        <button id="testBreak" class="btn">Show the break screen now</button>
+        <label class="check"><input id="setRemember" type="checkbox"> Stay unlocked on this iPad</label>
+        <label class="check"><input id="setUnlockAll" type="checkbox"> Unlock all earned outfits and hats</label>
+        <h3>Gems <span id="parentGems" class="count"></span></h3>
+        <div class="row left"><button class="btn" data-gems="50">+50</button><button class="btn" data-gems="200">+200</button><button class="btn" data-gems="-50">-50</button></div>
+        <div id="gemLog" class="gem-log"></div>
+      </div>
+      <div>
+        <h3>Passwords</h3>
+        <label for="setUnlock">New unlock password</label>
+        <input id="setUnlock" type="text" autocapitalize="off" placeholder="Leave blank to keep">
+        <label for="setParent">New parent password</label>
+        <input id="setParent" type="text" autocapitalize="off" placeholder="Leave blank to keep">
+        <button id="savePw" class="btn">Save passwords</button>
+        <p id="parentMsg" class="msg" aria-live="polite"></p>
+        <h3>Danger zone</h3>
+        <label for="resetWhich">Reset progress for</label>
+        <select id="resetWhich"><option value="">Everything</option></select>
+        <div class="row left"><button id="resetProgress" class="btn warn">Reset</button><button id="lockNow" class="btn">Lock the app now</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="rotate" class="rotate"><p>Turn the iPad sideways to play.</p></div>
+
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="hub.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

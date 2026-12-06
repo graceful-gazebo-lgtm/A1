@@ -1,0 +1,222 @@
+// The hub wardrobe: every purchase in the whole app happens here (games have no shops).
+// Tabs: Outfits, Hats, Extras (accessories + titles), Lightsaber, Jedi gear, Boat, Stable.
+const C = () => window.HUB_CATALOG;
+const GEM = '<svg class="gem" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#7fd4ff"/><path d="M2 9h20M9 3l3 18M15 3l-3 18M6 3l3 6M18 3l-3 6" stroke="#14182b" stroke-width="1" fill="none" opacity=".35"/></svg>';
+const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- avatar params from the wardrobe ----------
+export function avatarLook() {
+  const w = Hub.wardrobe().avatar || {}, old = Hub.avatar() || {};
+  const look = {
+    outfit: w.outfit || ({ default: 'outfit:everyday', jedi: 'outfit:jedi_robe', greek: 'outfit:sailor', explorer: 'outfit:explorer', roman: 'outfit:charioteer' }[old.outfit]) || 'outfit:everyday',
+    hat: w.hat || (old.hat ? 'hat:' + old.hat : 'hat:none'),
+    outfitColor: w.outfitColor || old.outfitColor || '#ffffff',
+    hatColor: w.hatColor || old.hatColor || '#ffffff',
+    acc: Object.assign({}, w.acc),
+    title: w.title || null
+  };
+  if (!Hub.has(look.outfit)) look.outfit = 'outfit:everyday';
+  if (!Hub.has(look.hat)) look.hat = 'hat:none';
+  Object.keys(look.acc).forEach((k) => { if (look.acc[k] && !Hub.has('acc:' + accId(k))) look.acc[k] = false; });
+  return look;
+}
+const accId = (slot) => ({ saber: 'saber', cape: 'faction_cape', palette: 'scribe_palette' }[slot]);
+export function avatarParams(look) {
+  look = look || avatarLook();
+  const o = C().outfits.find((x) => x.id === look.outfit) || C().outfits[0];
+  const h = C().hats.find((x) => x.id === look.hat) || C().hats[0];
+  const rome = Hub.progress('rome');
+  return {
+    outfit: o.body,
+    outfitColor: look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff'),
+    hat: h.model, hatColor: look.hatColor,
+    acc: Object.assign({}, look.acc),
+    saber: Hub.saber(),
+    capeColor: rome.factionColor || Hub.stable().paint || '#c43c2c'
+  };
+}
+
+// ---------- 2D previews (placeholder art until Julian's images arrive) ----------
+function bladeFill(b) { return b === 'rainbow' ? 'url(#rb)' : b; }
+export function saberSVG(sab) {
+  const cat = C().saber, s = Object.assign({ emitter: 'classic_ring', switch: 'single_button', grip: 'ribbed_rubber', pommel: 'round_cap', accents: 'none', metal: 'silver', blade: 'blue' }, sab || {});
+  const metal = (cat.metals.find((m) => m[0] === s.metal) || cat.metals[0])[2];
+  const blade = (cat.blades.find((b) => b[0] === s.blade) || cat.blades[0])[2];
+  const grip = { ribbed_rubber: '#2a2a30', wrapped_leather: '#6b4423', carved_wood: '#9a6a35', ridged_metal: metal }[s.grip] || '#2a2a30';
+  const ribs = s.grip === 'ribbed_rubber' || s.grip === 'ridged_metal' ? [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${118 + i * 14}" y="148" width="6" height="44" fill="#000" opacity=".25"/>`).join('') : s.grip === 'wrapped_leather' ? [0, 1, 2, 3, 4].map((i) => `<path d="M${116 + i * 18} 192 l14 -44" stroke="#3d2614" stroke-width="4"/>`).join('') : '';
+  const emitter = { classic_ring: `<rect x="290" y="140" width="40" height="60" rx="6" fill="${metal}"/>`, flared_shroud: `<path d="M290 146 L338 128 L338 212 L290 194z" fill="${metal}"/>`, curved_claw: `<path d="M290 144 L330 132 Q346 170 330 208 L290 196z" fill="${metal}"/><path d="M332 132 q14 -6 8 -16" stroke="${metal}" stroke-width="8" fill="none"/>`, vented_emitter: `<rect x="290" y="138" width="44" height="64" rx="4" fill="${metal}"/><rect x="298" y="146" width="6" height="48" fill="#222"/><rect x="312" y="146" width="6" height="48" fill="#222"/>` }[s.emitter] || '';
+  const sw = { single_button: `<circle cx="250" cy="146" r="9" fill="#ff4d4d"/>`, double_slider: `<rect x="232" y="138" width="14" height="10" rx="3" fill="#ffcf4d"/><rect x="256" y="138" width="14" height="10" rx="3" fill="#4dd2ff"/>`, glowing_dial: `<circle cx="250" cy="146" r="11" fill="#9b6bff"/><circle cx="250" cy="146" r="5" fill="#e6dcff"/>` }[s.switch] || '';
+  const pommel = { round_cap: `<circle cx="96" cy="170" r="26" fill="${metal}"/>`, spike: `<path d="M110 146 L60 170 L110 194z" fill="${metal}"/>`, ring: `<circle cx="88" cy="170" r="22" fill="none" stroke="${metal}" stroke-width="10"/>`, tiny_droid_head: `<circle cx="94" cy="170" r="26" fill="#f2f2f2"/><circle cx="90" cy="162" r="7" fill="#2f6fb0"/><rect x="74" y="172" width="40" height="6" fill="${metal}"/>` }[s.pommel] || '';
+  const acc = { none: '', gold_bands: `<rect x="212" y="142" width="8" height="56" fill="#e8c04a"/><rect x="276" y="142" width="8" height="56" fill="#e8c04a"/>`, belt_clip: `<rect x="160" y="196" width="36" height="14" rx="4" fill="${metal}"/>`, glowing_stripes: `<rect x="212" y="166" width="72" height="6" fill="${blade === 'rainbow' ? '#fff' : blade}"/>`, dangling_charm: `<path d="M120 194 q-4 30 6 40" stroke="#e8c04a" stroke-width="3" fill="none"/><circle cx="126" cy="240" r="9" fill="#ff6bd5"/>` }[s.accents] || '';
+  const dots = s.blade === 'polka_dot' ? [0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${380 + i * 80}" cy="${160 + (i % 2) * 20}" r="8" fill="#fff"/>`).join('') : '';
+  const kazoo = s.blade === 'kazoo' ? `<path d="M340 150 L900 160 L900 180 L340 190z" fill="${blade}"/><circle cx="905" cy="170" r="18" fill="#e8c04a"/>` : `<rect x="338" y="152" width="560" height="36" rx="18" fill="${bladeFill(blade)}" opacity=".35"/><rect x="338" y="160" width="556" height="20" rx="10" fill="${bladeFill(blade)}"/><rect x="338" y="165" width="552" height="10" rx="5" fill="#fff" opacity=".8"/>`;
+  return `<svg viewBox="40 60 900 220" width="100%" role="img" aria-label="Lightsaber preview"><defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff3b3b"/><stop offset=".25" stop-color="#ffe14d"/><stop offset=".5" stop-color="#3dff6e"/><stop offset=".75" stop-color="#3fa9ff"/><stop offset="1" stop-color="#b36bff"/></linearGradient></defs>
+    ${kazoo}${dots}<rect x="106" y="146" width="100" height="48" rx="8" fill="${grip}"/>${ribs}<rect x="204" y="138" width="88" height="64" rx="8" fill="${metal}"/>${emitter}${sw}${pommel}${acc}</svg>`;
+}
+export function boatSVG(b) {
+  const hullCol = { rowboat: '#8a5a2b', fishing: '#6b4423', bireme: '#4a2f1a', trireme: '#3a2414' }[b.hull] || '#8a5a2b';
+  const len = { rowboat: 300, fishing: 380, bireme: 460, trireme: 520 }[b.hull] || 300;
+  const x0 = 300 - len / 2, x1 = 300 + len / 2;
+  const oars = { rowboat: 2, fishing: 0, bireme: 8, trireme: 12 }[b.hull] || 0;
+  const pattern = { plain: '', waves: '<path d="M250 150 q15 -10 30 0 t30 0 t30 0" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/><path d="M250 180 q15 -10 30 0 t30 0 t30 0" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/>', greek_key: '<path d="M250 200 h20 v-14 h-10 v7 h14 v7 h20 v-14 h-10 v7 h14 v7 h20" stroke="#fff" stroke-width="4" fill="none"/>', owl_eyes: '<circle cx="280" cy="150" r="16" fill="#fff"/><circle cx="330" cy="150" r="16" fill="#fff"/><circle cx="280" cy="150" r="7" fill="#1c1c1c"/><circle cx="330" cy="150" r="7" fill="#1c1c1c"/>', stars: '<path d="M285 130 l5 12 13 1 -10 8 3 13 -11 -7 -11 7 3 -13 -10 -8 13 -1z" fill="#ffe14d"/><path d="M330 175 l4 9 10 1 -8 6 2 10 -8 -5 -8 5 2 -10 -8 -6 10 -1z" fill="#ffe14d"/>', stripes: '<rect x="250" y="125" width="110" height="14" fill="#fff" opacity=".85"/><rect x="250" y="165" width="110" height="14" fill="#fff" opacity=".85"/><rect x="250" y="205" width="110" height="10" fill="#fff" opacity=".85"/>' }[b.sailPattern] || '';
+  const fig = { owl: '🦉', dolphin: 'D', pegasus: 'P', golden_ram: 'R', rubber_duck: 'Q', grumpy_goat: 'G', snail: 'S', hydra_shades: 'H' }[b.figurehead] || '';
+  const figCol = { owl: '#a8763a', dolphin: '#6fa8c9', pegasus: '#f4efe6', golden_ram: '#e8c04a', rubber_duck: '#ffd23f', grumpy_goat: '#c9b38a', snail: '#c27a4a', hydra_shades: '#4f9a3a' }[b.figurehead] || '#a8763a';
+  const flagMark = { meander: '<path d="M318 64 h8 v-6 h-5 v3 h7 v3 h8" stroke="#fff" stroke-width="2" fill="none"/>', wave: '<path d="M316 62 q6 -6 12 0 t12 0" stroke="#fff" stroke-width="3" fill="none"/>', sun: '<circle cx="330" cy="62" r="7" fill="#ffe14d"/>', trident: '<path d="M330 54 v16 M324 56 v6 h12 v-6" stroke="#ffe14d" stroke-width="2.5" fill="none"/>', owl: '<circle cx="326" cy="62" r="4" fill="#fff"/><circle cx="335" cy="62" r="4" fill="#fff"/>', laurel: '<path d="M322 68 q2 -12 8 -14 M338 68 q-2 -12 -8 -14" stroke="#a8e6a1" stroke-width="3" fill="none"/>' }[b.flag] || '';
+  const oarLines = Array.from({ length: oars }, (_, i) => { const x = x0 + 60 + i * ((len - 120) / Math.max(1, oars - 1)); return `<path d="M${x} 262 l-24 50" stroke="#c9a46a" stroke-width="5"/>`; }).join('');
+  return `<svg viewBox="0 0 600 360" width="100%" role="img" aria-label="Boat preview">
+    <rect width="600" height="360" fill="#8fd3e8"/><rect y="290" width="600" height="70" fill="#1f6f9a"/>
+    <rect x="296" y="50" width="8" height="215" fill="#5a3a22"/>
+    <path d="M304 52 h44 v24 h-44z" fill="#c43c2c"/>${flagMark}
+    <path d="M240 110 h130 q12 60 0 120 h-130 q-12 -60 0 -120z" fill="${b.sailColor}" stroke="#00000022" stroke-width="2"/>${pattern}
+    ${oarLines}<path d="M${x0} 250 h${len} l-30 50 h-${len - 60}z" fill="${hullCol}"/><rect x="${x0}" y="246" width="${len}" height="10" fill="#c9a46a"/>
+    <circle cx="${x1 + 8}" cy="236" r="26" fill="${figCol}" stroke="#3a2414" stroke-width="3"/><text x="${x1 + 8}" y="245" text-anchor="middle" font-size="24" font-family="Space Grotesk, sans-serif" fill="#3a2414">${fig === '🦉' ? 'O' : fig}</text>
+    <text x="20" y="345" font-size="13" fill="#ffffffcc" font-family="Inter, sans-serif">Placeholder drawing: Julian's boat art goes here</text></svg>`;
+}
+export function stableSVG(st) {
+  const plume = { none: null, red: '#c43c2c', blue: '#2f6fb0', green: '#2f8f4e', white: '#f4efe6', gold: '#e8c04a', purple: '#7b4bc4' };
+  const em = { none: '', eagle: 'E', lion: 'L', dolphin: 'D', sun: 'S', owl: 'O', wolf: 'W' }[st.emblem] || '';
+  const p = plume[st.plume], bl = plume[st.blanket];
+  return `<svg viewBox="0 0 600 360" width="100%" role="img" aria-label="Chariot preview">
+    <rect width="600" height="360" fill="#f3d9a4"/><rect y="280" width="600" height="80" fill="#e0b878"/>
+    <ellipse cx="180" cy="200" rx="110" ry="46" fill="#8a5a2b"/><rect x="250" y="150" width="34" height="30" rx="10" fill="#8a5a2b"/><path d="M280 150 l40 -40 l16 10 l-30 46z" fill="#8a5a2b"/>
+    ${[100, 140, 220, 260].map((x) => `<rect x="${x}" y="230" width="16" height="60" rx="6" fill="#6b4423"/>`).join('')}
+    ${bl ? `<path d="M120 170 h120 v50 h-120z" fill="${bl}" opacity=".9"/>` : ''}${p ? `<path d="M318 108 q10 -40 30 -50 q-6 30 -14 56z" fill="${p}"/>` : ''}
+    <path d="M330 140 h200 v100 h-200z" fill="${st.paint}" stroke="#3a2414" stroke-width="4"/><circle cx="430" cy="270" r="42" fill="none" stroke="#3a2414" stroke-width="10"/>
+    ${em ? `<circle cx="430" cy="185" r="26" fill="#e8c04a"/><text x="430" y="194" text-anchor="middle" font-size="24" font-family="Space Grotesk, sans-serif" fill="#3a2414">${em}</text>` : ''}
+    <text x="350" y="130" font-size="22" font-family="Space Grotesk, sans-serif" fill="#3a2414">Level ${st.chariotLevel}</text>
+    <text x="20" y="345" font-size="13" fill="#3a2414aa" font-family="Inter, sans-serif">Placeholder drawing: race models come with the chariot game</text></svg>`;
+}
+function jediSVG(g) {
+  const acc = { party_hat: '<path d="M0 -70 l18 40 h-36z" fill="#ff6bd5"/>', bow_tie: '<path d="M-16 20 l16 8 l16 -8 v16 l-16 -8 l-16 8z" fill="#c43c2c"/>', sunglasses: '<rect x="-26" y="-14" width="22" height="12" rx="4" fill="#111"/><rect x="4" y="-14" width="22" height="12" rx="4" fill="#111"/>', propeller: '<path d="M-20 -46 h40" stroke="#3fa9ff" stroke-width="5"/><rect x="-3" y="-46" width="6" height="14" fill="#c43c2c"/>', chef_hat: '<ellipse cx="0" cy="-52" rx="22" ry="16" fill="#fff"/><rect x="-14" y="-42" width="28" height="12" fill="#fff"/>', tiny_cape: '<path d="M-24 10 l-14 46 h76 l-14 -46z" fill="#7b4bc4"/>' };
+  const tibbo = `<g transform="translate(170 210)"><circle r="40" fill="#c9a46a"/><circle cx="-14" cy="-6" r="7" fill="#111"/><circle cx="14" cy="-6" r="7" fill="#111"/><path d="M-30 -30 l-14 -24 M30 -30 l14 -24" stroke="#c9a46a" stroke-width="8"/>${acc[g.tibbo] || ''}</g>`;
+  const hex = `<g transform="translate(420 200)"><circle r="36" fill="#3a3c44"/><circle r="14" fill="#ff3b3b"/><path d="M-30 30 l-10 30 M30 30 l10 30 M0 36 v34" stroke="#3a3c44" stroke-width="5"/>${acc[g.hex] || ''}</g>`;
+  return `<svg viewBox="0 0 600 360" width="100%" role="img" aria-label="Sidekicks preview"><rect width="600" height="360" fill="#1a1f38"/>${tibbo}${hex}
+    <text x="170" y="300" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Tibbo</text><text x="420" y="300" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Hex</text>
+    <text x="20" y="345" font-size="13" fill="#ffffff88" font-family="Inter, sans-serif">Placeholder drawing: Jedi Trials art goes here</text></svg>`;
+}
+
+// ---------- the wardrobe controller ----------
+export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, msgEl, onAvatarChange }) {
+  let tab = 'outfits', look = avatarLook(), armed = null, armTimer = 0;
+  const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Extras'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
+
+  function say(text) { msgEl.textContent = text; clearTimeout(say.t); say.t = setTimeout(() => { msgEl.textContent = ''; }, 3500); }
+  function paintGems() { gemsEl.innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; }
+
+  // One tile per item. key = ownership key; equipped = boolean; onEquip = what to do once owned.
+  function tile({ key, name, sub, equipped, onEquip, swatch }) {
+    const b = document.createElement('button');
+    b.className = 'tile' + (equipped ? ' on' : '');
+    const owned = key ? Hub.has(key) : true;
+    const price = key ? Hub.priceOf(key) : 0;
+    let status;
+    if (equipped) status = 'Wearing';
+    else if (owned) status = 'Tap to use';
+    else if (price != null) status = GEM + ' ' + price;
+    else status = LOCK + ' Earn it';
+    if (!owned && price == null) b.classList.add('locked');
+    b.innerHTML = (swatch ? `<span class="tile-sw" style="background:${swatch}"></span>` : '') + `<b>${esc(name)}</b>` + (sub ? `<small>${esc(sub)}</small>` : '') + `<span class="tile-st">${status}</span>`;
+    b.addEventListener('click', () => {
+      if (Hub.has(key || '') || !key) { onEquip(); render(); return; }
+      if (price == null) { say(Hub.earnInfo(key) ? 'Unlock it: ' + Hub.earnInfo(key) + '.' : 'Keep playing to unlock this!'); return; }
+      if (armed !== key) { armed = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; render(); }, 4000); render(); return; }
+      if (Hub.gems() < price) { say('You need ' + (price - Hub.gems()) + ' more Gems. Play a game to earn some!'); armed = null; render(); return; }
+      Hub.buy(key); armed = null; say('Bought ' + name + '!'); onEquip(); render();
+    });
+    if (armed === key && !owned) { b.classList.add('armed'); b.querySelector('.tile-st').innerHTML = 'Buy for ' + GEM + ' ' + price + '? Tap again'; }
+    return b;
+  }
+  function swatches(colors, current, onPick, label) {
+    const row = document.createElement('div'); row.className = 'swatches';
+    colors.forEach((c) => {
+      const b = document.createElement('button'); b.className = 'sw' + (c === current ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', label + ' ' + c);
+      b.addEventListener('click', () => { onPick(c); render(); }); row.appendChild(b);
+    });
+    return row;
+  }
+  function section(title, nodes, grid = true) {
+    const wrap = document.createElement('div'); wrap.className = 'opt';
+    const h = document.createElement('h3'); h.textContent = title; wrap.appendChild(h);
+    const g = document.createElement('div'); g.className = grid ? 'tiles' : '';
+    nodes.forEach((n) => g.appendChild(n)); wrap.appendChild(g); box.appendChild(wrap);
+  }
+  function setLook(patch) { look = Object.assign({}, look, patch); Hub.setWardrobe('avatar', look); onAvatarChange(avatarParams(look)); }
+
+  const builders = {
+    outfits() {
+      section('Outfits', C().outfits.map((o) => tile({ key: o.id, name: o.name, sub: o.placeholder ? 'Stand-in look for now' : '', equipped: look.outfit === o.id, onEquip: () => setLook({ outfit: o.id }) })));
+      section('Outfit color', [swatches(C().tints, look.outfitColor, (c) => setLook({ outfitColor: c }), 'Outfit color')], false);
+    },
+    hats() {
+      section('Hats', C().hats.map((h) => tile({ key: h.id, name: h.name, sub: h.placeholder ? 'Stand-in look for now' : '', equipped: look.hat === h.id, onEquip: () => setLook({ hat: h.id }) })));
+      section('Hat color', [swatches(C().tints.slice(0, 6), look.hatColor, (c) => setLook({ hatColor: c }), 'Hat color')], false);
+    },
+    extras() {
+      section('Wear with any outfit', C().accessories.map((a) => tile({ key: a.id, name: a.name, sub: a.slot === 'saber' && !Hub.saber() ? 'Build it in Jedi Trials first' : '', equipped: !!look.acc[a.slot], onEquip: () => setLook({ acc: Object.assign({}, look.acc, { [a.slot]: !look.acc[a.slot] }) }) })));
+      section('Title on your badge', [tile({ name: 'No title', equipped: !look.title, onEquip: () => setLook({ title: null }) })].concat(C().titles.map((t) => tile({ key: t.id, name: t.name, equipped: look.title === t.id, onEquip: () => setLook({ title: t.id }) }))));
+    },
+    saber() {
+      const cat = C().saber, sab = Object.assign({ emitter: 'classic_ring', switch: 'single_button', grip: 'ribbed_rubber', pommel: 'round_cap', accents: 'none', metal: 'silver', blade: 'blue' }, Hub.saber() || {});
+      if (!Hub.saber()) { const p = document.createElement('p'); p.className = 'muted note'; p.textContent = "You'll build your first saber in Jedi Trials. You can shop for parts and blades now."; box.appendChild(p); }
+      const setS = (patch) => { if (Hub.saber()) Hub.setSaber(patch); else Hub.setWardrobe('saberDraft', patch); if (look.acc.saber) onAvatarChange(avatarParams(look)); };
+      const cur = Object.assign({}, sab, Hub.saber() ? {} : (Hub.wardrobe().saberDraft || {}));
+      section('Blade color', cat.blades.map((b) => tile({ key: 'blade:' + b[0], name: b[1], swatch: b[2] === 'rainbow' ? 'linear-gradient(90deg,#ff3b3b,#ffe14d,#3dff6e,#3fa9ff,#b36bff)' : b[2], equipped: cur.blade === b[0], onEquip: () => setS({ blade: b[0] }) })));
+      Object.keys(cat.slots).forEach((slot) => section(cat.slotNames[slot], cat.slots[slot].map((r) => tile({ key: 'saber:' + slot + ':' + r[0], name: r[1], equipped: cur[slot] === r[0], onEquip: () => setS({ [slot]: r[0] }) }))));
+      section('Metal', cat.metals.map((mt) => tile({ key: 'metal:' + mt[0], name: mt[1], swatch: mt[2], equipped: cur.metal === mt[0], onEquip: () => setS({ metal: mt[0] }) })));
+      preview2d.innerHTML = saberSVG(cur);
+    },
+    jedi() {
+      const g = Hub.jediGear(), c = C().jediGear;
+      section('Robes for your Jedi Trials hero', c.robes.map((r) => tile({ key: 'robe:' + r[0], name: r[1], sub: r[2] === 'light' ? 'Light side' : 'Dark side', equipped: g[r[2] === 'light' ? 'robeLight' : 'robeDark'] === r[0], onEquip: () => Hub.setWardrobe('jedi', { [r[2] === 'light' ? 'robeLight' : 'robeDark']: r[0] }) })));
+      ['tibbo', 'hex'].forEach((who) => section((who === 'tibbo' ? 'Tibbo' : 'Hex') + "'s accessory", [tile({ name: 'Nothing', equipped: !g[who], onEquip: () => Hub.setWardrobe('jedi', { [who]: null }) })].concat(c.sidekick.map((a) => tile({ key: 'sidekick:' + a[0], name: a[1], sub: 'One purchase works for both', equipped: g[who] === a[0], onEquip: () => Hub.setWardrobe('jedi', { [who]: a[0] }) })))));
+      preview2d.innerHTML = jediSVG(Hub.jediGear());
+    },
+    boat() {
+      const b = Hub.boat(), c = C().boat;
+      const part = (k, title) => section(title, c[k].map((r) => tile({ key: 'boat:' + k + ':' + r[0], name: r[1], equipped: b[k] === r[0], onEquip: () => Hub.setWardrobe('boat', { [k]: r[0] }) })));
+      part('hull', 'Hull'); part('figurehead', 'Figurehead');
+      section('Sail color (free)', [swatches(c.sailColors, b.sailColor, (col) => Hub.setWardrobe('boat', { sailColor: col }), 'Sail color')], false);
+      part('sailPattern', 'Sail pattern'); part('flag', 'Flag');
+      preview2d.innerHTML = boatSVG(Hub.boat());
+    },
+    stable() {
+      const st = Hub.stable(), c = C().stable;
+      section('Horses', c.horses.map((h) => tile({ key: 'stable:horse:' + h[0], name: h[1], sub: h[3], equipped: false, onEquip: () => say(h[1] + ' lives in your stable. Pick your team before a race.') })));
+      const next = c.chariotLevels.find((l) => l[0] === st.chariotLevel + 1);
+      const up = document.createElement('button'); up.className = 'tile' + (next ? '' : ' on');
+      up.innerHTML = next ? `<b>Upgrade chariot to level ${next[0]}</b><small>Faster and sturdier</small><span class="tile-st">${GEM} ${next[1]}</span>` : '<b>Chariot level 5</b><small>The best in Rome!</small><span class="tile-st">Maxed out</span>';
+      up.addEventListener('click', () => {
+        if (!next) return;
+        if (armed !== 'chariot') { armed = 'chariot'; render(); return; }
+        armed = null;
+        if (Hub.gems() < next[1]) { say('You need ' + (next[1] - Hub.gems()) + ' more Gems.'); render(); return; }
+        Hub.addGems(-next[1], 'Chariot level ' + next[0], 'hub'); Hub.setWardrobe('stable', { chariotLevel: next[0] }); say('Your chariot is now level ' + next[0] + '!'); render();
+      });
+      if (armed === 'chariot' && next) { up.classList.add('armed'); up.querySelector('.tile-st').innerHTML = 'Buy for ' + GEM + ' ' + next[1] + '? Tap again'; }
+      section('Chariot', [up]);
+      const part = (k, list, title) => section(title, list.map((r) => tile({ key: 'stable:' + k + ':' + r[0], name: r[1], equipped: st[k] === r[0], onEquip: () => Hub.setWardrobe('stable', { [k]: r[0] }) })));
+      part('emblem', c.emblems, 'Chariot emblem');
+      section('Chariot paint (free)', [swatches(c.paints, st.paint, (col) => { Hub.setWardrobe('stable', { paint: col }); if (look.acc.cape) onAvatarChange(avatarParams(look)); }, 'Paint')], false);
+      part('plume', c.plumes, 'Horse plume'); part('blanket', c.blankets, 'Horse blanket');
+      preview2d.innerHTML = stableSVG(Hub.stable());
+    }
+  };
+
+  function render() {
+    paintGems();
+    tabsBox.innerHTML = '';
+    TABS.forEach(([id, label]) => { const b = document.createElement('button'); b.className = 'tab' + (tab === id ? ' on' : ''); b.textContent = label; b.addEventListener('click', () => { tab = id; armed = null; box.scrollTop = 0; render(); }); tabsBox.appendChild(b); });
+    const keep = box.scrollTop;
+    box.innerHTML = '';
+    const avatarTab = ['outfits', 'hats', 'extras'].includes(tab);
+    canvasWrap.hidden = !avatarTab; preview2d.hidden = avatarTab;
+    builders[tab]();
+    box.scrollTop = keep;
+  }
+  return {
+    open() { look = avatarLook(); tab = 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
+    look: () => look,
+    render
+  };
+}

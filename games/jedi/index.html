@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>Star Wars: Two Paths of the Force</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" class="side-light">
+
+  <!-- Title -->
+  <section id="title" class="screen">
+    <div class="title-text">
+      <div class="kicker">Star Wars</div>
+      <h1>Two Paths of the Force</h1>
+      <p>Choose your side, young one.</p>
+    </div>
+    <button class="btn primary big-start" id="firstStart" hidden>Begin your story</button>
+    <div class="side-cards">
+      <div class="side-card light" data-side="light">
+        <h2>Light side</h2>
+        <p>Train in secret with a Jedi and help the Rebels.</p>
+        <div class="side-progress"></div>
+        <button class="btn primary play">Begin</button>
+        <button class="btn ghost restart" hidden>Start over</button>
+      </div>
+      <div class="side-card dark" data-side="dark">
+        <h2>Dark side</h2>
+        <p>Serve the Empire and hunt for the Rebels' base.</p>
+        <div class="side-progress"></div>
+        <button class="btn primary play">Begin</button>
+        <button class="btn ghost restart" hidden>Start over</button>
+      </div>
+    </div>
+    <button class="btn ghost replay-prologue" id="replayPrologue" hidden>Replay the prologue</button>
+    <a class="btn ghost hub-link" href="../../">Back to the hub</a>
+  </section>
+
+  <!-- Sith name picker -->
+  <section id="names" class="screen" hidden>
+    <h1>Every dark-side apprentice needs a name.</h1>
+    <p>Pick yours.</p>
+    <div id="nameGrid"></div>
+  </section>
+
+  <!-- Story -->
+  <section id="story" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="pauseBtn" aria-label="Pause"><span></span><span></span></button>
+      <div id="chapterLabel"></div>
+      <div id="holoCount" title="Holocrons found"></div>
+      <div id="meter" aria-label="Light and Dark meter"><div class="fill-light"></div><div class="fill-dark"></div><span class="tick"></span></div>
+    </header>
+    <div class="spread">
+      <div class="page">
+        <div id="text"></div>
+        <div id="timer" hidden><div></div></div>
+        <div id="choices"></div>
+      </div>
+      <div class="picture" id="picture">
+        <div class="bg" id="bg"></div>
+        <div id="chars"></div>
+        <div id="bubble" hidden></div>
+        <button id="holocron" hidden aria-label="Hidden holocron"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Overlays -->
+  <div id="chapterCard" class="overlay" hidden><div class="card-inner"><div class="num"></div><div class="name"></div></div></div>
+  <div id="chapterEnd" class="overlay" hidden><div class="panel"><h2></h2><div class="stars"></div><p class="summary"></p><button class="btn primary next">Continue</button></div></div>
+  <div id="pause" class="overlay" hidden><div class="panel"><h2>Paused</h2><button class="btn primary" id="resumeBtn">Resume</button><button class="btn" id="titleBtn">Choose a side</button><a class="btn" href="../../">Back to the hub</a></div></div>
+  <div id="wordPop" hidden><b></b><span></span></div>
+  <div id="minigame" class="overlay" hidden></div>
+  <div id="toast" hidden></div>
+</div>
+
+<script src="../../config.js"></script>
+<script src="../../catalog.js"></script>
+<script src="../../hub.js"></script>
+<script>Hub.requireUnlock('../../');</script>
+<script src="vendor/ink.js"></script>
+<script src="story/jedi.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

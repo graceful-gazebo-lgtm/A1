@@ -1,0 +1,383 @@
+// Voyage of the Gods: screens, save slots, the sea map, story scenes and results.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const api = G.api, art = G.art, audio = G.audio;
+  const ALL = G.ISLANDS.concat([G.FEAST, G.BONUS]);
+  const byId = (id) => ALL.find((i) => i.id === id);
+  G.games = G.games || {};
+
+  let slotN = 1, S = null; // current slot data
+
+  // ---------- stage scaling ----------
+  function fit() {
+    const s = Math.min(window.innerWidth / 1180, window.innerHeight / 820);
+    $('stage').style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+
+  // ---------- screens ----------
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
+    const t = $('toast'); if (t) t.hidden = true;
+  }
+  function save() { S.updated = Date.now(); api.saveSlot(slotN, S); }
+  function newSlot() {
+    return { started: Date.now(), at: 'ithaca', tokens: {}, stars: {}, cards: {}, pots: {}, seen: {}, lexicon: {}, introDone: false, feastDone: false, bonusDone: false };
+  }
+  const islandStars = () => G.ROUTE.reduce((a, id) => a + (S.stars[id] || 0), 0);
+  const allStars = () => api.totalStars(S);
+
+  function isOpen(id) {
+    if (api.allOpen()) return true;
+    if (id === 'olympus') return G.ROUTE.every((r) => S.tokens[r]) && islandStars() >= G.FEAST_STARS;
+    if (id === 'underworld') return S.feastDone;
+    const i = G.ROUTE.indexOf(id);
+    return i === 0 || !!S.tokens[G.ROUTE[i - 1]];
+  }
+
+  // ---------- title ----------
+  function title() {
+    show('title');
+    const box = $('slots'); box.innerHTML = '';
+    [1, 2].forEach((n) => {
+      const d = api.loadSlot(n);
+      const c = el('div', 'slot-card');
+      if (d) {
+        const tokens = Object.keys(d.tokens || {}).length;
+        c.innerHTML = '<h3>Voyage ' + n + '</h3><p>' + tokens + ' of 9 tokens · ' + api.totalStars(d) + ' stars' + (d.feastDone ? ' · Feast done!' : '') + '</p>';
+        const go = el('button', 'btn primary', 'Continue'); go.onclick = () => start(n, d);
+        const del = el('button', 'btn ghost small', 'Start over');
+        del.onclick = () => confirmBox('Start Voyage ' + n + ' over? Its stars and cards will be erased.', () => { api.clearSlot(n); title(); });
+        c.append(go, del);
+      } else {
+        c.innerHTML = '<h3>Voyage ' + n + '</h3><p>A brand-new adventure.</p>';
+        const go = el('button', 'btn primary', 'New voyage'); go.onclick = () => start(n, null);
+        c.append(go);
+      }
+      box.append(c);
+    });
+  }
+
+  function start(n, data) {
+    slotN = n; S = data || newSlot();
+    S.lexicon = S.lexicon || {}; S.seen = S.seen || {}; S.pots = S.pots || {};
+    save();
+    if (!S.introDone) {
+      story(G.INTRO, 'ithaca', () => { S.introDone = true; save(); map(); });
+    } else map();
+  }
+
+  // ---------- sea map ----------
+  function map(arrivedAt) {
+    show('map');
+    const m = $('mapArea'); m.innerHTML = '';
+    art.bg(m, 'seamap');
+    if (!art.url('greece_bg_seamap')) m.classList.add('ph-map'); else m.classList.remove('ph-map');
+    // route line
+    const pts = [{ x: 110, y: 735 }].concat(G.ROUTE.map((id) => byId(id))).concat([G.FEAST]);
+    const svg = '<svg class="route" viewBox="0 0 1180 820"><path d="M' + pts.map((p) => p.x + ' ' + (p.y - 8)).join(' L') + '" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/></svg>';
+    m.insertAdjacentHTML('beforeend', svg);
+    // Ithaca
+    const home = el('div', 'isle home', '<div class="dot">🏠</div><b>Ithaca</b>'); home.style.left = '110px'; home.style.top = '735px'; m.append(home);
+    ALL.forEach((isl) => {
+      if (isl.id === 'underworld' && !S.feastDone && !api.allOpen()) return;
+      const open = isOpen(isl.id);
+      const n = el('button', 'isle' + (open ? '' : ' locked') + (S.tokens[isl.id] || (isl.id === 'olympus' && S.feastDone) ? ' done' : ''));
+      n.style.left = isl.x + 'px'; n.style.top = isl.y + 'px';
+      const st = S.stars[isl.id] || 0;
+      n.innerHTML = '<div class="dot">' + (open ? (isl.icon || art.emoji(isl.char)) : '☁️') + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
+      n.onclick = () => {
+        audio.unlock();
+        if (!open) {
+          audio.sfx('bad');
+          if (isl.id === 'olympus') {
+            const missing = G.ROUTE.filter((r) => !S.tokens[r]).length;
+            toast(missing ? 'Olympus opens when you have all 9 tokens. ' + missing + ' to go!' : 'Olympus needs ' + G.FEAST_STARS + ' island stars. You have ' + islandStars() + '. Replay islands to earn more!');
+          } else toast('The mist is too thick. Win the island before this one first.');
+          return;
+        }
+        travel(isl);
+      };
+      m.append(n);
+    });
+    // boat
+    const at = byId(S.at) || { x: 110, y: 735 };
+    const b = el('div', 'map-boat', art.boat(api.boat(), 110));
+    b.style.left = at.x + 'px'; b.style.top = at.y + 'px';
+    m.append(b);
+    $('hudStars').textContent = '⭐ ' + allStars();
+    $('hudGems').textContent = '💎 ' + api.gems();
+    $('hudTokens').textContent = '🏺 ' + G.ROUTE.filter((r) => S.tokens[r]).length + '/9';
+    // first-time hint
+    if (!S.tokens.delos) toast('Tap Delos to set sail!', 3500);
+  }
+  function starStr(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
+
+  function travel(isl) {
+    const from = byId(S.at) || { x: 110, y: 735 };
+    const sailKind = G.SAIL_LEGS[isl.id];
+    const arrive = () => { S.at = isl.id; save(); islandIntro(isl); };
+    if (S.at === isl.id) return islandIntro(isl);
+    if (sailKind) {
+      show('sail');
+      G.sail.start($('sailArea'), { kind: sailKind, timeScale: api.timeScale(), boat: api.boat(),
+        onDone: (r) => {
+          if (r.coins) { api.addGems(r.coins, 'sail run'); }
+          if (sailKind === 'sirens' && !S.cards.sirens) { S.cards.sirens = true; save(); checkBeastKeeper(); cardPopup('sirens', arrive); }
+          else arrive();
+        } });
+      return;
+    }
+    // quick glide on the map
+    const b = document.querySelector('.map-boat');
+    audio.sfx('splash');
+    b.animate([{ left: from.x + 'px', top: from.y + 'px' }, { left: isl.x + 'px', top: isl.y + 'px' }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(arrive, 950);
+  }
+
+  // ---------- island: story then rounds ----------
+  function islandIntro(isl) {
+    if (!S.seen[isl.id]) story(isl.story, isl.id, () => { S.seen[isl.id] = true; save(); rounds(isl); });
+    else rounds(isl);
+  }
+
+  function rounds(isl) {
+    show('rounds');
+    art.bg($('rounds'), isl.id);
+    $('roundsTitle').textContent = isl.name;
+    $('roundsWho').textContent = isl.who;
+    $('roundsHow').textContent = isl.howTo;
+    const ch = $('roundsChar'); ch.innerHTML = ''; ch.append(art.char(isl.char));
+    const box = $('roundCards'); box.innerHTML = '';
+    const won = S.stars[isl.id] || 0;
+    isl.rounds.forEach((label, i) => {
+      const k = i + 1, open = k <= won + 1, done = k <= won;
+      const c = el('button', 'round-card' + (done ? ' done' : '') + (open ? '' : ' locked'));
+      c.innerHTML = '<div class="rstar">' + (done ? '★' : '☆') + '</div><b>Round ' + k + '</b><span>' + label + '</span>' + (k === 1 && !done ? '<em>Wins the token</em>' : '');
+      c.onclick = () => { if (!open) { audio.sfx('bad'); toast('Win round ' + (k - 1) + ' first.'); return; } play(isl, k); };
+      box.append(c);
+    });
+    // hidden drachma pot
+    const pot = $('pot');
+    pot.hidden = !!S.pots[isl.id] || isl.id === 'olympus';
+    pot.style.left = (180 + ((isl.x * 7) % 700)) + 'px';
+    pot.onclick = () => { S.pots[isl.id] = true; save(); api.addGems(G.GEMS.potPerIsland, 'drachma pot'); audio.sfx('coin'); toast('You found a hidden pot of drachmas! +' + G.GEMS.potPerIsland + ' 💎'); pot.hidden = true; };
+  }
+
+  function play(isl, k) {
+    show('play');
+    $('playTitle').textContent = isl.name + ' · Round ' + k;
+    const host = $('playArea'); host.innerHTML = '';
+    art.bg(host, isl.id);
+    let hintFn = null, finished = false;
+    $('hintBtn').hidden = true;
+    const ctx = {
+      round: k, island: isl, timeScale: api.timeScale(), host,
+      setHint(fn) { hintFn = fn; $('hintBtn').hidden = !fn; },
+      toast, sfx: audio.sfx, note: audio.note, art,
+      trophy(id) { award(id); },
+      bonk(msg) { audio.sfx('bonk'); bonkFlash(msg); },
+      done(result) { if (finished) return; finished = true; cleanup(); roundWon(isl, k, result || {}); },
+      quit() { cleanup(); rounds(isl); }
+    };
+    $('hintBtn').onclick = () => { audio.sfx('tap'); if (hintFn) hintFn(); };
+    let stopFn = null;
+    const cleanup = () => { if (stopFn) { try { stopFn(); } catch (e) {} stopFn = null; } };
+    $('quitBtn').onclick = () => { cleanup(); finished = true; rounds(isl); };
+    const g = G.games[isl.game];
+    if (!g) { host.append(el('div', 'empty', 'This mini-game is being built.')); return; }
+    stopFn = g.start(host, ctx) || null;
+  }
+
+  function roundWon(isl, k, result) {
+    const prev = S.stars[isl.id] || 0;
+    const firstWin = k > prev;
+    let gems = 0, newCard = null, newToken = false;
+    if (firstWin) { S.stars[isl.id] = k; gems += G.GEMS.perNewStar; } else gems += G.GEMS.perReplayRound;
+    if (k === 1 && firstWin) {
+      if (isl.id === 'olympus') { /* feast handled after round 3 */ }
+      else { S.tokens[isl.id] = true; newToken = true; }
+      if (isl.card && !S.cards[isl.card]) { S.cards[isl.card] = true; newCard = isl.card; }
+      if (isl.id === 'strait' && !S.cards.charybdis) S.cards.charybdis = true;
+      if (isl.id === 'gorgon') { api.unlock('hat:medusa'); api.flag('medusa'); }
+      if (isl.id === 'delos') award('first_voyage');
+      if (isl.id === 'underworld') S.bonusDone = true;
+    }
+    const feastNow = isl.id === 'olympus' && k === 3 && !S.feastDone;
+    if (feastNow) { S.feastDone = true; S.tokens.olympus = true; api.unlock('outfit:sailor'); api.unlock('hat:laurel'); award('feast_of_olympus'); }
+    if (allStars() >= 18) { api.unlock('outfit:hoplite'); api.flag('hoplite'); award('hoplite'); }
+    save();
+    api.addGems(gems, isl.id + ' round ' + k);
+    checkBeastKeeper();
+    audio.sfx('win');
+    results(isl, k, { firstWin, gems, newCard, newToken, feastNow });
+  }
+
+  function checkBeastKeeper() { if (G.CARDS.every((c) => S.cards[c.id])) award('beast_keeper'); }
+
+  function results(isl, k, r) {
+    show('results');
+    art.bg($('results'), isl.id);
+    const box = $('resultsBox'); box.innerHTML = '';
+    const stars = S.stars[isl.id] || 0;
+    box.append(el('h2', '', r.firstWin ? (k === 1 && isl.id !== 'olympus' ? 'Token won!' : 'Round ' + k + ' complete!') : 'Nice replay!'));
+    box.append(el('div', 'big-stars', starStr(stars)));
+    if (k === 1 && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); }
+    if (r.newToken) box.append(el('p', 'reward', '🏺 ' + isl.token));
+    box.append(el('p', 'reward', '💎 +' + r.gems + ' Gems'));
+    const row = el('div', 'row center');
+    const next = el('button', 'btn primary', k < 3 ? 'Round ' + (k + 1) : 'Back to the map');
+    next.onclick = () => {
+      if (r.feastNow) return story(G.ENDING, 'olympus', () => map());
+      if (r.newCard) return cardPopup(r.newCard, () => (k < 3 ? play(isl, k + 1) : map()));
+      k < 3 ? play(isl, k + 1) : map();
+    };
+    const back = el('button', 'btn', 'Map');
+    back.onclick = () => (r.newCard ? cardPopup(r.newCard, () => map()) : r.feastNow ? story(G.ENDING, 'olympus', () => map()) : map());
+    row.append(back, next); box.append(row);
+    audio.sfx('star');
+  }
+
+  // ---------- story pages ----------
+  function story(pages, bgId, onDone) {
+    show('story');
+    let i = 0;
+    const page = () => {
+      const p = pages[i];
+      art.bg($('story'), p.bg || bgId);
+      const ch = $('storyChar'); ch.innerHTML = '';
+      if (p.who && p.who !== 'narrator') ch.append(art.char(p.who));
+      $('storyName').textContent = (G.CHARS[p.who] || {}).name || '';
+      $('storyText').innerHTML = lexify(p.text);
+      const btns = $('storyBtns'); btns.innerHTML = '';
+      const next = () => { audio.sfx('page'); i++; if (i < pages.length) page(); else onDone(); };
+      if (p.choices) {
+        p.choices.forEach((c) => {
+          const b = el('button', 'btn choice', c.label);
+          b.onclick = () => {
+            audio.unlock(); audio.sfx('tap');
+            $('storyText').innerHTML = lexify(c.reply);
+            btns.innerHTML = '';
+            const n = el('button', 'btn primary', 'Next ▸'); n.onclick = next; btns.append(n);
+          };
+          btns.append(b);
+        });
+      } else {
+        const n = el('button', 'btn primary', i < pages.length - 1 ? 'Next ▸' : "Let's go!"); n.onclick = () => { audio.unlock(); next(); }; btns.append(n);
+      }
+    };
+    page();
+  }
+
+  // [[word|definition]] -> tappable word
+  function lexify(t) {
+    return t.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (m, w, d) => '<button class="lex" data-def="' + d.replace(/"/g, '&quot;') + '">' + w + '</button>');
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.lex'); if (!b) return;
+    audio.sfx('tap');
+    const word = b.textContent, def = b.dataset.def;
+    if (S) { S.lexicon[word] = def; save(); }
+    toast('<b>' + word + '</b>: ' + def, 4000);
+  });
+
+  // ---------- Book of Beasts ----------
+  function book() {
+    show('book');
+    const g = $('bookGrid'); g.innerHTML = '';
+    G.CARDS.forEach((c) => {
+      const have = S.cards[c.id];
+      const b = el('button', 'beast' + (have ? '' : ' locked'));
+      b.innerHTML = '<div class="beast-art">' + (have ? cardArt(c.id) : '?') + '</div><b>' + (have ? c.name : '???') + '</b>';
+      b.onclick = () => { if (have) cardPopup(c.id); else { audio.sfx('bad'); toast('Not found yet. Keep sailing!'); } };
+      g.append(b);
+    });
+    $('bookCount').textContent = Object.keys(S.cards).filter((k) => G.CARDS.some((c) => c.id === k)).length + ' of 10 found';
+  }
+  function cardArt(id) {
+    const u = art.url('greece_card_' + id);
+    if (u) return '<img src="' + u + '" alt="">';
+    const ch = G.CHARS[id] || { emoji: id === 'charybdis' ? '🌀' : id === 'sirens' ? '🧜‍♀️' : '❓' };
+    return '<span class="pot-ph">' + (id === 'charybdis' ? '🌀' : id === 'sirens' ? '🧜‍♀️' : ch.emoji) + '</span>';
+  }
+  function cardPopup(id, after) {
+    const c = G.CARDS.find((x) => x.id === id);
+    const m = el('div', 'modal');
+    const s = el('div', 'card-big');
+    s.innerHTML = '<div class="kicker">' + (after ? 'New Book of Beasts card!' : 'Book of Beasts') + '</div>' +
+      '<div class="card-frame"><div class="beast-art big">' + cardArt(id) + '</div>' +
+      '<div class="card-info"><h2>' + c.name + '</h2><div class="say">Say it: ' + c.say + '</div>' +
+      '<div class="stats">' + Object.entries(c.stats).map(([k, v]) => '<div><span>' + k + '</span><i style="width:' + v * 10 + '%"></i><b>' + v + '</b></div>').join('') + '</div>' +
+      '<ul>' + c.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
+      '<p class="note">Avi says: "' + c.note + '"</p></div></div>';
+    const ok = el('button', 'btn primary', after ? 'Add to my book' : 'Close');
+    ok.onclick = () => { m.remove(); if (after) after(); };
+    s.append(ok); m.append(s); $('stage').append(m);
+    audio.sfx('star');
+  }
+
+  // ---------- trophies ----------
+  function award(id) {
+    if (!api.awardTrophy(id)) return;
+    const t = G.TROPHIES.find((x) => x.id === id);
+    toast('🏆 Trophy: <b>' + t.name + '</b>', 3500);
+  }
+
+  // ---------- little UI helpers ----------
+  let toastTimer = null;
+  function toast(html, ms) {
+    const t = $('toast'); t.innerHTML = html; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms || 2600);
+  }
+  function bonkFlash(msg) {
+    const f = el('div', 'bonk', '💫 ' + (msg || 'Bonk!'));
+    $('stage').append(f); setTimeout(() => f.remove(), 1200);
+  }
+  function confirmBox(text, yes) {
+    const m = el('div', 'modal'), s = el('div', 'sheet small');
+    s.append(el('p', '', text));
+    const row = el('div', 'row');
+    const no = el('button', 'btn', 'Cancel'); no.onclick = () => m.remove();
+    const y = el('button', 'btn warn', 'Yes'); y.onclick = () => { m.remove(); yes(); };
+    row.append(no, y); s.append(row); m.append(s); $('stage').append(m);
+  }
+  G.ui = { toast, el };
+
+  // ---------- pause ----------
+  function pause() {
+    const m = el('div', 'modal'), s = el('div', 'sheet small');
+    s.append(el('h2', '', 'Paused'));
+    const add = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.onclick = () => { m.remove(); fn && fn(); }; s.append(b); };
+    add('Resume', null, 'primary');
+    add('Book of Beasts', () => book());
+    add('Words I found', () => words());
+    add('Sea map', () => map());
+    add('Save and go to the hub', () => { location.href = '../../'; });
+    m.append(s); $('stage').append(m);
+  }
+  function words() {
+    const m = el('div', 'modal'), s = el('div', 'sheet');
+    s.append(el('h2', '', 'Words I found'));
+    const list = Object.entries(S.lexicon);
+    s.append(el('div', 'words', list.length ? list.map(([w, d]) => '<p><b>' + w + '</b>: ' + d + '</p>').join('') : '<p>Tap the underlined words in the story to collect them.</p>'));
+    const ok = el('button', 'btn primary', 'Close'); ok.onclick = () => m.remove(); s.append(ok);
+    m.append(s); $('stage').append(m);
+  }
+
+  // ---------- boot ----------
+  async function boot() {
+    api.requireUnlock();
+    fit();
+    await art.init();
+    document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+    window.addEventListener('hub:break', (e) => { G.paused = !!(e.detail && e.detail.on); });
+    $('mapPause').onclick = pause;
+    $('bookBtn').onclick = () => { audio.sfx('tap'); book(); };
+    $('bookBack').onclick = () => map();
+    $('roundsBack').onclick = () => map();
+    title();
+  }
+  G.main = { debugWin: (id, k) => roundWon(byId(id), k, {}), map, rounds: (id) => rounds(byId(id)), play: (id, k) => play(byId(id), k), state: () => S, book, start };
+  document.addEventListener('DOMContentLoaded', boot);
+})();

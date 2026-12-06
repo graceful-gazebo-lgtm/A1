@@ -1,0 +1,283 @@
+// Voyage of the Gods: islands, story text, cards, trophies.
+// Story text: [[word|definition]] makes a tappable vocabulary word.
+// Pages are shown one at a time. A page with `choices` shows buttons; each choice adds its own reply line.
+window.G = window.G || {};
+G.games = G.games || {};
+
+G.ISLANDS = [
+  {
+    id: 'delos', name: 'Delos', who: 'Apollo', char: 'apollo', game: 'lyre', x: 240, y: 640, token: 'Golden lyre string',
+    howTo: 'Apollo plays a tune on his lyre. Play it back on the same strings, in the same order. The strings are a real C major scale, just like the white keys on a piano.',
+    rounds: ['4-note tunes', '6-note tunes', 'A whole melody, names hidden'],
+    story: [
+      { who: 'glaukos', text: "Delos! The island where Apollo was born. Every stone here hums a little. Hear it?" },
+      { who: 'apollo', text: "Ah, a sailor with [[curious|eager to know or learn something]] eyes. I am Apollo, god of music and light. Odysseus could never carry a tune. Can you?",
+        choices: [
+          { label: 'I play the piano!', reply: "A pianist! Then my lyre will feel like home. Eight strings, eight notes, C to C." },
+          { label: 'I can try.', reply: "Trying is the first note of every song. Listen closely." }
+        ] },
+      { who: 'apollo', text: "Play back what I play, and the golden string of my lyre is yours." }
+    ],
+    win: "Bravo! The Muses will be jealous. Take this golden string, and remember: music is just patterns that make you happy.",
+    ends: 'befriended'
+  },
+  {
+    id: 'thebes', name: 'Thebes Road', who: 'The Sphinx', char: 'sphinx', game: 'riddles', x: 190, y: 455, token: 'Riddle stone', card: 'sphinx',
+    howTo: 'The Sphinx asks riddles. Tap the answer you think is right. Wrong answers just get a clue, so think it through.',
+    rounds: ['5 riddles', '5 harder riddles', '5 riddle-master riddles'],
+    story: [
+      { who: 'glaukos', text: "Careful. That rock ahead has a lion's body, an eagle's wings and a woman's face. And it is looking at us." },
+      { who: 'sphinx', text: "No one passes the road to Thebes without answering my riddles. Many have tried. Many have [[stammered|spoken with pauses and repeated sounds because of nerves]]." },
+      { who: 'sphinx', text: "Are you afraid, little sailor?",
+        choices: [
+          { label: 'Not even a little.', reply: "Bold. I like bold. Bold is delicious. I mean... bold is interesting." },
+          { label: 'A little. But I love riddles.', reply: "Honest. Honesty is rare on this road. Let us begin." }
+        ] }
+    ],
+    win: "Hmph. You think like a lion and remember like an elephant. The road is yours. And... could you tell me another riddle sometime?",
+    ends: 'befriended'
+  },
+  {
+    id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 300, y: 275, token: 'Silver feather', card: 'pegasus',
+    howTo: 'Drag up and down to steer Pegasus. Grab laurel leaves. When a sum appears, fly through the cloud with the right answer.',
+    rounds: ['Sums within 20', 'Adding and taking away', 'Sums within 100'],
+    story: [
+      { who: 'glaukos', text: "Mount Helicon, home of the Muses. And look up! That's Pegasus, the winged horse, doing loop-the-loops." },
+      { who: 'pegasus', text: "Neeeigh! A visitor! Do you want a ride? Most people fall off. It's very funny. For me." },
+      { who: 'glaukos', text: "Pegasus loves riddles of numbers. The cloud gates only open for the right answer. Ready to [[soar|fly high and smoothly]]?",
+        choices: [
+          { label: 'Up, up and away!', reply: "Hold on to the mane. Not the wings. Never the wings." },
+          { label: 'Is there a seatbelt?', reply: "A what? Just hold on to the mane." }
+        ] }
+    ],
+    win: "You didn't fall off once! Take one of my silver feathers. When you need me, I'll be in the clouds.",
+    ends: 'befriended'
+  },
+  {
+    id: 'aeaea', name: 'Aeaea', who: 'Circe', char: 'circe', game: 'circe', x: 500, y: 175, token: 'Potion of undoing',
+    howTo: 'First, use the clues to work out which sailor drank which potion. Tap a square once for ✗ and twice for ✓. Then pour the cure: tap vials of 100, 10 and 1 drops until you hit the exact number.',
+    rounds: ['Easy clues, small cure', 'Trickier clues, bigger cure', 'Tough clues, top-up cure'],
+    story: [
+      { who: 'glaukos', text: "Aeaea. Circe's island. Odysseus told you about this place, remember? She turned his crew into pigs." },
+      { who: 'circe', text: "Another of Odysseus's sailors! I'll be honest, that was a long time ago and I've [[mellowed|become calmer and gentler with time]]. Mostly." },
+      { who: 'circe', text: "But this morning, some fishermen came for lunch and drank from my potion shelf without asking. Now they oink. Can you work out who drank what, and mix the cure?",
+        choices: [
+          { label: 'I love a mystery.', reply: "Excellent. Here are the clues the pigs gave me. Well, the oinks. I translated." },
+          { label: 'Will I turn into a pig?', reply: "Only if you drink something. Don't drink anything." }
+        ] }
+    ],
+    win: "Clever, clever sailor. The fishermen are fishermen again, and only a little bit muddy. Take a bottle of my Potion of Undoing. Just in case.",
+    ends: 'befriended'
+  },
+  {
+    id: 'cyclops', name: 'Cyclops Isle', who: 'Polyphemus', char: 'polyphemus', game: 'cyclops', x: 720, y: 165, token: 'Tuft of wool', card: 'polyphemus',
+    howTo: 'Polyphemus pats the ground, feeling for sailors. Red squares show where he will pat next. Hide under sheep, wait if you need to, and reach the boat.',
+    rounds: ['Two easy caves', 'Two trickier caves', 'Two very tricky caves'],
+    story: [
+      { who: 'glaukos', text: "Uh oh. This is the island of Polyphemus, the Cyclops. The one Odysseus tricked by saying his name was Nobody." },
+      { who: 'polyphemus', text: "WHO GOES THERE? I smell... a SAILOR! Are you one of NOBODY'S sailors?",
+        choices: [
+          { label: 'Who, me? No-body.', reply: "NOBODY?! NOT AGAIN! Sheep, guard the exit! Nobody escapes this time!" },
+          { label: "I'm Avi.", reply: "AVI? Never heard of you. Doesn't matter. Nobody leaves my cave!" }
+        ] },
+      { who: 'glaukos', text: "He can't see well, but he pats around with those huge hands. Sheep are our friends today. Stay [[stealthy|quiet and careful so no one notices you]]." }
+    ],
+    win: "Where did he GO? NOBODY ESCAPED AGAIN! ...Fine. Fine! I'm going back to bed.",
+    ends: 'defeated'
+  },
+  {
+    id: 'gorgon', name: "Gorgon's Isle", who: 'Medusa', char: 'medusa', game: 'medusa', x: 920, y: 255, token: 'Bronze mirror shard', card: 'medusa',
+    howTo: "Medusa's stare shoots across the garden in straight lines. Tap Athena's shields to turn them, bouncing the stare until it reaches the great mirror.",
+    rounds: ['Two warm-up gardens', 'Two twisty gardens', 'Two maze gardens'],
+    story: [
+      { who: 'glaukos', text: "Don't look directly at anything with snakes for hair. Seriously. All these statues used to be visitors." },
+      { who: 'medusa', text: "Ssso. Another sightseer. Do you like my garden? I call it Ssstatues of People Who Looked." },
+      { who: 'athena', text: "Avi, it's Athena. I've left my polished bronze shields in her garden. Angle them so her own stare bounces back at her. She'll freeze, but only for a hundred years or so.",
+        choices: [
+          { label: 'Only a hundred?', reply: "Give or take. Gorgons are very [[resilient|able to recover quickly from trouble]]." },
+          { label: "Got it. Don't look.", reply: "Good. Look at the shields, never at her." }
+        ] }
+    ],
+    win: "Ssstop! What's thaaat... is that ME? I look... rocky.  (Medusa freezes into a statue, mid-hiss, with one snake sticking its tongue out.)",
+    ends: 'defeated'
+  },
+  {
+    id: 'lerna', name: 'Lerna', who: 'The Hydra', char: 'hydra', game: 'hydra', x: 1010, y: 445, token: 'Torch of Lerna', card: 'hydra',
+    howTo: 'Every swamp has a Hydra with a number of heads. CLUB: 3 heads off, but 1 grows back (−2). TORCH: 1 head off for good (−1), uses a torch. SWORD: 1 head off, but 2 grow back (+1). Get to exactly zero heads.',
+    rounds: ['Small Hydras', 'Bigger Hydras', 'Huge Hydras, few moves'],
+    story: [
+      { who: 'glaukos', text: "The swamp of Lerna. Smells like old socks and bad decisions. That's where the Hydra lives." },
+      { who: 'hydra', text: "HISS! Hiss! Hiss? Hello! Hi! Go away! (Each head says something different. They do not agree on anything.)" },
+      { who: 'glaukos', text: "Cut off one head and two grow back. It's a [[conundrum|a confusing and difficult problem]]. You'll have to plan every move like a math problem.",
+        choices: [
+          { label: 'Math is my weapon!', reply: "Then count carefully, hero." },
+          { label: 'How many heads is too many?', reply: "Any number above zero, honestly." }
+        ] }
+    ],
+    win: "(All the heads try to escape in different directions at once, and the Hydra ties itself into a big, grumpy knot.)",
+    ends: 'defeated'
+  },
+  {
+    id: 'crete', name: 'Crete', who: 'The Minotaur', char: 'minotaur', game: 'maze', x: 880, y: 620, token: "Ariadne's thread spool", card: 'minotaur',
+    howTo: "Use the arrows to walk through the Labyrinth. Ariadne's thread shows where you've been. Don't let the Minotaur see you down a straight corridor. Find the exit.",
+    rounds: ['The outer maze', 'The middle maze', 'The heart of the Labyrinth'],
+    story: [
+      { who: 'ariadne', text: "Welcome to Crete. I'm Ariadne, princess of the palace. Under it is the Labyrinth, and in the Labyrinth is... my half-brother. The Minotaur." },
+      { who: 'ariadne', text: "Take this ball of thread. Tie one end at the door and it will lead you home. Inside, it is easy to get [[disoriented|confused about where you are]]." },
+      { who: 'minotaur', text: "(From deep below) MOOOOOO-RRRRR!",
+        choices: [
+          { label: 'Was that a moo?', reply: "Please don't tell him it sounded like a moo. He's very sensitive about it." },
+          { label: "Let's go.", reply: "Stay out of his sight lines. Good luck!" }
+        ] }
+    ],
+    win: "(The Minotaur charges into a dead end, bonks his horns, and sits down to sulk. Avi follows the thread back out into the sunshine.)",
+    ends: 'defeated'
+  },
+  {
+    id: 'strait', name: 'Strait of Messina', who: 'Scylla and Charybdis', char: 'scylla', game: 'strait', x: 650, y: 690, token: 'Whirlpool shell', card: 'scylla',
+    howTo: "Tap the top, middle or bottom of the sea to change lanes. Dodge rocks and Scylla's grabbing heads (watch for the warning shadows). At the whirlpool, tap DASH when the water is calm.",
+    rounds: ['A calm-ish crossing', 'A rough crossing', 'The legendary crossing'],
+    story: [
+      { who: 'glaukos', text: "The Strait of Messina. On one side, Scylla: six heads on long necks. On the other, Charybdis: a whirlpool that swallows the sea." },
+      { who: 'scylla', text: "Ooooh, a little boat! I just want to give it a [[nibble|a tiny bite]]. Six nibbles." },
+      { who: 'glaukos', text: "Odysseus said the trick is to keep moving, and to cross the whirlpool only when it's calm. Ready, captain?",
+        choices: [
+          { label: 'Full speed ahead!', reply: "That's the spirit. Mostly full speed. Some steering too." },
+          { label: 'Can we go around?', reply: "Around is the open ocean for a month. Through it is!" }
+        ] }
+    ],
+    win: "Scylla's heads tangle up with each other, and Charybdis burps out a seashell. You made it through!",
+    ends: 'defeated'
+  }
+];
+
+G.FEAST = {
+  id: 'olympus', name: 'Mount Olympus', who: 'The gods', char: 'hermes', icon: '🏛️', game: 'feast', x: 600, y: 430,
+  howTo: 'Each god orders food with a clue. Read it carefully and tap the plate that matches, before the music stops.',
+  rounds: ['First course', 'Second course', 'Dessert'],
+  story: [
+    { who: 'hermes', text: "Make way, make way! Hermes here, messenger of the gods and tonight's party host. Avi, Athena says you've earned your seat at the feast!" },
+    { who: 'athena', text: "You sailed farther than any young sailor ever has. Odysseus would be proud. But at Olympus, newcomers serve the first feast. It's [[tradition|something people have done the same way for a very long time]]." },
+    { who: 'hermes', text: "The gods are picky eaters. Each one will give you a clue about their order. Read carefully!",
+      choices: [
+        { label: "Let's party!", reply: "That's the spirit! Music, please!" },
+        { label: 'What does Zeus eat?', reply: "Anything with lightning sauce. He'll tell you." }
+      ] }
+  ],
+  win: "The gods cheer! Zeus places a laurel crown on your head, Apollo plays your favorite tune, and everyone dances, even the Sphinx.",
+  ends: 'feast'
+};
+
+G.BONUS = {
+  id: 'underworld', name: 'Underworld Gate', who: 'Cerberus', char: 'cerberus', game: 'lullaby', x: 1065, y: 705, token: 'Spiked collar', card: 'cerberus',
+  howTo: 'Each of the three heads wants its own lullaby. Listen to each tune and play it back. When all three heads are asleep, you win.',
+  rounds: ['One sleepy head', 'Two sleepy heads', 'All three heads'],
+  story: [
+    { who: 'glaukos', text: "The gate to the Underworld. Guarded by Cerberus, a three-headed dog the size of a house." },
+    { who: 'cerberus', text: "WOOF! Woof! woof? (Big head, medium head, small head.)" },
+    { who: 'apollo', text: "Psst, Avi. Remember my lyre? Every dog loves a [[lullaby|a soft, gentle song to help someone fall asleep]]. Even this one.",
+      choices: [
+        { label: 'Good boy?', reply: "WOOF. (He wags his tail so hard the gate rattles.)" },
+        { label: 'Time for bed, doggies.', reply: "Three huge yawns. Three tails thump. Play softly..." }
+      ] }
+  ],
+  win: "Zzzzz. Zzzzz. zzz. All three heads are fast asleep, and one is snoring in harmony.",
+  ends: 'befriended'
+};
+
+G.INTRO = [
+  { who: 'narrator', bg: 'ithaca', text: "Ithaca, a rocky island in the wine-dark sea. Avi was the youngest sailor on Odysseus's ship, and he heard every one of Odysseus's stories. Twice." },
+  { who: 'odysseus', bg: 'ithaca', text: "Avi! My adventuring days are done. My knees creak louder than my ship. But yours are just beginning. I want you to have my old boat." },
+  { who: 'narrator', bg: 'ithaca', text: "The boat was small. It leaked, a little. Avi loved it [[immediately|right away, at once]]." },
+  { who: 'athena', bg: 'ithaca', text: "Young sailor! I am Athena, goddess of wisdom. I looked after Odysseus for twenty years. Now I'd like to see what YOU can do." },
+  { who: 'athena', bg: 'ithaca', text: "Sail to nine islands. Face the god or creature on each, and win its token. Bring all nine to Mount Olympus, and you'll earn a seat at the Feast of the Gods." },
+  { who: 'glaukos', bg: 'ithaca', text: "And I'm Glaukos, Athena's owl. I'm coming too. Someone has to make sure you don't sail into a cliff. Also, I get seasick, so no loop-the-loops.",
+    choices: [
+      { label: "Let's sail!", reply: "Anchors up! First stop: Delos." },
+      { label: 'Do owls get seasick?', reply: "This one does. Next question. First stop: Delos!" }
+    ] }
+];
+
+G.ENDING = [
+  { who: 'narrator', bg: 'olympus', text: "That night, Avi sat at the Feast of the Gods with a laurel crown on his head and Glaukos asleep on his shoulder." },
+  { who: 'athena', bg: 'olympus', text: "Odysseus was clever. But you, Avi, are clever AND kind. That is rarer than ambrosia." },
+  { who: 'narrator', bg: 'olympus', text: "Far away, under the earth, a very large dog was having a very loud dream. Maybe it was time for one more voyage..." }
+];
+
+// Characters: id -> display name and placeholder look.
+G.CHARS = {
+  narrator: { name: '', emoji: '📜', color: '#5b4a3a' },
+  avi: { name: 'Avi', emoji: '🧒', color: '#2a7ab0' },
+  glaukos: { name: 'Glaukos', emoji: '🦉', color: '#8a6d4b' },
+  odysseus: { name: 'Odysseus', emoji: '🧔', color: '#7a5a3a' },
+  athena: { name: 'Athena', emoji: '🛡️', color: '#5a6fa8' },
+  apollo: { name: 'Apollo', emoji: '☀️', color: '#e0a526' },
+  sphinx: { name: 'The Sphinx', emoji: '🦁', color: '#c48a3a' },
+  pegasus: { name: 'Pegasus', emoji: '🪽', color: '#9fb8d8' },
+  circe: { name: 'Circe', emoji: '🧪', color: '#7a4fa0' },
+  polyphemus: { name: 'Polyphemus', emoji: '👁️', color: '#8a7a5a' },
+  medusa: { name: 'Medusa', emoji: '🐍', color: '#4f8a5a' },
+  hydra: { name: 'The Hydra', emoji: '🐉', color: '#3f7a4a' },
+  ariadne: { name: 'Ariadne', emoji: '🧶', color: '#b0506a' },
+  minotaur: { name: 'The Minotaur', emoji: '🐂', color: '#7a3f2a' },
+  scylla: { name: 'Scylla', emoji: '🐙', color: '#6a3f7a' },
+  hermes: { name: 'Hermes', emoji: '👟', color: '#3fa0a0' },
+  cerberus: { name: 'Cerberus', emoji: '🐕', color: '#3a3040' },
+  poseidon: { name: 'Poseidon', emoji: '🔱', color: '#2a6a9a' }
+};
+
+// Book of Beasts: 10 cards.
+G.CARDS = [
+  { id: 'sphinx', name: 'The Sphinx', say: 'SFINKS', from: 'thebes', stats: { strength: 7, wisdom: 10, sneakiness: 5 },
+    facts: ['She had the body of a lion, the wings of an eagle and the head of a woman.', 'In the myth, she guarded the road to Thebes and asked travelers a riddle.', 'The hero Oedipus solved her riddle: what walks on four legs, then two, then three? A person (crawling baby, adult, old person with a cane).'],
+    note: "She pretended she wasn't impressed. She was SO impressed." },
+  { id: 'pegasus', name: 'Pegasus', say: 'PEG-uh-sus', from: 'helicon', stats: { strength: 6, wisdom: 6, sneakiness: 4 },
+    facts: ['Pegasus was a winged horse, white as a cloud.', 'Myths say a spring of water burst out on Mount Helicon where his hoof struck the ground.', 'Zeus turned Pegasus into a group of stars. You can still find the constellation Pegasus in the autumn sky.'],
+    note: 'Best ride ever. Nine out of ten. One point off for the loop-the-loop.' },
+  { id: 'polyphemus', name: 'Polyphemus', say: 'pol-ee-FEE-mus', from: 'cyclops', stats: { strength: 10, wisdom: 2, sneakiness: 1 },
+    facts: ['Polyphemus was a Cyclops, a giant with one eye in the middle of his forehead.', 'He was a son of Poseidon, god of the sea, and kept sheep in a cave.', 'Odysseus escaped his cave by hiding his men under the bellies of the sheep.'],
+    note: 'Fooled by the sheep trick. Twice. Same family!' },
+  { id: 'medusa', name: 'Medusa', say: 'meh-DOO-sah', from: 'gorgon', stats: { strength: 6, wisdom: 7, sneakiness: 8 },
+    facts: ['Medusa was a Gorgon, with living snakes instead of hair.', 'Anyone who looked straight at her face was turned to stone.', 'The hero Perseus used a polished shield as a mirror, so he never had to look at her directly.'],
+    note: "Her snakes have names. I asked. They hissed. I'll guess Steve." },
+  { id: 'hydra', name: 'The Hydra', say: 'HY-druh', from: 'lerna', stats: { strength: 9, wisdom: 3, sneakiness: 4 },
+    facts: ['The Hydra was a giant water serpent with many heads that lived in the swamp of Lerna.', 'When one head was cut off, two grew back in its place.', 'Heracles beat it with help from his nephew Iolaus, who sealed each neck with a burning torch.'],
+    note: 'All those heads and not one good idea between them.' },
+  { id: 'minotaur', name: 'The Minotaur', say: 'MIN-oh-tor', from: 'crete', stats: { strength: 10, wisdom: 3, sneakiness: 6 },
+    facts: ['The Minotaur had the body of a man and the head of a bull.', 'He lived in the Labyrinth, a maze built by the inventor Daedalus under the palace of King Minos on Crete.', 'Princess Ariadne gave the hero Theseus a ball of thread so he could find his way out.'],
+    note: "I didn't say it sounded like a moo. I THOUGHT it." },
+  { id: 'scylla', name: 'Scylla', say: 'SIL-uh', from: 'strait', stats: { strength: 9, wisdom: 4, sneakiness: 7 },
+    facts: ['Scylla was a sea monster with six heads on long necks.', 'She lived in a cave on one side of a narrow sea strait.', 'Sailors who steered away from her drifted toward Charybdis, so they were stuck "between Scylla and Charybdis", which still means choosing between two bad options.'],
+    note: 'Six heads, zero manners.' },
+  { id: 'charybdis', name: 'Charybdis', say: 'kuh-RIB-dis', from: 'strait', stats: { strength: 10, wisdom: 1, sneakiness: 3 },
+    facts: ['Charybdis was a sea monster that swallowed huge amounts of water three times a day.', 'Her swallowing made a giant whirlpool that could sink a ship.', 'Some people think the myth came from real whirlpools in the Strait of Messina, between Italy and Sicily.'],
+    note: 'Burped out a seashell for me. I think that means we are friends now.' },
+  { id: 'sirens', name: 'The Sirens', say: 'SY-renz', from: 'sail2', stats: { strength: 2, wisdom: 6, sneakiness: 10 },
+    facts: ['The Sirens sang songs so beautiful that sailors steered toward them and crashed on the rocks.', 'Odysseus plugged his crew\'s ears with beeswax so they couldn\'t hear.', 'He had himself tied to the mast so he could hear the song safely.'],
+    note: 'Their songs are catchy. Too catchy. I hummed one for an hour.' },
+  { id: 'cerberus', name: 'Cerberus', say: 'SUR-ber-us', from: 'underworld', stats: { strength: 10, wisdom: 4, sneakiness: 2 },
+    facts: ['Cerberus was a giant three-headed dog who guarded the gate of the Underworld.', 'His job was to stop the dead from leaving, not to stop the living from visiting.', 'In one myth, the musician Orpheus played his lyre so sweetly that Cerberus fell asleep.'],
+    note: 'Best boy. Three times the good boy.' }
+];
+
+// Trophies (ids agreed with the hub thread).
+G.TROPHIES = [
+  { id: 'first_voyage', name: 'First Voyage', desc: 'Win the golden string on Delos.' },
+  { id: 'riddle_master', name: 'Riddle Master', desc: 'Answer every Sphinx riddle in a round right on the first try.' },
+  { id: 'cloud_rider', name: 'Cloud Rider', desc: 'Get all 3 stars with Pegasus.' },
+  { id: 'potion_pro', name: 'Potion Pro', desc: 'Solve a Circe round with no wrong checks.' },
+  { id: 'woolly_escape', name: 'Woolly Escape', desc: 'Get through a Cyclops round without being caught.' },
+  { id: 'mirror_master', name: 'Mirror Master', desc: 'Solve a Medusa garden in the fewest shield turns.' },
+  { id: 'hydra_tamer', name: 'Hydra Tamer', desc: 'Beat every Hydra in a round in the fewest moves.' },
+  { id: 'thread_runner', name: 'Thread Runner', desc: 'Escape a Labyrinth without being seen.' },
+  { id: 'steady_captain', name: 'Steady Captain', desc: 'Cross the strait without a single bump.' },
+  { id: 'feast_of_olympus', name: 'Feast of Olympus', desc: 'Finish the feast on Olympus.' },
+  { id: 'hoplite', name: 'Hoplite', desc: 'Earn 18 stars.' },
+  { id: 'beast_keeper', name: 'Beast Keeper', desc: 'Collect all 10 Book of Beasts cards.' }
+];
+
+// Route order and sail runs. A leg is sailed (run) when it ends at these islands.
+G.ROUTE = ['delos', 'thebes', 'helicon', 'aeaea', 'cyclops', 'gorgon', 'lerna', 'crete', 'strait'];
+G.SAIL_LEGS = { gorgon: 'storm', strait: 'sirens' }; // storm after the Cyclops; Sirens' sea before the strait
+G.FEAST_STARS = 16;
+G.GEMS = { perNewStar: 14, perReplayRound: 2, potPerIsland: 5 }; // about 500 Gems for a full 3-star playthrough (hub rule)

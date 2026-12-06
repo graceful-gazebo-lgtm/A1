@@ -1,0 +1,167 @@
+// Side-scrolling sail runs: 3 lanes, tap a lane (or drag) to steer.
+// G.runner is shared by the two travel legs (G.sail) and the Strait of Messina mini-game.
+(function () {
+  const W = 1180, LANES = 3;
+
+  function boatImage(boat) {
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(G.art.boat(boat, 230));
+    return im;
+  }
+
+  // opts: {host, top, bottom, boat, speed, duration, theme, spawn(t, api) -> items, onHit(item, api), onCoin, onEnd(stats), hud(stats)}
+  G.runner = function (opts) {
+    const host = opts.host;
+    const cv = document.createElement('canvas'); cv.className = 'mg';
+    const H = host.clientHeight || 740;
+    cv.width = W * 2; cv.height = H * 2; host.append(cv);
+    const c = cv.getContext('2d'); c.scale(2, 2);
+    const top = opts.top || 150, bottom = H - 70;
+    const laneY = (i) => top + (bottom - top) * (i + 0.5) / LANES;
+    const boatIm = boatImage(opts.boat);
+    const st = { lane: 1, y: laneY(1), t: 0, coins: 0, hits: 0, items: [], over: false, pull: 0, shake: 0, flash: 0 };
+    const speed = opts.speed || 330;
+    let last = performance.now(), raf = 0, stopped = false;
+
+    function setLaneFromY(py) {
+      const r = cv.getBoundingClientRect();
+      const y = (py - r.top) / r.height * H;
+      st.lane = Math.max(0, Math.min(LANES - 1, Math.floor((y - top) / ((bottom - top) / LANES))));
+    }
+    const down = (e) => { setLaneFromY(e.clientY); G.audio.sfx('tap'); };
+    const move = (e) => { if (e.buttons || e.pointerType === 'touch') setLaneFromY(e.clientY); };
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
+
+    const api = {
+      st, laneY, top, bottom, H,
+      add(item) { st.items.push(item); },
+      end() { if (st.over) return; st.over = true; setTimeout(() => { stop(); opts.onEnd && opts.onEnd(st); }, 500); },
+      ctx: c
+    };
+
+    function frame(now) {
+      if (stopped) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (!st.paused && !G.paused) { st.t += dt; update(dt); }
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function update(dt) {
+      if (opts.spawn) opts.spawn(st.t, api, dt);
+      // steer toward lane (Sirens pull adds drift)
+      const target = laneY(st.lane) + st.pull;
+      st.y += (target - st.y) * Math.min(1, dt * 9);
+      const bx = 230, by = st.y;
+      st.items.forEach((it) => {
+        it.x -= (it.speed !== undefined ? it.speed : speed) * dt;
+        if (it.update) it.update(dt, api);
+        if (it.dead || it.hit) return;
+        const near = Math.abs(it.x - bx) < (it.r || 40) && Math.abs(it.y - by) < (it.ry || 42);
+        if (near && (it.active === undefined || it.active)) {
+          if (it.kind === 'coin') { it.dead = true; st.coins++; G.audio.sfx('coin'); }
+          else { it.hit = true; st.hits++; st.shake = 0.4; G.audio.sfx('bonk'); opts.onHit && opts.onHit(it, api); }
+        }
+      });
+      st.items = st.items.filter((it) => it.x > -120 && !it.dead);
+      st.shake = Math.max(0, st.shake - dt); st.flash = Math.max(0, st.flash - dt);
+      if (opts.duration && st.t >= opts.duration) api.end();
+    }
+    function draw() {
+      const th = opts.theme || {};
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, th.sky || '#8fd3e8'); g.addColorStop(top / H, th.sky2 || '#cfeaf5');
+      g.addColorStop(top / H + 0.001, th.sea || '#2a7ab0'); g.addColorStop(1, th.sea2 || '#164a78');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      if (opts.drawBack) opts.drawBack(c, st, api);
+      // waves
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 3;
+      for (let row = 0; row < 6; row++) {
+        const y = top + 30 + row * ((bottom - top) / 6);
+        c.beginPath();
+        for (let x = -40; x < W + 40; x += 40) {
+          const ox = x - ((st.t * speed * 0.6) % 40);
+          c.moveTo(ox, y); c.quadraticCurveTo(ox + 10, y - 7, ox + 20, y);
+        }
+        c.stroke();
+      }
+      st.items.forEach((it) => drawItem(it));
+      // boat
+      const sh = st.shake > 0 ? Math.sin(st.t * 80) * 6 : 0;
+      const bob = Math.sin(st.t * 4) * 4;
+      if (boatIm.complete) c.drawImage(boatIm, 230 - 115 + sh, st.y - 120 + bob, 230, 150);
+      if (st.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + st.flash + ')'; c.fillRect(0, 0, W, H); }
+      if (opts.drawFront) opts.drawFront(c, st, api);
+      // hud
+      c.fillStyle = 'rgba(20,24,43,.85)'; roundRect(c, W - 250, 14, 230, 52, 14); c.fill();
+      c.fillStyle = '#fff'; c.font = '700 22px "Space Grotesk", sans-serif'; c.textAlign = 'left';
+      c.fillText((opts.hudText ? opts.hudText(st) : '🪙 ' + st.coins), W - 235, 48);
+      if (opts.duration) {
+        const p = Math.min(1, st.t / opts.duration);
+        c.fillStyle = 'rgba(20,24,43,.7)'; roundRect(c, 20, 20, 400, 22, 11); c.fill();
+        c.fillStyle = '#ffd166'; roundRect(c, 20, 20, 400 * p, 22, 11); c.fill();
+        c.font = '22px sans-serif'; c.fillText('⛵', 20 + 400 * p - 14, 40);
+      }
+    }
+    function drawItem(it) {
+      if (it.draw) return it.draw(c, it, api);
+      c.font = (it.size || 60) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.globalAlpha = it.hit ? 0.4 : 1;
+      c.fillText(it.emoji, it.x, it.y);
+      c.globalAlpha = 1; c.textBaseline = 'alphabetic';
+    }
+    function stop() { stopped = true; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move); }
+    api.stop = stop;
+    raf = requestAnimationFrame(frame);
+    return api;
+  };
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  G.roundRect = roundRect;
+
+  // Travel legs: always played on the two sail legs. No failing: bumps just cost a coin.
+  G.sail = {
+    start(host, o) {
+      host.innerHTML = '';
+      const kind = o.kind;
+      const ts = o.timeScale || 1;
+      const theme = kind === 'storm'
+        ? { sky: '#3a4a60', sky2: '#6a7a90', sea: '#2a4a6a', sea2: '#10283f' }
+        : { sky: '#f6b88a', sky2: '#ffd8b8', sea: '#2a7ab0', sea2: '#164a78' };
+      const intro = document.createElement('div'); intro.className = 'mg-center';
+      intro.innerHTML = '<div class="mg-msg">' + (kind === 'storm'
+        ? '🌩️ Poseidon is still cross with Odysseus\'s sailors! Tap the top, middle or bottom of the sea to dodge the rocks.'
+        : '🎶 The Sirens are singing! Their song pulls your boat toward their rock. Keep steering away and grab the drachmas.') + '</div>';
+      const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Set sail!';
+      intro.append(go); host.append(intro);
+      host.style.background = theme.sea;
+      go.onclick = () => {
+        intro.remove();
+        let nextSpawn = 0.8, nextBolt = 3;
+        G.runner({
+          host, boat: o.boat, theme, duration: 30, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
+          spawn(t, a, dt) {
+            if (t > nextSpawn && t < 28) {
+              nextSpawn = t + 0.9 + Math.random() * 0.6;
+              const lane = Math.floor(Math.random() * 3);
+              a.add({ kind: 'rock', emoji: '🪨', x: 1260, y: a.laneY(lane), size: 70 });
+              const cl = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
+              for (let i = 0; i < 3; i++) a.add({ kind: 'coin', emoji: '🪙', x: 1260 + 60 + i * 70, y: a.laneY(cl), size: 38, r: 34 });
+              if (kind === 'sirens' && Math.random() < 0.25) a.add({ kind: 'deco', emoji: '🐬', x: 1300, y: a.top - 20, size: 50, active: false });
+            }
+            if (kind === 'storm' && t > nextBolt) { nextBolt = t + 4 + Math.random() * 3; a.st.flash = 0.7; G.audio.sfx('stone'); }
+            if (kind === 'sirens') a.st.pull = -60 * (0.5 + 0.5 * Math.sin(t * 0.8)); // song tugs the boat upward
+          },
+          onHit(it, a) { if (a.st.coins > 0) a.st.coins--; },
+          drawBack(c, st, a) {
+            if (kind === 'sirens') { c.font = '90px sans-serif'; c.textAlign = 'center'; c.fillText('🧜‍♀️', 1000 - (st.t * 20 % 1400), a.top - 10); c.font = '30px sans-serif'; c.fillText('♪ ♫ ♪', 1000 - (st.t * 20 % 1400) + 40, a.top - 70 + Math.sin(st.t * 3) * 8); }
+            if (kind === 'storm') { c.font = '70px sans-serif'; c.textAlign = 'center'; c.fillText('🌩️', 300 + Math.sin(st.t * 0.3) * 200, 70); c.fillText('🔱', 900, a.top - 20 + Math.sin(st.t * 2) * 10); }
+          },
+          onEnd(st) { G.audio.sfx('star'); o.onDone({ coins: st.coins }); }
+        });
+      };
+    }
+  };
+})();

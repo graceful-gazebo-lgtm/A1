@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>Tomb of the Scribe</title>
+<link rel="preload" href="fonts/NotoSansEgyptianHieroglyphs-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/egypt.css">
+</head>
+<body>
+<div id="stage">
+
+  <section id="title" class="screen" hidden>
+    <div class="title-glyphs" aria-hidden="true">&#x13153;&#x1309D;&#x132F9;&#x133DE;&#x13184;</div>
+    <h1>Tomb of the Scribe</h1>
+    <p>Read the signs. Escape the tomb.</p>
+    <button class="btn primary big" id="playBtn">Begin</button>
+    <a class="btn ghost" href="../../">Back to the hub</a>
+  </section>
+
+  <section id="dig" class="screen" hidden><div class="view bg-dig_day"></div></section>
+
+  <section id="map" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="mapPause" aria-label="Pause"><span></span><span></span></button>
+      <h2>Tomb of the Scribe</h2>
+      <div class="tb-right"><span id="mapStars" class="pill"></span><button class="btn" id="mapPhoto" hidden>📸 Photo</button><button class="btn" id="mapJournal">📜 Journal</button></div>
+    </header>
+    <div id="mapGrid"></div>
+  </section>
+
+  <section id="scene" class="screen" hidden>
+    <div id="view" class="view"></div>
+    <header class="topbar over">
+      <button class="icon-btn" id="pauseBtn" aria-label="Pause"><span></span><span></span></button>
+      <h2 id="sceneTitle"></h2>
+      <div class="tb-right"><button class="btn" id="baBtn">🐦 Ba</button><button class="btn" id="journalBtn">📜 Journal</button></div>
+    </header>
+    <div id="inv" aria-label="Your bag"></div>
+  </section>
+
+  <section id="maker" class="screen" hidden>
+    <header class="topbar">
+      <button class="btn" id="makerBack">◀ Map</button>
+      <h2>Message Maker</h2>
+      <div class="tb-right"><button class="btn" id="makerMode">🔐 Secret Note: off</button><button class="btn primary" id="makerSave">Save picture</button></div>
+    </header>
+    <input id="makerText" type="text" maxlength="60" placeholder="Type a name or message" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="makerOut"></div>
+  </section>
+
+  <div id="dialog" hidden></div>
+  <div id="panel" class="overlay" hidden></div>
+  <div id="journal" class="overlay" hidden></div>
+  <div id="stars" class="overlay" hidden></div>
+  <div id="pause" class="overlay" hidden></div>
+  <div id="photo" class="overlay" hidden></div>
+</div>
+<div class="rotate">Turn your iPad sideways to play</div>
+<script src="../../config.js"></script>
+<script src="../../catalog.js"></script>
+<script src="../../hub.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

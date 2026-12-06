@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomb of the Scribe: hieroglyph proof sheet</title>
+<link rel="stylesheet" href="css/egypt.css">
+<style>
+  html, body { overflow: auto; height: auto; background: #f6efe0; color: #2b2116; }
+  body { font-family: Inter, system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 28px; }
+  h1 { margin: 0 0 6px; } h2 { margin-top: 36px; border-bottom: 2px solid #b08850; padding-bottom: 6px; }
+  p.lead { color: #5b4a33; max-width: 800px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td, th { border-bottom: 1px solid #dccaa5; padding: 8px 10px; text-align: left; vertical-align: middle; }
+  th { background: #ead9b4; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .gl { display: flex; gap: 6px; align-items: flex-end; }
+  .ok { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<h1>Hieroglyph proof sheet</h1>
+<p class="lead">Every sign, word and royal name the game shows, drawn from the same data the game uses. Sign codes follow Gardiner's sign list; each code was checked automatically against its official Unicode name. Royal names were copied sign by sign from published readings (sources in the table). Tick anything that looks right; tell Claude about anything that doesn't.</p>
+<h2>Signs</h2><table id="signs"><tr><th>Sign</th><th>Gardiner</th><th>Unicode</th><th>Picture</th><th>Game sound</th><th>Set</th><th>OK</th></tr></table>
+<h2>Words</h2><table id="words"><tr><th>Egyptian</th><th>Say</th><th>Means</th><th>Signs</th><th>Note shown in game</th><th>OK</th></tr></table>
+<h2>Royal names</h2><table id="carts"><tr><th>Cartouche</th><th>Name</th><th>Reads</th><th>Source</th><th>OK</th></tr></table>
+<p class="lead" style="margin-top:30px">Font: Noto Sans Egyptian Hieroglyphs (SIL Open Font License, see fonts/OFL.txt). Sign blocks are laid out by the game, not by Unicode format controls.</p>
+<script type="module">
+import { SIGNS, WORDS, CARTOUCHES } from './js/data.js';
+import { signEl, cartoucheEl, h } from './js/glyph.js';
+const ok = () => '<input type="checkbox" class="ok">';
+const st = document.getElementById('signs');
+for (const [code, s] of Object.entries(SIGNS)) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td'); td.appendChild(signEl(code, { size: 48 })); tr.appendChild(td);
+  tr.insertAdjacentHTML('beforeend', `<td class="mono">${code}</td><td class="mono">U+${s.cp.toString(16).toUpperCase()}</td><td>${s.pic || ''}</td><td>${s.key ? s.key + (s.say ? ' (' + s.say + ')' : '') : (s.num ? 'number ' + s.num : '')}</td><td>${s.set || '-'}</td><td>${ok()}</td>`);
+  st.appendChild(tr);
+}
+const wt = document.getElementById('words');
+for (const w of WORDS) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td'); const gl = h('div', 'gl'); w.glyphs.forEach((c) => gl.appendChild(signEl(c, { size: 44 }))); td.appendChild(gl); tr.appendChild(td);
+  tr.insertAdjacentHTML('beforeend', `<td>${w.say}</td><td>${w.mean}</td><td class="mono">${w.glyphs.join(' ')}</td><td>${w.note || ''}</td><td>${ok()}</td>`);
+  wt.appendChild(tr);
+}
+const ct = document.getElementById('carts');
+for (const c of Object.values(CARTOUCHES)) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td'); td.appendChild(cartoucheEl(c.groups, 34)); tr.appendChild(td);
+  tr.insertAdjacentHTML('beforeend', `<td>${c.name}<div class="mono">${c.groups.map((g) => g.join(':')).join(' ')}</div></td><td>${c.reads}</td><td>${c.source}</td><td>${ok()}</td>`);
+  ct.appendChild(tr);
+}
+</script>
+</body>
+</html>
