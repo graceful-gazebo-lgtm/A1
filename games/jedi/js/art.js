@@ -11,15 +11,21 @@ const BG_TINTS = {
   crystalcave: ['#16303a', '#7fd4ff'], vault: ['#200c10', '#ff6a3c'], trialhall: ['#2a2a3a', '#d9b77a'], end: ['#2a2238', '#ffcf7a']
 };
 const CHAR_COLORS = {
-  avi: '#e0a46a', avikid: '#d99a5a', oren: '#c9a35c', sera: '#e07a3c', kael: '#7a5ad6', tibbo: '#c79a6a', hex: '#3a3d48',
+  avi: '#e0a46a', avikid: '#d99a5a', avidark: '#5a2430', oren: '#c9a35c', sera: '#e07a3c', kael: '#7a5ad6', tibbo: '#c79a6a', hex: '#3a3d48',
   morvane: '#6a1f2a', tolla: '#6b8a5a', brixx: '#9a6a3a', gub: '#d9a04a', nima: '#4a8ab0', guardian: '#8a8f9c', vader: '#111'
 };
 
+// assets/manifest.json lists the files in assets/final, so missing art never asks the server (no 404s).
+// Regenerate it whenever art is added: node tools/manifest.js (or by hand: { "files": ["jedi_bg_market.webp", ...] }).
+let manifest = null;
+const manifestReady = fetch('assets/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((m) => { manifest = m && m.files ? new Set(m.files) : null; }).catch(() => {});
+
 const cache = new Map();
-function tryImage(urls) {
-  const key = urls.join('|');
+function tryImage(all) {
+  const key = all.join('|');
   if (cache.has(key)) return cache.get(key);
-  const p = new Promise((resolve) => {
+  const p = manifestReady.then(() => new Promise((resolve) => {
+    const urls = manifest ? all.filter((u) => manifest.has(u.replace('assets/final/', ''))) : all;
     const next = (i) => {
       if (i >= urls.length) return resolve(null);
       const img = new Image();
@@ -28,7 +34,7 @@ function tryImage(urls) {
       img.src = urls[i];
     };
     next(0);
-  });
+  }));
   cache.set(key, p);
   return p;
 }

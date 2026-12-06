@@ -4,6 +4,7 @@
 import { register } from '../minigames.js';
 import { shell, wait, el, stagePoint } from './shell.js';
 import { sfx } from '../sfx.js';
+import { createJediAvi } from '../avi3d.js';
 
 export const LEVELS = {
   ground: [
@@ -68,14 +69,19 @@ function blocks(id, cfg) {
       const L = levels[li];
       let grid = parse(L.map); const history = [];
       let moves = 0;
-      const H = grid.length, W = grid[0].length, cell = Math.min(110, Math.floor(980 / W), Math.floor(560 / H));
+      const H = grid.length, W = grid[0].length, cell = Math.min(110, Math.floor(760 / W), Math.floor(560 / H));
       g.area.innerHTML = '';
       const board = el('div', 'blk-board ' + cfg.set + (dark ? ' dark' : ''));
       board.style.width = W * cell + 'px'; board.style.height = H * cell + 'px'; board.style.setProperty('--cell', cell + 'px');
       const tools = el('div', 'blk-tools');
       const undo = el('button', 'btn', '↶ Undo'), reset = el('button', 'btn ghost', 'Start again');
       tools.appendChild(undo); tools.appendChild(reset);
-      g.area.appendChild(board); g.area.appendChild(tools);
+      const wrap = el('div', 'blk-wrap'); wrap.appendChild(board);
+      g.area.appendChild(wrap); g.area.appendChild(tools);
+      // 3D Avi beside the board, reaching out with the Force when a stone is picked
+      const cv = el('canvas', 'blk-3d'); wrap.insertBefore(cv, board);
+      let avi = null;
+      createJediAvi(cv, { view: 'front', turn: 0.45, side: ctx.side }).then((a) => { if (!a || !cv.isConnected) { cv.remove(); return; } avi = a; });
       const draw = () => {
         board.innerHTML = '';
         grid.forEach((r, y) => r.forEach((c, x) => {
@@ -83,7 +89,9 @@ function blocks(id, cfg) {
           d.style.left = x * cell + 'px'; d.style.top = y * cell + 'px';
           board.appendChild(d);
           if (c === 'B') { const b = el('div', 'blk stone'); b.style.left = x * cell + 'px'; b.style.top = y * cell + 'px'; b.dataset.y = y; b.dataset.x = x; board.appendChild(b); }
-          if (c === 'S') { const a = el('div', 'blk walker', dark ? '🧑‍🚀' : '🧑'); a.style.left = x * cell + 'px'; a.style.top = y * cell + 'px'; board.appendChild(a); }
+          if (c === 'S') { const a = el('div', 'blk walker', dark ? '🧑‍🚀' : '🧑');
+            const thumb = window.Hub && Hub.avatarThumb && Hub.avatarThumb();
+            if (thumb) { a.textContent = ''; a.style.backgroundImage = 'url(' + thumb + ')'; a.classList.add('thumb'); } a.style.left = x * cell + 'px'; a.style.top = y * cell + 'px'; board.appendChild(a); }
         }));
         g.status('Puzzle ' + (li + 1) + ' of ' + levels.length + ' · Moves: ' + moves + ' (best ' + L.par + ')');
       };
@@ -97,12 +105,14 @@ function blocks(id, cfg) {
       board.addEventListener('pointerdown', (e) => {
         const s = e.target.closest('.stone'); if (!s) return;
         picked = s; start = stagePoint(e, board); s.classList.add('picked'); sfx.tap();
+        if (avi) avi.pose('forceL');
       });
       const solved = new Promise((res) => {
         const up = (e) => {
           if (!picked) return;
           const p = stagePoint(e, board), dx = p.x - start.x, dy = p.y - start.y;
           const s = picked; picked = null; s.classList.remove('picked');
+          if (avi) { const a = avi; setTimeout(() => a.relax(), 500); }
           if (Math.hypot(dx, dy) < 25) return;
           const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
           const r = move(grid, Number(s.dataset.y), Number(s.dataset.x), dir, cfg.set === 'drift' ? 'slide' : 'step');
@@ -124,6 +134,7 @@ function blocks(id, cfg) {
       // the walker crosses
       const walker = board.querySelector('.walker');
       if (walker) { walker.classList.add('cheer'); }
+      if (avi) avi.cheer();
       sfx.good();
       g.say(moves <= L.par ? 'Perfect! The fewest moves possible!' : 'You made a path!');
       await wait(1600);

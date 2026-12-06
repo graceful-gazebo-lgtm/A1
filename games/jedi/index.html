@@ -27,6 +27,7 @@
         <div class="side-progress"></div>
         <button class="btn primary play">Begin</button>
         <button class="btn ghost restart" hidden>Start over</button>
+        <div class="side-extras"><button class="btn ghost x-hall" hidden>Trial Hall</button><button class="btn ghost x-shop" hidden>Workshop</button><button class="btn ghost x-chap" hidden>Chapters</button><button class="btn ghost x-map" hidden>Path Map</button></div>
       </div>
       <div class="side-card dark" data-side="dark">
         <h2>Dark side</h2>
@@ -34,10 +35,20 @@
         <div class="side-progress"></div>
         <button class="btn primary play">Begin</button>
         <button class="btn ghost restart" hidden>Start over</button>
+        <div class="side-extras"><button class="btn ghost x-hall" hidden>Trial Hall</button><button class="btn ghost x-shop" hidden>Workshop</button><button class="btn ghost x-chap" hidden>Chapters</button><button class="btn ghost x-map" hidden>Path Map</button></div>
       </div>
     </div>
     <button class="btn ghost replay-prologue" id="replayPrologue" hidden>Replay the prologue</button>
+    <button class="btn primary epilogue-btn" id="epilogueBtn" hidden>✦ Secret epilogue ✦</button>
     <a class="btn ghost hub-link" href="../../">Back to the hub</a>
+  </section>
+
+  <!-- Trial Hall and chapter select -->
+  <section id="hall" class="screen" hidden>
+    <h1 class="hall-title">Trial Hall</h1>
+    <p class="hall-sub"></p>
+    <div id="hallGrid" class="hall-grid"></div>
+    <button class="btn ghost hall-back">Back</button>
   </section>
 
   <!-- Sith name picker -->

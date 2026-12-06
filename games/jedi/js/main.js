@@ -10,6 +10,7 @@ import './mg/workshop.js';
 import './mg/duel.js';
 import './mg/chase.js';
 import './mg/space.js';
+import { FORKS, forkValue, renderPathMap, renderChapterStrip } from './pathmap.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -52,7 +53,7 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 1800);
 }
-function show(id) { ['title', 'names', 'story'].forEach((s) => { $(s).hidden = s !== id; }); }
+function show(id) { ['title', 'names', 'story', 'hall'].forEach((s) => { $(s).hidden = s !== id; }); }
 function setSide(side) { stage.className = side === 'dark' ? 'side-dark' : 'side-light'; }
 function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function richText(s) {
@@ -66,6 +67,7 @@ function renderTitle() {
   $('firstStart').hidden = !firstTime;
   document.querySelector('.side-cards').hidden = firstTime;
   $('replayPrologue').hidden = firstTime;
+  $('epilogueBtn').hidden = !(data().lightDone && data().darkDone);
   document.querySelector('#title .title-text p').textContent = firstTime ? 'Every Jedi story begins with a spark.' : 'Choose your side, young one.';
   document.querySelectorAll('.side-card').forEach((card) => {
     const side = card.dataset.side, sd = sideData(side);
@@ -78,6 +80,10 @@ function renderTitle() {
     restart.hidden = !sd.slot;
     restart.textContent = 'Start over';
     restart.dataset.armed = '';
+    card.querySelector('.x-hall').hidden = !Object.keys(sd.beaten || {}).length;
+    card.querySelector('.x-shop').hidden = !(Hub.saber() && Hub.saber().name);
+    card.querySelector('.x-chap').hidden = !sd.finished;
+    card.querySelector('.x-map').hidden = !Object.keys(sd.forks || {}).length;
   });
 }
 document.querySelectorAll('.side-card').forEach((card) => {
@@ -87,6 +93,14 @@ document.querySelectorAll('.side-card').forEach((card) => {
     if (side === 'dark') return pickName();
     startSide(side, false);
   });
+  card.querySelector('.x-hall').addEventListener('click', () => openHall(side));
+  card.querySelector('.x-chap').addEventListener('click', () => openChapters(side));
+  card.querySelector('.x-map').addEventListener('click', () => openPathMap(side));
+  card.querySelector('.x-shop').addEventListener('click', async () => {
+    setSide(side);
+    await runMinigame('workshop', { side, chapter: 1, story: { variablesState: { crystal: data().crystal } }, vars: {}, trophy: awardTrophy });
+    renderTitle();
+  });
   card.querySelector('.restart').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to start over'; return; }
@@ -95,8 +109,9 @@ document.querySelectorAll('.side-card').forEach((card) => {
   });
 });
 
-$('firstStart').addEventListener('click', startPrologue);
-$('replayPrologue').addEventListener('click', startPrologue);
+$('firstStart').addEventListener('click', () => startPrologue('prologue'));
+$('replayPrologue').addEventListener('click', () => startPrologue('prologue'));
+$('epilogueBtn').addEventListener('click', () => startPrologue('epilogue'));
 
 // ---------- Sith name picker ----------
 let pendingName = null;
@@ -129,16 +144,20 @@ function startSide(s, resume) {
   }
   Object.assign(session, { wins: {}, played: {}, holoSeen: {}, holoFound: {} });
   if (s === 'dark') story.variablesState['sith_name'] = pendingName || SITH_NAMES[0];
+  if (data().crystal) story.variablesState['crystal'] = data().crystal;
   story.ChoosePathString(s + '_ch1');
+  saveChapterStart(1);
   page = null; carry = null;
   advance();
 }
 
-function startPrologue() {
-  side = 'prologue'; setSide('light'); show('story');
+function startPrologue(knot) {
+  knot = typeof knot === 'string' ? knot : 'prologue';
+  side = knot; setSide(knot === 'epilogue' ? 'dark' : 'light'); show('story');
   story = newStory();
+  if (data().crystal) story.variablesState['crystal'] = data().crystal;
   Object.assign(session, { wins: {}, played: {}, holoSeen: {}, holoFound: {} });
-  story.ChoosePathString('prologue');
+  story.ChoosePathString(knot);
   page = null; carry = null;
   advance();
 }
@@ -148,8 +167,21 @@ function finishPrologue(pick) {
   startSide('light', false);
 }
 
+function saveChapterStart(n) {
+  if (side !== 'light' && side !== 'dark') return;
+  const starts = Object.assign({}, sideData(side).chapterStarts); starts[n] = story.state.ToJson();
+  saveSide(side, { chapterStarts: starts });
+}
+function startFromChapter(s, n) {
+  const json = (sideData(s).chapterStarts || {})[n]; if (!json) return;
+  side = s; setSide(s); show('story');
+  story = newStory(); story.state.LoadJson(json);
+  Object.assign(session, { wins: {}, played: {}, holoSeen: {}, holoFound: {} });
+  page = null; carry = null; advance();
+}
+
 function persist() {
-  if (side === 'prologue') return; // the prologue is short and is not saved
+  if (side === 'prologue' || side === 'epilogue') return; // short, not saved
   saveSide(side, { slot: { ink: story.state.ToJson(), page, carry, session, chapter: story.variablesState['chapter'] } });
 }
 
@@ -227,8 +259,8 @@ function advance() {
 async function renderPage() {
   cancelTimer();
   const ch = story.variablesState['chapter'];
-  $('chapterLabel').textContent = ch ? 'Chapter ' + ch : 'Prologue';
-  $('meter').style.visibility = side === 'prologue' ? 'hidden' : '';
+  $('chapterLabel').textContent = ch === 7 ? 'Epilogue' : ch ? 'Chapter ' + ch : 'Prologue';
+  $('meter').style.visibility = (side === 'prologue' || side === 'epilogue') ? 'hidden' : '';
   updateMeter(); updateHolos();
   if (page.chapterCard) await chapterCard(page.chapterCard);
 
@@ -317,7 +349,7 @@ function updateHolos() {
 function chapterCard(card) {
   return new Promise((resolve) => {
     const el = $('chapterCard');
-    el.querySelector('.num').textContent = Number(card.n) ? 'Chapter ' + card.n : 'Prologue';
+    el.querySelector('.num').textContent = Number(card.n) === 7 ? 'Secret epilogue' : Number(card.n) ? 'Chapter ' + card.n : 'Prologue';
     el.querySelector('.name').textContent = card.name;
     el.hidden = false;
     const done = () => { el.hidden = true; resolve(); };
@@ -334,6 +366,7 @@ async function playMinigame(id) {
   session.played[ch] = (session.played[ch] || 0) + 1;
   if (result === 'win') {
     session.wins[ch] = (session.wins[ch] || 0) + 1;
+    if (side === 'light' || side === 'dark') saveSide(side, { beaten: Object.assign({}, sideData(side).beaten, { [id]: true }) });
     addGems(BATTLES.includes(id) ? GEMS.battle : GEMS.trial, 'Trial complete');
   }
   page.stop = null;
@@ -362,6 +395,7 @@ function awardTrophy(id) {
 }
 const ENDING_TROPHY = { light_hero: 'true_hero', light_tempted: 'grey_wanderer', dark_triumph: 'sith_triumphant', dark_redemption: 'return_to_the_light' };
 function finishSide(endingId) {
+  if (endingId === 'epilogue') { saveData({ epilogue: true }); awardTrophy('two_paths_one_avi'); toast('You unlocked the Grey wanderer cape in the hub!'); setTimeout(renderTitle, 1200); return; }
   endChapter(6, () => {
     const sd = sideData(side);
     saveSide(side, { finished: true, endings: Object.assign({}, sd.endings, { [endingId]: true }), slot: null });
@@ -383,7 +417,11 @@ function endChapter(n, after) {
   if (stars === 2 && holosHere >= Math.min(seen, CHAPTER_HOLOCRONS)) stars = 3;
   const sd = sideData(side);
   const best = Object.assign({}, sd.stars); best[n] = Math.max(best[n] || 0, stars);
-  saveSide(side, { stars: best, chapter: Math.max(sd.chapter || 0, n) });
+  // Path Map: remember the big choice of this chapter
+  const fv = FORKS[side] ? forkValue(side, n, story.variablesState, data().crystal) : null;
+  const forks = Object.assign({}, sd.forks);
+  if (fv != null) forks[n] = Object.assign({}, forks[n], { [fv]: true });
+  saveSide(side, { stars: best, chapter: Math.max(sd.chapter || 0, n), forks });
   addGems(GEMS.chapter, 'Chapter ' + n + ' complete');
 
   const el = $('chapterEnd');
@@ -392,9 +430,60 @@ function endChapter(n, after) {
   const l = story.variablesState['light'] || 0, d = story.variablesState['dark'] || 0;
   el.querySelector('.summary').textContent = (l > d ? 'The Force leans toward the light in you.' : d > l ? 'The dark side grows stronger in you.' : 'You walk between the light and the dark.') +
     (stars < 3 ? (stars < 2 ? ' Win every trial for a second star.' : ' Find every hidden holocron for a third star.') : '');
+  const oldStrip = el.querySelector('.pm-strip'); if (oldStrip) oldStrip.remove();
+  if (FORKS[side]) { const strip = renderChapterStrip(side, sideData(side), n, fv); if (strip) el.querySelector('.summary').after(strip); }
   el.hidden = false;
-  el.querySelector('.next').addEventListener('click', () => { el.hidden = true; page.stop = null; if (after) after(); else advance(); }, { once: true });
+  el.querySelector('.next').addEventListener('click', () => { el.hidden = true; page.stop = null; if (after) after(); else { if (n < 6) saveChapterStart(n + 1); advance(); } }, { once: true });
 }
+
+// ---------- Trial Hall (decision 17) and chapter select (decision 58) ----------
+const TRIAL_NAMES = {
+  catch_scrap: 'Catch the Scrap', saber_drills: 'Saber Drills', blaster_deflect: 'Deflect the Bolts', bridge_stones: 'Force Blocks', crystal_call: 'Singing Crystals',
+  calm_mind: 'Calm Mind', focus_fire: 'Focus the Fire', riddles_tolla: "Tolla's Riddles", scroll_index: 'Scroll Index', bargain_brixx: "Brixx's Bargain", guard_trick: 'The Mind Trick',
+  hyperspace: 'Hyperspace Jump', logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "Guardian's Questions",
+  duel_1: 'Duel 1', duel_2: 'Duel 2', duel_3: 'Final Duel', market_chase: 'Market Chase', starship: 'Convoy Battle', sentinels_1: 'Crystal Sentinels', sentinels_2: 'Sentinel Squad'
+};
+const NO_REPLAY = ['crystal_pick', 'workshop', 'mirror_cave', 'calm_mind', 'focus_fire'];
+function openHall(s) {
+  side = s; setSide(s); show('hall');
+  $('hall').querySelector('.hall-title').textContent = s === 'dark' ? 'The Dark Training Pit' : 'The Trial Hall';
+  $('hall').querySelector('.hall-sub').textContent = 'Replay any trial you have beaten, in a harder version. Your first win on each pays Gems.';
+  const grid = $('hallGrid'); grid.innerHTML = ''; grid.classList.remove('as-map');
+  const sd = sideData(s);
+  Object.keys(sd.beaten || {}).filter((id) => !NO_REPLAY.includes(id) && TRIAL_NAMES[id]).forEach((id) => {
+    const b = document.createElement('button'); b.className = 'btn hall-item' + ((sd.hallWins || {})[id] ? ' done' : '');
+    b.innerHTML = '<b>' + TRIAL_NAMES[id] + '</b><span>' + ((sd.hallWins || {})[id] ? '✓ Beaten in hard mode' : 'Hard mode') + '</span>';
+    b.addEventListener('click', async () => {
+      const r = await runMinigame(id, { side: s, chapter: 6, hard: true, story: { variablesState: {} }, vars: {}, trophy: awardTrophy });
+      if (r === 'win' && !(sideData(s).hallWins || {})[id]) { saveSide(s, { hallWins: Object.assign({}, sideData(s).hallWins, { [id]: true }) }); addGems(GEMS.trial, 'Trial Hall'); }
+      openHall(s);
+    });
+    grid.appendChild(b);
+  });
+}
+function openPathMap(s) {
+  side = s; setSide(s); show('hall');
+  $('hall').querySelector('.hall-title').textContent = 'Path Map';
+  $('hall').querySelector('.hall-sub').textContent = 'The big choices on the ' + (s === 'dark' ? 'Dark' : 'Light') + ' side. Lit paths are ones you took. Grey ones you have not tried yet.';
+  const grid = $('hallGrid'); grid.innerHTML = ''; grid.classList.add('as-map');
+  grid.appendChild(renderPathMap(s, sideData(s)));
+}
+function openChapters(s) {
+  side = s; setSide(s); show('hall');
+  $('hall').querySelector('.hall-title').textContent = 'Chapters';
+  $('hall').querySelector('.hall-sub').textContent = 'Play any chapter again. Your choices from that playthrough are kept, so you can try a different path.';
+  const grid = $('hallGrid'); grid.innerHTML = ''; grid.classList.remove('as-map');
+  const NAMES = s === 'dark' ? ['The Summons', 'The First Map Piece', 'The Market Chase', 'The Convoy', 'The Asteroid Temple', 'The Heartstone'] : ['The Calling', 'The First Map Piece', 'The Market Chase', 'The Convoy', 'The Asteroid Temple', 'The Heartstone'];
+  const sd = sideData(s);
+  NAMES.forEach((name, i) => {
+    const n = i + 1, ok = !!(sd.chapterStarts || {})[n];
+    const b = document.createElement('button'); b.className = 'btn hall-item'; b.disabled = !ok;
+    b.innerHTML = '<b>Chapter ' + n + '</b><span>' + name + ' · ' + '★'.repeat((sd.stars || {})[n] || 0) + '</span>';
+    b.addEventListener('click', () => startFromChapter(s, n));
+    grid.appendChild(b);
+  });
+}
+document.querySelector('#hall .hall-back').addEventListener('click', renderTitle);
 
 // ---------- Lexicon taps ----------
 $('text').addEventListener('click', (e) => {

@@ -367,3 +367,50 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .blk-board.sk .blk.cgap { background: radial-gradient(circle, #7fd4ff 0%, #1a3a5a 50%, #050a14 100%); }
 .ws-preview.three { width: 900px; height: 220px; cursor: grab; }
 .ws-preview.three canvas { display: block; }
+.epilogue-btn { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: linear-gradient(90deg, var(--light), var(--dark)); border: 0; color: #10131f; }
+
+/* Side card extras, Trial Hall, chapter select */
+.side-extras { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+.side-extras .btn { min-height: 48px; font-size: 16px; padding: 0 14px; }
+#hall { display: flex; flex-direction: column; align-items: center; padding-top: 60px; gap: 10px; }
+#hall[hidden] { display: none; }
+.hall-sub { color: var(--quiet); font-size: 20px; margin: 0 0 18px; }
+.hall-grid { display: grid; grid-template-columns: repeat(5, 200px); gap: 12px; max-height: 560px; overflow-y: auto; padding: 6px; }
+.hall-item { flex-direction: column; min-height: 96px; gap: 4px; padding: 8px 10px; }
+.hall-item b { font: 700 18px "Space Grotesk"; line-height: 1.15; } .hall-item span { font-size: 15px; color: var(--quiet); }
+.hall-item.done { border-color: #5cff8a; }
+.hall-item:disabled { opacity: .35; }
+.hall-back { position: absolute; left: 24px; bottom: 24px; }
+/* 3D Avi in Saber Drills */
+.drill-3d { position: absolute; left: 50%; bottom: 0; width: 420px; height: 460px; margin-left: -210px; pointer-events: none; }
+.drill-ring.has3d .drill-avi { display: none; }
+/* 3D Avi beside Force Blocks */
+.blk-wrap { display: flex; align-items: center; gap: 8px; }
+.blk-3d { width: 220px; height: 380px; flex: none; pointer-events: none; }
+.blk.walker.thumb { background: center / 80% no-repeat; }
+/* Path Map */
+.hall-grid.as-map { display: block; max-height: none; overflow: visible; }
+.pm-box { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pm-map { display: grid; grid-template-columns: repeat(6, 160px); gap: 12px; }
+.pm-col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 10px 8px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.pm-col.locked { opacity: .45; }
+.pm-ch { font: 700 16px "Space Grotesk"; text-align: center; }
+.pm-name { font-size: 13px; color: var(--quiet); text-align: center; min-height: 34px; }
+.pm-node { padding: 10px 8px; border-radius: 12px; font-size: 14px; line-height: 1.25; text-align: center; border: 2px solid transparent; min-height: 64px; display: flex; align-items: center; justify-content: center; }
+.pm-node.on { background: #2d3a66; border-color: #ffd34d; color: #fff; }
+.side-dark .pm-node.on { background: #4a2630; border-color: #ff6a5c; }
+.pm-node.off { background: rgba(255,255,255,.05); color: rgba(255,255,255,.35); border: 2px dashed rgba(255,255,255,.18); }
+.pm-node.now { box-shadow: 0 0 0 3px rgba(255,255,255,.7), 0 0 18px rgba(255,211,77,.5); }
+.pm-crystals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 4px; }
+.pm-node.pm-gem { min-height: 0; height: 34px; width: auto; padding: 0; border-radius: 50% 50% 40% 40%; background: var(--c); border: 0; }
+.pm-node.pm-gem.off { opacity: .18; background: var(--c); border: 0; }
+.pm-node.pm-gem.on { box-shadow: 0 0 14px var(--c); }
+.pm-ends { display: flex; gap: 16px; }
+.pm-node.ending { width: 300px; min-height: 54px; font: 700 17px "Space Grotesk"; }
+.pm-note { color: var(--quiet); font-size: 16px; margin: 0; }
+.pm-strip { margin: 6px auto 14px; max-width: 520px; }
+.pm-strip-t { font-size: 14px; color: var(--quiet); margin-bottom: 6px; }
+.pm-strip-row { display: flex; gap: 10px; justify-content: center; }
+.pm-strip-row .pm-node { width: 220px; }
+.pm-strip-row .pm-crystals { grid-template-columns: repeat(6, 40px); }
+.pm-strip-row .pm-node.pm-gem { width: 40px; }

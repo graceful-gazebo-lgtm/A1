@@ -20,7 +20,7 @@ function sequence(id, cfg) {
     gems.forEach((b, i) => b.addEventListener('pointerdown', () => { if (!input) return; flash(i, 260); input(i); }));
     await g.ready();
     let fails = 0, level = 0;
-    const lengths = cfg.lengths || [3, 4, 5];
+    const lengths = (cfg.lengths || [3, 4, 5]).map((n) => n + (ctx.hard ? 1 : 0)); // Trial Hall hard mode: one more note
     g.hints(['Say the colors out loud as they glow. It helps you remember!', cfg.mirrorRound ? 'Mirror means the opposite end of the row: the first crystal on the left becomes the last one on the right.' : 'If you miss, the pattern plays again.']);
     while (level < lengths.length) {
       const isMirror = cfg.mirrorRound && level === lengths.length - 1;

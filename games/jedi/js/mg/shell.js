@@ -50,10 +50,12 @@ export function shell(host, opts) {
       (opts.side === 'dark' ? sfx.beep : sfx.chirp)();
     },
     // hints: array of up to 3 strings or functions; free, never cost stars.
+    hintsUsed: 0,
     hints(list) {
       let i = 0;
       hintBtn.hidden = !list || !list.length;
       hintBtn.onclick = () => {
+        api.hintsUsed++;
         const h = list[Math.min(i, list.length - 1)]; i++;
         if (typeof h === 'function') h(); else api.say(h, 5000);
         hintBtn.textContent = i >= list.length ? 'Hint (shown)' : 'Hint ' + (i + 1);

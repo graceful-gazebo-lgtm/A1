@@ -8,8 +8,9 @@ import { sfx, tone } from '../sfx.js';
 const DIRS = ['left', 'up', 'right'];
 const BLADES = { blue: '#3fa9ff', red: '#ff3b3b', green: '#3dff6e', yellow: '#ffe14d', purple: '#b36bff', orange: '#ff8a1f', rainbow: '#ffffff', sparkle: '#e6f6ff', polka_dot: '#ff6bd5', kazoo: '#ffd23f' };
 
-function duel(id, cfg) {
+function duel(id, base) {
   register(id, async (host, ctx) => {
+    const cfg = ctx.hard ? Object.assign({}, base, { warn: base.warn * 0.85, window: base.window * 0.88, guard: base.guard + 1 }) : base; // Trial Hall hard mode
     const dark = ctx.side === 'dark';
     const rival = dark ? 'Sera' : 'Kael';
     const saber = (window.Hub && Hub.saber && Hub.saber()) || {};

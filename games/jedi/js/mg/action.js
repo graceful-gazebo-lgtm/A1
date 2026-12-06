@@ -2,6 +2,7 @@
 import { register } from '../minigames.js';
 import { shell, wait, el, stagePoint } from './shell.js';
 import { sfx } from '../sfx.js';
+import { createJediAvi } from '../avi3d.js';
 
 // ---------- Catch the Scrap: tap falling tools to stop them with the Force ----------
 register('catch_scrap', async (host, ctx) => {
@@ -51,10 +52,19 @@ function drills(id, opts) {
     const saber = ring.querySelector('.drill-saber');
     const blade = (window.Hub && Hub.saber && Hub.saber() && Hub.saber().blade) || (dark ? 'red' : 'blue');
     saber.dataset.blade = blade;
+    // 3D Avi from behind (falls back to the 2D shape if the model can't load)
+    const cv = el('canvas', 'drill-3d'); ring.appendChild(cv);
+    let avi = null;
+    createJediAvi(cv, { view: 'back', saber: true, side: ctx.side, blade }).then((a) => {
+      if (!a || !cv.isConnected) { cv.remove(); return; }
+      avi = a; ring.classList.add('has3d');
+    });
+    let relaxT = 0;
 
     let pending = null; // { dir, deadline, resolve }
     const block = (d) => {
       saber.className = 'drill-saber ' + d;
+      if (avi) { avi.pose(d); clearTimeout(relaxT); relaxT = setTimeout(() => avi && avi.pose('guard'), 450); }
       if (pending && pending.dir === d) { const p = pending; pending = null; p.resolve(true); }
       else sfx.whoosh();
     };
@@ -78,7 +88,7 @@ function drills(id, opts) {
         pending = { dir, resolve: (ok) => { if (settled) return; settled = true; finish(ok); } };
         const finish = (ok) => {
           src.classList.remove('fire');
-          if (ok) { sfx.block(); ring.classList.add('hit-ok'); } else { sfx.bad(); ring.classList.add('hit-bad'); }
+          if (ok) { sfx.block(); ring.classList.add('hit-ok'); } else { sfx.bad(); ring.classList.add('hit-bad'); if (avi) avi.hit(false); }
           setTimeout(() => ring.classList.remove('hit-ok', 'hit-bad'), 250);
           resolve(ok);
         };
@@ -86,9 +96,11 @@ function drills(id, opts) {
       }, warn);
     });
 
-    const rounds = opts.rounds || [
+    const baseRounds = opts.rounds || [
       { n: 5, warn: 1100, win: 900, gap: 700 }, { n: 5, warn: 900, win: 800, gap: 550 }, { n: 5, warn: 750, win: 700, gap: 450 }
     ];
+    // Trial Hall hard mode: shorter warnings and windows
+    const rounds = ctx.hard ? baseRounds.map((r) => ({ n: r.n, warn: r.warn * 0.75, win: r.win * 0.8, gap: r.gap * 0.8 })) : baseRounds;
     const total = rounds.reduce((a, r) => a + r.n, 0);
     // practice: 3 slow zaps that don't count
     await g.ready('Practice');
@@ -105,6 +117,7 @@ function drills(id, opts) {
       }
     }
     window.removeEventListener('keydown', keys);
+    if (avi && blocked >= Math.ceil(total * 0.7)) { avi.cheer(); await wait(1200); }
     return g.finish(blocked >= Math.ceil(total * 0.7), 'You blocked ' + blocked + ' of ' + total + ' zaps!', 'You blocked ' + blocked + ' of ' + total + '. Keep practicing.');
   });
 }

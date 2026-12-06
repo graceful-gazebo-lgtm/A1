@@ -9,7 +9,7 @@ import { sfx } from '../sfx.js';
 //   { q, number: 42, hints: [..] }                            keypad answer
 //   { q, sort: [312, 132, 231], hints: [..] }                  tap from smallest to largest
 async function askAll(g, questions, allowedMisses) {
-  let misses = 0;
+  let misses = 0; g.firstTry = 0;
   for (let n = 0; n < questions.length; n++) {
     const Q = questions[n];
     g.status('Question ' + (n + 1) + ' of ' + questions.length);
@@ -27,7 +27,7 @@ async function askAll(g, questions, allowedMisses) {
         if (tries >= 2) { fb.textContent = 'The answer was ' + reveal(Q) + '.'; setTimeout(() => res(false), 2200); }
         else { fb.textContent = 'Not quite. Try again!'; g.say(Q.nudge || 'Hmm, read it one more time.'); }
       };
-      const right = (btn) => { sfx.good(); if (btn) btn.classList.add('right'); fb.textContent = Q.yay || 'Yes!'; setTimeout(() => res(true), 1100); };
+      const right = (btn) => { if (tries === 0) g.firstTry++; sfx.good(); if (btn) btn.classList.add('right'); fb.textContent = Q.yay || 'Yes!'; setTimeout(() => res(true), 1100); };
       if (Q.choices) {
         Q.choices.forEach((c, i) => {
           const b = el('button', 'btn quiz-choice'); b.innerHTML = c;
@@ -79,13 +79,15 @@ function quiz(id, cfg) {
     const g = shell(host, { title: c.title, how: c.how, side: ctx.side });
     await g.ready();
     const win = await askAll(g, c.questions, c.allowedMisses == null ? 1 : c.allowedMisses);
+    // Riddle Master: a riddle trial with every answer right first time and no hints
+    if (win && c.riddle && g.firstTry === c.questions.length && !g.hintsUsed && ctx.trophy) ctx.trophy('riddle_master');
     return g.finish(win, c.winText, c.loseText);
   });
 }
 
 // ----- Chapter 2, Light: Tolla's riddles (reading, Standard) -----
 quiz('riddles_tolla', {
-  title: "Tolla's Riddles",
+  title: "Tolla's Riddles", riddle: true,
   how: 'Archivist Tolla will give you the map piece if you answer her riddles. Read each one carefully, then tap your answer.',
   questions: [
     { q: '"I have pages but I am not a tree. I have a spine but I am not a person. Open me and I will tell you a story. What am I?"', choices: ['A book', 'A starship', 'A droid'], answer: 0, hints: ['Look around the archive. What has pages?', 'You are reading one right now, in a way!'], yay: 'Tolla nods slowly. "Correct, young one."' },
@@ -147,7 +149,7 @@ quiz('hyperspace', (ctx) => ({
 
 // ----- Chapter 6, both: the Guardian's questions (reading + two-step word problem) -----
 quiz('guardian', (ctx) => ({
-  title: "The Guardian's Questions",
+  title: "The Guardian's Questions", riddle: true,
   how: ctx.side === 'dark' ? 'The ancient Guardian glares at you. Answer its questions, and the Heartstone may be yours.' : 'The ancient Guardian speaks. Answer its questions, and the Heartstone may be yours.',
   allowedMisses: 1,
   questions: [
