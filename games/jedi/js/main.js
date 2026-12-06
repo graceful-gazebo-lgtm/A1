@@ -6,6 +6,10 @@ import './mg/action.js';
 import './mg/mind.js';
 import './mg/puzzles.js';
 import './mg/blocks.js';
+import './mg/workshop.js';
+import './mg/duel.js';
+import './mg/chase.js';
+import './mg/space.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -175,7 +179,9 @@ function freshPage(prev) {
 // Returns 'break' when the line belongs on a new page.
 function applyLine(text, tags) {
   const t = parseTags(tags);
-  if ((t.bg !== undefined || t.page !== undefined) && page.lines.length) return 'break';
+  // A new background always starts a new page. A plain "# page" is a soft break: short pages are
+  // merged so each screen has roughly 60 to 120 words (decision 7).
+  if (page.lines.length && (t.bg !== undefined || (t.page !== undefined && pageWords(page) >= 50))) return 'break';
   if (t.bg) page.bg = t.bg;
   if (t.chars !== undefined) page.chars = parseChars(t.chars);
   if (t.holocron) { page.holocron = t.holocron; const ch = story.variablesState['chapter']; session.holoSeen[ch] = (session.holoSeen[ch] || 0) + 1; }
@@ -200,6 +206,8 @@ function applyLine(text, tags) {
   if (t.chapter_end) page.stop = { kind: 'chapter_end', n: Number(t.chapter_end) };
   return page.stop ? 'stop' : 'ok';
 }
+
+function pageWords(pg) { return pg.lines.reduce((n, l) => n + l.text.split(/\s+/).length, 0); }
 
 function advance() {
   page = freshPage(page);
@@ -321,7 +329,7 @@ function chapterCard(card) {
 // ---------- Mini-games ----------
 async function playMinigame(id) {
   const ch = story.variablesState['chapter'];
-  const result = await runMinigame(id, { side, chapter: ch, story });
+  const result = await runMinigame(id, { side, chapter: ch, story, trophy: awardTrophy, vars: story.variablesState });
   story.variablesState['last_result'] = result;
   session.played[ch] = (session.played[ch] || 0) + 1;
   if (result === 'win') {

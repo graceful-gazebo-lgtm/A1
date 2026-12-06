@@ -22,6 +22,7 @@ function placeholder(host, id) {
 export async function runMinigame(id, ctx) {
   const host = document.getElementById('minigame');
   host.hidden = false;
+  if (/[?&]autowin/.test(location.search)) { host.hidden = true; return 'win'; } // test hook for automated play-throughs
   try { return await (registry[id] ? registry[id](host, ctx) : placeholder(host, id)); }
   finally { host.hidden = true; host.innerHTML = ''; }
 }

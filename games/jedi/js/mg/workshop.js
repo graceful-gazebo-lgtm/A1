@@ -6,6 +6,53 @@ import { sfx, tone } from '../sfx.js';
 import { KYBER } from './mind.js';
 import { saberSVG } from '../../../../wardrobe.js';
 
+// ---------- 3D preview (falls back to the 2D picture if WebGL or Three.js is unavailable) ----------
+async function view3d(host) {
+  try {
+    const THREE = await import('../../../../vendor/three.module.min.js');
+    const S = await import('../../../../saber3d.js');
+    const W = 900, H = 220;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace;
+    host.innerHTML = ''; host.appendChild(renderer.domElement); renderer.domElement.style.touchAction = 'none';
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 20); cam.position.set(0, 0, 1.9);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#334', 1.6));
+    const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(1, 2, 2); scene.add(key);
+    const rim = new THREE.DirectionalLight('#7fd4ff', 1.2); rim.position.set(-2, -1, -1); scene.add(rim);
+    const holder = new THREE.Group(); holder.rotation.z = -Math.PI / 2; scene.add(holder); // lying sideways, blade to the right
+    let saber = null, spin = 0.4, drag = null, rot = 0, raf = 0, bladeAmt = 0, bladeTarget = 0, assembleT = -1;
+    const el = renderer.domElement;
+    el.addEventListener('pointerdown', (e) => { drag = e.clientX; });
+    window.addEventListener('pointerup', () => { drag = null; });
+    el.addEventListener('pointermove', (e) => { if (drag == null) return; rot += (e.clientX - drag) * 0.012; drag = e.clientX; spin = 0; });
+    let last = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      rot += spin * dt; holder.rotation.x = rot;
+      if (saber) {
+        bladeAmt += (bladeTarget - bladeAmt) * Math.min(1, dt * 3.2); S.setBlade(saber, bladeAmt);
+        holder.position.x = -((0.32 + 0.95 * bladeAmt) / 2 - 0.16); cam.position.z = 0.62 + 0.75 * bladeAmt; // keep it centered and filling the view
+        if (assembleT >= 0) {
+          assembleT += dt; const k = Math.min(1, assembleT / 1.3), e2 = 1 - Math.pow(1 - k, 3);
+          saber.children[0].children.forEach((c, i) => { c.position.x = (1 - e2) * (i % 2 ? 0.35 : -0.35); c.position.z = (1 - e2) * 0.3 * (i - 2); c.rotation.y = (1 - e2) * 4; });
+          spin = 0.4 + (1 - e2) * 6;
+          if (k >= 1) assembleT = -1;
+        }
+        saber.traverse((o) => { if (o.userData && o.userData.sparkle) o.visible = Math.random() > 0.3; });
+      }
+      renderer.render(scene, cam); raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return {
+      async set(params) { const g = await S.buildSaber(params, { lit: false }); if (saber) holder.remove(saber); saber = g; g.position.y = -0.16; holder.add(g); S.setBlade(g, bladeAmt); },
+      assemble() { assembleT = 0; },
+      ignite(on) { bladeTarget = on ? 1 : 0; },
+      dispose() { cancelAnimationFrame(raf); renderer.dispose(); }
+    };
+  } catch (e) { return null; }
+}
+
 const CAT = () => (window.HUB_CATALOG && HUB_CATALOG.saber) || null;
 const DEFAULT = { emitter: 'classic_ring', switch: 'single_button', grip: 'ribbed_rubber', pommel: 'round_cap', accents: 'none', metal: 'silver', blade: 'blue' };
 
@@ -46,14 +93,17 @@ register('workshop', async (host, ctx) => {
   const dark = ctx.side === 'dark';
   const g = shell(host, { title: 'The Lightsaber Workshop', how: 'Pick one part for each slot and a metal finish. Every choice snaps onto your hilt. When you are happy, assemble it!', side: ctx.side });
   const saber = Object.assign({}, DEFAULT, Hub.saber() || {});
-  if (!saber.blade) saber.blade = ctx.story.variablesState['crystal'] || (dark ? 'red' : 'blue');
-  const owned = (slot, row) => row[2] === 0 || (typeof row[2] === 'string') === false && Hub.has('saber:' + slot + ':' + row[0]);
+  const prior = Hub.saber();
+  if (!prior || !prior.name) saber.blade = Hub.progress('jedi').crystal || ctx.story.variablesState['crystal'] || (dark ? 'red' : 'blue'); // first build: the crystal he just chose
+  const owned = (slot, row) => row[2] === 0 || Hub.has('saber:' + slot + ':' + row[0]) || saber[slot] === row[0];
   const wrap = el('div', 'ws');
   const preview = el('div', 'ws-preview');
   const panel = el('div', 'ws-panel');
   const go = el('button', 'btn primary ws-go', 'Assemble my saber');
   wrap.appendChild(preview); wrap.appendChild(panel); g.area.appendChild(wrap); g.area.appendChild(go);
-  const draw = () => { preview.innerHTML = saberSVG(Object.assign({}, saber, { blade: saber.lit ? saber.blade : saber.blade })); preview.classList.toggle('unlit', true); };
+  const v3 = await view3d(preview);
+  const draw = () => { if (v3) v3.set(saber); else preview.innerHTML = saberSVG(saber); };
+  preview.classList.add(v3 ? 'three' : 'unlit');
   const slots = cat ? Object.keys(cat.slots) : [];
   slots.forEach((slot) => {
     const sec = el('div', 'ws-row');
@@ -82,7 +132,8 @@ register('workshop', async (host, ctx) => {
 
   // Assemble: parts float together (simple 2D animation until the 3D workshop lands)
   panel.remove(); go.remove();
-  preview.classList.add('assemble'); sfx.whoosh();
+  if (v3) v3.assemble(); else preview.classList.add('assemble');
+  sfx.whoosh();
   await wait(1400);
   // Ignite: hold the switch
   preview.classList.remove('assemble');
@@ -94,7 +145,8 @@ register('workshop', async (host, ctx) => {
     ['pointerup', 'pointerleave'].forEach((e) => hold.addEventListener(e, () => { clearTimeout(t); hold.textContent = 'Press and hold to ignite'; }));
   });
   hold.remove();
-  preview.classList.remove('unlit'); preview.classList.add('lit'); sfx.ignite();
+  if (v3) v3.ignite(true); else { preview.classList.remove('unlit'); preview.classList.add('lit'); }
+  sfx.ignite();
   await wait(1600);
   // Name it
   const nameBox = el('div', 'ws-name', '<label>Name your lightsaber</label><input maxlength="24" placeholder="' + (dark ? 'Nightfang' : 'Starfire') + '"><button class="btn primary">Done</button>');
@@ -105,5 +157,6 @@ register('workshop', async (host, ctx) => {
   delete saber.lit;
   Hub.saveProgress('jedi', { saber: saber });
   if (Hub.unlock) Hub.unlock('jedi', 'acc:saber');
+  if (v3) setTimeout(() => v3.dispose(), 100);
   return g.finish(true, saber.name + ' is ready. You can rebuild it any time, and it now hangs on your belt in the hub.');
 });

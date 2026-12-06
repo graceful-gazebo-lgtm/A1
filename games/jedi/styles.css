@@ -223,3 +223,147 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .blk.walker.cheer { animation: cheer .5s 3; }
 @keyframes cheer { 50% { transform: translateY(-18px); } }
 .blk-tools { display: flex; gap: 14px; }
+
+/* Crystal pick and workshop */
+.crystals.pick .crystal { opacity: .6; }
+.pick-info { font: 400 22px/1.4 Literata, serif; color: var(--ink); min-height: 34px; text-align: center; }
+.pick-go { min-width: 320px; }
+.pick-go:disabled { opacity: .4; }
+.ws { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 1000px; }
+.ws-preview { width: 760px; height: 190px; transition: transform .6s; }
+.ws-preview.unlit svg { clip-path: inset(0 64% 0 0); }
+.ws-preview.lit svg { clip-path: inset(0 0 0 0); transition: clip-path 1.2s ease-out; filter: drop-shadow(0 0 18px rgba(255,255,255,.35)); }
+.ws-preview.assemble { animation: assemble 1.4s ease-in-out; }
+@keyframes assemble { 0% { transform: scale(.6) rotate(-8deg); opacity: .4; filter: blur(3px); } 60% { transform: scale(1.08) rotate(3deg); opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
+.ws-panel { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ws-row { display: flex; align-items: center; gap: 14px; }
+.ws-label { width: 110px; font: 600 18px Inter; color: var(--quiet); text-align: right; }
+.ws-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.ws-part { min-height: 52px; font-size: 17px; padding: 0 18px; }
+.ws-part.on { background: var(--accent); color: #10131f; border-color: var(--accent); }
+.ws-metal { width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); }
+.ws-metal.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+.ws-go, .ws-hold { min-width: 340px; font-size: 22px; }
+.ws-name { display: flex; align-items: center; gap: 14px; }
+.ws-name label { font: 600 22px "Space Grotesk"; }
+.ws-name input { width: 320px; height: 60px; border-radius: 14px; border: 2px solid var(--trim); background: #060812; color: var(--ink); font: 600 24px Inter; padding: 0 16px; }
+
+/* Duels */
+.duel { position: relative; width: 1080px; height: 636px; overflow: hidden; touch-action: none; }
+.duel.light { background: radial-gradient(ellipse at 50% 100%, rgba(240,194,122,.25), transparent 60%); }
+.duel.dark { background: radial-gradient(ellipse at 50% 100%, rgba(255,92,92,.18), transparent 60%); }
+.duel-hud { position: absolute; left: 30px; right: 30px; top: 6px; display: flex; align-items: center; gap: 30px; z-index: 3; }
+.duel-hearts { font-size: 34px; color: #ff5c7a; letter-spacing: 4px; } .duel-hearts .lost { color: rgba(255,255,255,.15); }
+.duel-time { font: 700 28px "Space Grotesk"; color: var(--ink); min-width: 60px; }
+.duel-guard { flex: 1; display: flex; align-items: center; gap: 12px; font: 600 17px Inter; color: var(--quiet); justify-content: flex-end; }
+.duel-guard .bar { width: 260px; height: 18px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; }
+.duel-guard .bar div { height: 100%; background: var(--rv); transition: width .3s; }
+.duel-rival { position: absolute; left: 50%; top: 110px; width: 200px; height: 320px; margin-left: -100px; transition: transform .15s; }
+.rv-body { position: absolute; left: 40px; top: 90px; width: 120px; height: 230px; border-radius: 60px 60px 18px 18px; background: linear-gradient(#3b3550, #1d1a28); }
+.duel.dark .rv-body { background: linear-gradient(#c7704a, #7a3d22); }
+.rv-head { position: absolute; left: 62px; top: 14px; width: 76px; height: 76px; border-radius: 50%; background: #e8b88a; box-shadow: inset 0 -10px 0 rgba(0,0,0,.12); }
+.rv-blade { position: absolute; left: 150px; top: 20px; width: 10px; height: 170px; border-radius: 5px; background: #fff; box-shadow: 0 0 10px 4px var(--rv), 0 0 26px 8px var(--rv); transform-origin: 50% 100%; transform: rotate(20deg); transition: transform .12s; }
+.duel-rival.strike-left .rv-blade { transform: translate(-150px, 60px) rotate(-70deg); }
+.duel-rival.strike-right .rv-blade { transform: translate(40px, 60px) rotate(70deg); }
+.duel-rival.strike-up .rv-blade { transform: translate(-60px, -10px) rotate(-5deg); }
+.rv-tell { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(255,225,77,.85), transparent 70%); opacity: 0; transition: opacity .1s; pointer-events: none; }
+.rv-tell.left { left: -150px; top: 120px; } .rv-tell.right { right: -150px; top: 120px; } .rv-tell.up { left: 25px; top: -110px; }
+.rv-tell.on { opacity: 1; }
+.duel-rival.stagger { transform: rotate(-8deg) translateY(10px); }
+.duel-rival.knocked { transform: translateY(30px) scale(.94); filter: brightness(1.8); }
+.duel-rival.pushed { transform: translateY(-40px) scale(.85); }
+.duel-me { position: absolute; left: 50%; bottom: -10px; width: 10px; height: 10px; }
+.my-blade { position: absolute; left: -7px; bottom: 30px; width: 14px; height: 260px; border-radius: 7px; background: #fff; box-shadow: 0 0 12px 5px var(--my), 0 0 36px 12px var(--my); transform-origin: 50% 100%; transform: rotate(0deg); transition: transform .1s; }
+.my-blade.left { transform: rotate(-55deg); } .my-blade.right { transform: rotate(55deg); } .my-blade.up { transform: rotate(-88deg) translateX(-80px); }
+.duel-ring { position: absolute; width: 130px; height: 130px; border-radius: 50%; border: 8px solid #ffe14d; background: radial-gradient(circle, rgba(255,225,77,.45), transparent 65%); z-index: 4; animation: ringShrink linear forwards; }
+@keyframes ringShrink { from { transform: scale(1.25); } to { transform: scale(.55); opacity: .5; } }
+.duel-force { position: absolute; right: 30px; bottom: 30px; z-index: 4; min-width: 170px; min-height: 80px; font-size: 22px; background: linear-gradient(90deg, var(--accent) var(--f, 0%), var(--card) var(--f, 0%)); }
+.duel-force:not(:disabled) { color: #10131f; box-shadow: 0 0 24px var(--accent); }
+.duel-force:disabled { opacity: .85; }
+.duel-pad { position: absolute; background: transparent; border: 0; z-index: 1; }
+.duel-pad.left { left: 0; top: 60px; width: 35%; height: 90%; } .duel-pad.right { right: 0; top: 60px; width: 35%; height: 75%; } .duel-pad.up { left: 35%; top: 60px; width: 30%; height: 55%; }
+.duel.flash-ok { box-shadow: inset 0 0 80px rgba(127,212,255,.4); } .duel.flash-bad { box-shadow: inset 0 0 90px rgba(255,60,60,.5); }
+.duel.force-wave::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; border: 6px solid var(--accent); animation: wave .5s ease-out forwards; }
+@keyframes wave { to { transform: scale(30); opacity: 0; } }
+.duel.shielded .duel-me::before { content: ''; position: absolute; left: -160px; bottom: 0; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, transparent 55%, rgba(127,212,255,.35)); }
+.duel-clash { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(8,10,20,.45); }
+.duel-clash[hidden] { display: none; }
+.clash-bar { width: 620px; height: 40px; border-radius: 20px; background: var(--rv); overflow: hidden; border: 3px solid #fff; }
+.clash-bar div { height: 100%; width: 50%; background: var(--my); }
+.duel-clash p { font: 700 30px "Space Grotesk"; }
+
+/* Market chase */
+.chase { position: relative; width: 1080px; height: 636px; overflow: hidden; background: linear-gradient(#f3c983 0%, #e2a35a 30%, #c98a4a 31%, #b07440 100%); touch-action: none; }
+.chase-sky { position: absolute; left: 0; right: 0; top: 0; height: 190px; background: linear-gradient(#ffd99a, #f0b46a); }
+.chase-sky::before, .chase-sky::after { content: ''; position: absolute; top: 40px; width: 70px; height: 70px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 40px #fff3c4; }
+.chase-sky::before { left: 160px; } .chase-sky::after { left: 260px; top: 70px; width: 46px; height: 46px; }
+.chase-road { position: absolute; left: 50%; top: 190px; width: 0; height: 446px; }
+.chase-road::before { content: ''; position: absolute; left: -460px; top: 0; width: 920px; height: 446px; background: #c2884a; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+.lane-line { position: absolute; top: 0; width: 6px; height: 446px; background: repeating-linear-gradient(transparent 0 30px, rgba(255,255,255,.4) 30px 60px); animation: dash .5s linear infinite; }
+.lane-line.l1 { left: -120px; transform: skewX(-24deg); transform-origin: top; } .lane-line.l2 { left: 120px; transform: skewX(24deg); transform-origin: top; }
+@keyframes dash { to { background-position: 0 60px; } }
+.chase-runner { position: absolute; top: 470px; width: 80px; height: 100px; font-size: 76px; text-align: center; transition: left .15s; transform: scaleX(-1); }
+.chase-runner.jump { animation: jumpUp .65s ease-out; }
+@keyframes jumpUp { 50% { top: 360px; } }
+.chase-quarry { position: absolute; left: 525px; top: 150px; font-size: 40px; animation: bob .4s infinite alternate; }
+@keyframes bob { to { transform: translateY(-6px); } }
+.chase-obst { position: absolute; font-size: 66px; width: 72px; text-align: center; pointer-events: none; }
+.chase-obst.low::after { content: 'jump!'; position: absolute; left: 0; right: 0; bottom: -18px; font: 700 13px Inter; color: #fff; }
+.chase.crash { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.chase-bar { position: absolute; left: 30px; right: 30px; top: 14px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.3); overflow: hidden; }
+.chase-bar div { height: 100%; background: var(--accent); width: 0; }
+.chase-bar span { position: absolute; right: 12px; top: 1px; font: 700 15px Inter; color: #fff; }
+.chase-fork { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(20,12,4,.55); }
+.chase-fork[hidden] { display: none; }
+.chase-fork p { font: 700 34px "Space Grotesk"; color: #fff; margin: 0; }
+.fork-t { width: 420px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+.fork-t div { height: 100%; background: #ffe14d; transform-origin: left; }
+@keyframes forkT { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.fork-opts { display: flex; gap: 24px; } .fork-opts .btn { min-width: 300px; min-height: 90px; font-size: 22px; }
+
+/* Starship battle */
+.space { position: relative; width: 1080px; height: 636px; overflow: hidden; background: radial-gradient(ellipse at 70% 30%, #2a1b44, #070914 70%); cursor: none; touch-action: none; }
+.space .stars { position: absolute; inset: 0; background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 70% 60%, #fff, transparent), radial-gradient(1px 1px at 40% 80%, #fff, transparent), radial-gradient(1px 1px at 85% 20%, #fff, transparent), radial-gradient(2px 2px at 55% 15%, #cde, transparent); background-size: 300px 300px; animation: drift 20s linear infinite; }
+@keyframes drift { to { background-position: -300px 0; } }
+.space .planet { position: absolute; right: -120px; bottom: -220px; width: 560px; height: 560px; border-radius: 50%; background: repeating-linear-gradient(170deg, #e08a3c 0 40px, #c96a2a 40px 70px, #f0b070 70px 100px); opacity: .85; }
+.space .cockpit { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(180deg, transparent 75%, #1c2230 75%); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 0 0 26px #1c2230; }
+.space.dark .cockpit { box-shadow: inset 0 0 0 26px #15151c; background: radial-gradient(circle at 50% 45%, transparent 48%, #15151c 49%); }
+.xhair { position: absolute; left: 540px; top: 300px; width: 70px; height: 70px; margin: -35px; border: 3px solid var(--accent); border-radius: 50%; z-index: 4; pointer-events: none; }
+.xhair::before, .xhair::after { content: ''; position: absolute; background: var(--accent); }
+.xhair::before { left: 32px; top: -12px; width: 3px; height: 90px; } .xhair::after { top: 32px; left: -12px; height: 3px; width: 90px; }
+.sp-enemy { position: absolute; width: 70px; height: 70px; border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.12), transparent 70%); color: #d8dde8; font-size: 48px; z-index: 2; }
+.sp-enemy.firing { color: #ff5c5c; text-shadow: 0 0 20px #ff5c5c; }
+.sp-enemy.boom { animation: boom .4s forwards; }
+@keyframes boom { to { transform: scale(2.2); opacity: 0; filter: brightness(3); } }
+.sp-bolt { position: absolute; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #9ff; box-shadow: 0 0 20px 8px var(--accent); z-index: 5; pointer-events: none; animation: boltIn .25s forwards; }
+@keyframes boltIn { from { transform: scale(2.5); opacity: .4; } to { transform: scale(.6); opacity: 1; } }
+.sp-hud { position: absolute; left: 50px; bottom: 40px; z-index: 4; display: flex; align-items: center; gap: 14px; font: 600 18px Inter; color: var(--quiet); }
+.sp-hud .hp { width: 300px; height: 20px; border-radius: 10px; background: rgba(255,255,255,.12); overflow: hidden; }
+.sp-hud .hp div { height: 100%; transition: width .2s; }
+.sp-shield { position: absolute; right: 50px; bottom: 34px; z-index: 6; min-width: 170px; min-height: 76px; font-size: 22px; }
+.sp-shield:disabled { opacity: .45; }
+.space.shielded::after { content: ''; position: absolute; inset: 30px; border-radius: 40px; box-shadow: inset 0 0 60px rgba(127,212,255,.6); z-index: 2; pointer-events: none; }
+.space.hit { box-shadow: inset 0 0 90px rgba(255,60,60,.6); }
+.sp-boss { position: absolute; left: 270px; top: 80px; width: 540px; height: 180px; border-radius: 90px 90px 30px 30px; background: linear-gradient(#5a5f70, #2e3240); z-index: 2; }
+.space.light .sp-boss { background: linear-gradient(#3a3550, #1d1a28); }
+.sp-boss.beaten { animation: boom 0.9s forwards; }
+.sp-spot { position: absolute; width: 66px; height: 66px; border-radius: 50%; border: 4px solid #ffe14d; background: rgba(255,225,77,.3); font: 700 26px "Space Grotesk"; color: #fff; animation: pulse 1s infinite; }
+.sp-spot.done { background: #333; border-color: #555; animation: none; }
+.sp-spot.nope { border-color: #ff5c5c; }
+@keyframes pulse { 50% { box-shadow: 0 0 24px #ffe14d; } }
+.tractor { position: absolute; inset: 0; z-index: 7; background: rgba(5,6,14,.6); }
+.tractor .pod { position: absolute; top: 260px; left: 900px; font-size: 70px; }
+.tractor .beam { position: absolute; left: 60px; right: 60px; top: 290px; height: 30px; background: linear-gradient(90deg, rgba(127,255,170,.0), rgba(127,255,170,.6)); opacity: 0; }
+.tractor.pulling .beam { opacity: 1; }
+.tractor .warn { position: absolute; left: 0; right: 0; top: 140px; text-align: center; font: 700 48px "Space Grotesk"; color: #ff5c5c; opacity: 0; }
+.tractor .warn.on { opacity: 1; animation: pulse .3s infinite; }
+.tractor .btn { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); min-width: 320px; min-height: 90px; font-size: 26px; }
+
+/* Sentinels */
+.blk-board.sk .blk.stone.sentinel { display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * .55); background: linear-gradient(145deg, #bfe8ff, #5aa8d8); box-shadow: 0 0 20px rgba(127,212,255,.6); }
+.blk-board.sk .blk.stone.sentinel.frozen { filter: grayscale(.7) brightness(1.3); }
+.sk-arrow { position: absolute; right: 4px; top: 0; font: 700 22px Inter; color: #ffe14d; text-shadow: 0 0 6px #000; }
+.blk-board.sk .blk.cgap { background: radial-gradient(circle, #7fd4ff 0%, #1a3a5a 50%, #050a14 100%); }
+.ws-preview.three { width: 900px; height: 220px; cursor: grab; }
+.ws-preview.three canvas { display: block; }
