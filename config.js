@@ -10,7 +10,7 @@ window.HUB_CONFIG = {
   games: [
     { id: "jedi",   title: "Jedi Trials",        tagline: "Light side or dark side?",           art: "art/card_jedi.jpg",   url: "games/jedi/" },
     { id: "greece", title: "Voyage of the Gods", tagline: "Sail the islands, collect monsters", art: "art/card_greece.jpg", url: "games/greece/" },
-    { id: "egypt",  title: "Tomb of the Scribe", tagline: "Read the glyphs, escape the tomb",   art: "art/egypt.svg",  url: "games/egypt/" },
+    { id: "egypt",  title: "Tomb of the Scribe", tagline: "Read the glyphs, escape the tomb",   art: "art/card_egypt.jpg",  url: "games/egypt/" },
     { id: "rome",   title: "Circus Maximus",     tagline: "Race chariots, become champion",     art: "art/card_rome.jpg",   url: "games/rome/" }
   ]
 };

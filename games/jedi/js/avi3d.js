@@ -43,8 +43,15 @@ export async function createJediAvi(canvas, opts = {}) {
     if (/^Hat_/.test(o.name)) o.visible = false;
     if (o.isMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary.HatHair] = 0;
   });
-  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_jedi') && o.material) o.material.color.set(opts.side === 'dark' ? '#5a4a52' : (av.outfit === 'jedi' && av.outfitColor) || '#ffffff'); });
+  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_jedi') && o.material) o.material.color.set(robeTint()); });
   // GLTFLoader drops the dots from names (UpperArm.R becomes UpperArmR)
+  // the robe he equipped in the hub wardrobe tints the 3D robes (ids from catalog.js)
+  function robeTint() {
+    const gear = (window.Hub && Hub.jediGear && Hub.jediGear()) || {};
+    const ROBES = { robe_light_1: '#8fb4ff', robe_light_2: '#fff4dc', robe_dark_1: '#4a2a30', robe_dark_2: '#9a86c8' };
+    const id = opts.side === 'dark' ? gear.robeDark : gear.robeLight;
+    return ROBES[id] || (opts.side === 'dark' ? '#5a4a52' : (av.outfit === 'jedi' && av.outfitColor) || '#ffffff');
+  }
   const bone = (n) => { const m = n.replace('.', ''); let f = null; sc.traverse((o) => { if (!f && o.isBone && (o.name === n || o.name === m)) f = o; }); return f; };
   const B = {};
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Shoulder.L', 'Shoulder.R', 'Chest', 'Hips'].forEach((n) => { B[n] = bone(n); });
