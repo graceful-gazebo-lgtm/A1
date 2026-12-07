@@ -85,6 +85,7 @@
         <div><h3>Drivers</h3><div id="preRivals"></div></div>
       </div>
       <div id="preTip" class="tip" hidden></div>
+      <div id="preWarm" class="tip warm" hidden>🧠 Before each new race, do Lucius’s warm-up: 5 quick questions about Rome, maths and logic.</div>
       <div id="preQ"></div>
       <div id="preFact" class="fact"></div>
       <div class="row">
@@ -150,10 +151,11 @@
   </section>
 
   <section id="trainScreen" class="screen" hidden>
-    <header class="topbar"><button class="btn small ghost" id="trainBack">◂ Stable</button><h1>Gallop Lane</h1><div class="pill" id="trainHud"></div></header>
-    <canvas id="trainCanvas" width="760" height="640"></canvas>
+    <header class="topbar"><button class="btn small ghost" id="trainBack">◂ Back</button><h1>Lucius’s warm-up</h1><div class="pill" id="trainHud"></div></header>
+    <canvas id="trainCanvas" width="760" height="620"></canvas>
     <button class="train-btn left" id="trainL">◀</button><button class="train-btn right" id="trainR">▶</button>
-    <div class="overlay" id="trainIntro"><div class="panel"><h2>Training: Gallop Lane</h2><p>Steer your horse to catch apples and dodge hay bales. You have 30 seconds. Catch 12 apples and your horses get extra stamina in the next race!</p><button class="btn primary big" id="trainGo">Go! ▸</button></div></div>
+    <div id="trainQ" hidden></div><div id="trainFb" hidden></div>
+    <div class="overlay" id="trainIntro"><div class="panel"><h2>Answer Lane</h2><p id="trainIntroText"></p><button class="btn primary big" id="trainGo">Go! ▸</button></div></div>
     <div class="overlay" id="trainEnd" hidden><div class="panel"><h2>Training done</h2><p id="trainEndText"></p><div class="row center"><button class="btn" id="trainAgain">Again</button><button class="btn primary" id="trainDone">Back to the stable</button></div></div></div>
   </section>
 

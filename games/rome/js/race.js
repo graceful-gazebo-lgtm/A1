@@ -34,12 +34,18 @@ export async function createRace(container, cfg, hooks) {
     root.add(chariot);
     const horses = [];
     const n = o.team.length, sp = n === 4 ? 0.68 : 0.86;
+    // the horses hang from a pivot at the front of the chariot, so they can turn first and pull the chariot round
+    const PZ = 1.0, pivot = new THREE.Group(); pivot.position.set(0, 0, PZ); root.add(pivot);
     o.team.forEach((h, i) => {
       const hm = M.buildHorse(h, { plume: o.plume, blanket: o.blanket });
-      hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95); root.add(hm); horses.push(hm);
+      hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95 - PZ); pivot.add(hm); horses.push(hm);
     });
-    if (n === 4) { const yoke = M.mesh(new THREE.BoxGeometry(3.2, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55); root.add(yoke); }
-    else { const yoke = M.mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55); root.add(yoke); }
+    pivot.add(M.mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55 - PZ));
+    pivot.add(M.mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), '#6b4423', 0, 0.95, 2.3 - PZ)); // the pole
+    // reins from the driver's hands to the horses
+    const reinMat = new THREE.LineBasicMaterial({ color: '#3a2414' });
+    const reinGeo = new THREE.BufferGeometry(); reinGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+    const reins = new THREE.LineSegments(reinGeo, reinMat); reins.frustumCulled = false; root.add(reins);
     // driver
     let driver = null;
     const floorY = chariot.userData.wheelR + 0.05;
@@ -52,7 +58,7 @@ export async function createRace(container, cfg, hooks) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(n === 4 ? 4.2 : 2.8, 6.6), shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.06, 1.6); root.add(sh);
     if (ghost) root.traverse((m) => { if (m.isMesh && m !== sh) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.35; m.material.depthWrite = false; } });
     scene.add(root);
-    return { root, chariot, horses, driver, wheels: chariot.userData.wheels, wheelR: chariot.userData.wheelR };
+    return { root, chariot, horses, driver, pivot, reins, PZ, floorY, sp, n, hy: 0, cy: 0, wheels: chariot.userData.wheels, wheelR: chariot.userData.wheelR };
   }
   const visuals = new Map();
   visuals.set(sim.player, await buildTeam(cfg.player, true));
@@ -123,12 +129,28 @@ export async function createRace(container, cfg, hooks) {
   function placeTeam(car, vis, s, d, v, vd, dt) {
     const p = track.pos(s, d);
     vis.root.position.set(p.x, 0, p.z);
-    const yaw = Math.atan2(vd || 0, Math.max(4, v)) * 0.6;
-    vis.root.rotation.y = track.heading(s) + yaw;
+    // steering: the horses turn first, the driver leans and pulls the reins that way, the chariot follows behind
+    // (+steer = right on screen = outward; a right turn is a negative change of rotation.y)
+    const st = car ? Math.max(-1, Math.min(1, (car.steerIn != null ? car.steerIn : (vd || 0) / (car.lat || 6)))) : 0;
+    const want = -st * (v > 2 ? 0.42 : 0.15);
+    vis.hy += (want - vis.hy) * damp(9, dt);
+    vis.cy += (vis.hy * 0.55 - vis.cy) * damp(3.2, dt);
+    vis.root.rotation.y = track.heading(s) + vis.cy;
+    vis.pivot.rotation.y = vis.hy - vis.cy;
     for (const h of vis.horses) h.tick(dt, v);
     for (const w of vis.wheels) w.rotation.x += (v / vis.wheelR) * dt;
-    const lean = track.isCurve(s) ? Math.min(1, v / 20) : 0;
-    vis.driver.tick(dt, lean + (vd || 0) * 0.05, performance.now() / 120, car && car.urge);
+    const curveLean = track.isCurve(s) ? Math.min(1, v / 20) * 0.6 : 0;
+    vis.driver.tick(dt, curveLean - st * 0.9, performance.now() / 120, car && car.urge);
+    vis.driver.group.rotation.y = (vis.hy - vis.cy) * 0.8;
+    // reins: two lines from the driver's hands to the horses' bridles, which swing with the horses
+    const a = vis.reins.geometry.attributes.position, hy = vis.hy - vis.cy, cz = Math.cos(hy), sz = Math.sin(hy);
+    const hz = 2.95 + 0.95 - vis.PZ, hx = (vis.n - 1) / 2 * vis.sp * 0.6;
+    [-1, 1].forEach((side, i) => {
+      const bx = side * hx, bz = hz; // bridle in pivot space -> chariot space
+      a.setXYZ(i * 2, side * 0.12 + st * -0.08, vis.floorY + 0.75, 0.3);
+      a.setXYZ(i * 2 + 1, bx * cz + bz * sz, 1.75, vis.PZ - bx * sz + bz * cz);
+    });
+    a.needsUpdate = true;
     return p;
   }
 

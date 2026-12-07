@@ -128,6 +128,7 @@ export class Sim {
         c.urge = !!input.urge && !c.finished;
         if (input.burst && last && this.cfg.player.burst && !c.burstUsed && !c.finished) { c.burstUsed = true; c.burstT = TUNE.burstTime; this.emit('burst'); }
       } else steer = this.ai(c, dt, last);
+      c.steerIn = c.steerIn == null ? steer : c.steerIn + (steer - c.steerIn) * Math.min(1, dt * 10);
       // ---- stamina
       const draftNow = this.draftingFor(c);
       if (draftNow !== c.drafting) { c.drafting = draftNow; if (c.isPlayer) this.emit(draftNow ? 'draftOn' : 'draftOff'); }
@@ -153,7 +154,7 @@ export class Sim {
       // ---- sideways: steering, drift on turns, wind
       const lat = c.lat * (c.trot > 0 ? 0.7 : 1);
       const want = steer * lat;
-      c.vd += (want - c.vd) * Math.min(1, dt * 7);
+      c.vd += (want - c.vd) * Math.min(1, dt * 5); // the chariot follows the horses a moment later
       let dd = c.vd * dt;
       if (T.isCurve(c.s)) dd += (c.v * c.v / T.R) * 0.016 * (1.3 - 0.1 * c.han) * dt; // gentle outward drift; steering help keeps it small
       if (this.wind && T.at(c.s).seg === 2) dd += 0.9 * dt;

@@ -4,6 +4,7 @@ import { Track } from './path.js';
 import { teamStats, targetTimes } from './sim.js';
 import { createRace } from './race.js';
 import { sfx, playMusic, stopMusic, ac } from './sfx.js';
+import { warmupSet, PASS_MARK } from './learn.js';
 
 const Hub = window.Hub, GAME = 'rome';
 const $ = (id) => document.getElementById(id);
@@ -244,7 +245,7 @@ function stable() {
   const ex = $('extras'); ex.innerHTML = '';
   const add = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.onclick = () => { sfx.tap(); fn(); }; ex.append(b); };
   add('🐴 Team', () => teamScreen(stable));
-  add('🍎 Training', training);
+  add('🧠 Warm-up practice', () => training(null));
   add('🧩 Puzzle wall', puzzleWall);
   add('📜 Scroll case', scrollCase);
   if (S.champion) add('🏁 Free Race', freeRace, 'gold');
@@ -310,7 +311,10 @@ function preRace(ev) {
   }
   $('preBack').onclick = () => { sfx.tap(); ev.id === 'free' ? freeRace() : stable(); };
   $('preTeam').onclick = () => { sfx.tap(); teamScreen(() => preRace(ev)); };
-  $('preGo').onclick = () => { sfx.tap(); runRace(ev, targets); };
+  const warm = needsWarmup(ev);
+  $('preGo').textContent = warm ? '🧠 Warm-up first ▸' : 'Race! ▸';
+  $('preWarm').hidden = !warm;
+  $('preGo').onclick = () => { sfx.tap(); if (needsWarmup(ev)) training(ev); else runRace(ev, targets); };
 }
 
 // ---------------------------------------------------------------- the race
@@ -620,66 +624,97 @@ function freeRace() {
   };
 }
 
-// ---------------------------------------------------------------- training mini-game: Gallop Lane (30 s)
+// ---------------------------------------------------------------- Lucius's warm-up: Answer Lane (required before each new event)
+// A question appears; three signs come down the lanes. Steer (or tap a sign) into the right answer. 4 of 5 to pass.
 let trainLoop = null;
-function training() {
+const needsWarmup = (ev) => ev && ev.id !== 'free' && ev.id !== 'legend' && !passed(ev.id) && !(S.warm || {})[ev.id] && !unlockedAll();
+function training(ev) {
   show('trainScreen'); playMusic('stable');
-  $('trainIntro').hidden = false; $('trainEnd').hidden = true;
-  $('trainBack').onclick = () => { stopTraining(); sfx.tap(); stable(); };
-  $('trainGo').onclick = () => { sfx.tap(); $('trainIntro').hidden = true; runTraining(); };
+  $('trainIntro').hidden = false; $('trainEnd').hidden = true; $('trainQ').hidden = true; $('trainFb').hidden = true;
+  $('trainIntroText').innerHTML = (ev ? `Before <b>${esc(ev.title)}</b>, Lucius wants to check your brain is warmed up too!<br>` : '') +
+    'A question appears at the top. Three signs come down the lanes. Steer into the sign with the right answer, or tap it. Get 4 of 5 right.' +
+    (ev ? '' : '<br><i>Pass and your horses get extra stamina in the next race.</i>');
+  $('trainBack').onclick = () => { stopTraining(); sfx.tap(); ev ? preRace(ev) : stable(); };
+  $('trainGo').onclick = () => { sfx.tap(); $('trainIntro').hidden = true; runTraining(ev); };
 }
 function stopTraining() { if (trainLoop) { cancelAnimationFrame(trainLoop); trainLoop = null; } }
-function runTraining() {
+function runTraining(ev) {
   const cv = $('trainCanvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height;
-  const lanes = [W * 0.3, W * 0.5, W * 0.7];
-  let lane = 1, px = lanes[1], t = 30, apples = 0, bumps = 0, items = [], spawn = 0, speed = 260, last = performance.now(), flash = 0;
-  const move = (d) => { lane = Math.max(0, Math.min(2, lane + d)); sfx.tap(); };
+  const lanes = [W * 0.27, W * 0.5, W * 0.73];
+  const qs = warmupSet(ev ? ev.ci : Math.max(0, D.CIRCUITS.findIndex((c, i) => !circuitOpen(i + 1))));
+  let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'read', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1;
+  const move = (d) => { if (phase === 'feedback') return; lane = Math.max(0, Math.min(2, lane + d)); sfx.tap(); };
   $('trainL').onpointerdown = (e) => { e.preventDefault(); move(-1); };
   $('trainR').onpointerdown = (e) => { e.preventDefault(); move(1); };
+  cv.onpointerdown = (e) => { const r = cv.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; if (phase !== 'feedback') { lane = fx < 0.385 ? 0 : fx < 0.615 ? 1 : 2; sfx.tap(); } };
   const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); };
   window.addEventListener('keydown', kd);
   const coat = D.HORSES[team(false)[0]].coat;
+  const showQ = () => {
+    const q = qs[qi]; phase = 'read'; pt = 0; sy = -80; chosen = -1;
+    travel = 5.5 + q.q.length / 22;
+    $('trainQ').hidden = false; $('trainFb').hidden = true;
+    $('trainQ').innerHTML = `<span class="qn">${qi + 1} / ${qs.length}</span> ${esc(q.q)}`;
+  };
+  const wrap = (text, maxW) => { const words = text.split(' '), lines = []; let cur = ''; words.forEach((w) => { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); lines.push(cur); return lines; };
+  showQ();
+  const hy = Hh - 110;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    t -= dt; speed += dt * 6; spawn -= dt;
-    if (spawn <= 0) { spawn = 0.55 + Math.random() * 0.35; items.push({ lane: Math.floor(Math.random() * 3), y: -40, kind: Math.random() < 0.62 ? 'apple' : 'hay' }); }
-    px += (lanes[lane] - px) * Math.min(1, dt * 14);
-    x.fillStyle = '#c9a46a'; x.fillRect(0, 0, W, Hh);
-    x.fillStyle = '#7fae5a'; x.fillRect(0, 0, W * 0.18, Hh); x.fillRect(W * 0.82, 0, W * 0.18, Hh);
-    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 4; x.setLineDash([30, 30]); x.lineDashOffset = -(now / 1000 * speed) % 60;
-    [0.4, 0.6].forEach((f) => { x.beginPath(); x.moveTo(W * f, 0); x.lineTo(W * f, Hh); x.stroke(); }); x.setLineDash([]);
-    for (const it of items) {
-      it.y += speed * dt;
-      const ix = lanes[it.lane];
-      if (it.kind === 'apple') { x.fillStyle = '#d23a2a'; x.beginPath(); x.arc(ix, it.y, 18, 0, 7); x.fill(); x.fillStyle = '#3a8a3a'; x.fillRect(ix - 2, it.y - 26, 5, 10); }
-      else { x.fillStyle = '#e2c46a'; x.fillRect(ix - 40, it.y - 22, 80, 44); x.strokeStyle = '#b8963a'; x.lineWidth = 3; x.strokeRect(ix - 40, it.y - 22, 80, 44); }
-      if (!it.hit && it.lane === lane && Math.abs(it.y - (Hh - 120)) < 40) {
-        it.hit = true;
-        if (it.kind === 'apple') { apples++; sfx.coin(); } else { bumps++; sfx.bump(); flash = 0.3; speed = Math.max(220, speed - 40); }
-      }
+    const q = qs[qi];
+    pt += dt;
+    if (phase === 'read' && pt > 1.6) { phase = 'move'; pt = 0; }
+    if (phase === 'move') { sy = -80 + (hy - 60 + 80) * Math.min(1, pt / travel); if (pt >= travel) {
+      chosen = lane; phase = 'feedback'; pt = 0;
+      const ok = chosen === q.answer;
+      if (ok) { score++; sfx.good(); hop = 0.5; } else sfx.bad();
+      $('trainFb').hidden = false; $('trainFb').className = ok ? 'good' : 'bad';
+      $('trainFb').innerHTML = (ok ? '✔ Right! ' : `✘ The answer is <b>${esc(q.options[q.answer])}</b>. `) + esc(q.explain);
+    } }
+    if (phase === 'feedback' && pt > (chosen === q.answer ? 2.2 : 3.8)) {
+      qi++;
+      if (qi >= qs.length) { window.removeEventListener('keydown', kd); cv.onpointerdown = null; trainLoop = null; endTraining(ev, score, qs.length); return; }
+      showQ();
     }
-    items = items.filter((it) => it.y < Hh + 50 && !(it.hit && it.kind === 'apple'));
+    px += (lanes[lane] - px) * Math.min(1, dt * 14);
+    hop = Math.max(0, hop - dt);
+    // track
+    x.fillStyle = '#c9a46a'; x.fillRect(0, 0, W, Hh);
+    x.fillStyle = '#7fae5a'; x.fillRect(0, 0, W * 0.12, Hh); x.fillRect(W * 0.88, 0, W * 0.12, Hh);
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 4; x.setLineDash([30, 30]); x.lineDashOffset = -(now / 1000 * (phase === 'move' ? 200 : 60)) % 60;
+    [0.385, 0.615].forEach((f) => { x.beginPath(); x.moveTo(W * f, 0); x.lineTo(W * f, Hh); x.stroke(); }); x.setLineDash([]);
+    // answer signs
+    x.font = '700 20px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    q.options.forEach((o, i) => {
+      const cx = lanes[i], w = 162, h = 84, y = sy;
+      let col = '#f4e2b8';
+      if (phase === 'feedback') col = i === q.answer ? '#9ff0a8' : i === chosen ? '#ffb08a' : '#d8c8ac';
+      else if (i === lane) col = '#ffe9a8';
+      x.fillStyle = '#6b4423'; x.fillRect(cx - 5, y + h / 2, 10, 40);
+      x.fillStyle = col; x.strokeStyle = '#6b4423'; x.lineWidth = 5; x.beginPath(); x.roundRect(cx - w / 2, y - h / 2, w, h, 12); x.fill(); x.stroke();
+      x.fillStyle = '#2a1c12'; const ls = wrap(o, w - 20); ls.forEach((l, k) => x.fillText(l, cx, y + (k - (ls.length - 1) / 2) * 23));
+    });
     // horse from above
-    const hy = Hh - 120;
-    x.fillStyle = coat; x.beginPath(); x.ellipse(px, hy, 24, 52, 0, 0, 7); x.fill();
-    x.beginPath(); x.ellipse(px, hy - 64, 13, 22, 0, 0, 7); x.fill();
+    const yy = hy - Math.sin(Math.min(1, hop * 2) * Math.PI) * 14;
+    x.fillStyle = coat; x.beginPath(); x.ellipse(px, yy, 24, 52, 0, 0, 7); x.fill();
+    x.beginPath(); x.ellipse(px, yy - 64, 13, 22, 0, 0, 7); x.fill();
     const g = Math.sin(now / 70) * 8;
-    x.fillStyle = '#3a2414'; [[-18, -30 + g], [18, -30 - g], [-18, 34 - g], [18, 34 + g]].forEach(([dx, dy]) => { x.beginPath(); x.ellipse(px + dx, hy + dy, 7, 11, 0, 0, 7); x.fill(); });
-    if (flash > 0) { flash -= dt; x.fillStyle = 'rgba(255,80,60,.25)'; x.fillRect(0, 0, W, Hh); }
-    $('trainHud').textContent = `🍎 ${apples}   ⏱ ${Math.max(0, Math.ceil(t))}`;
-    if (t <= 0) { window.removeEventListener('keydown', kd); trainLoop = null; endTraining(apples, bumps); return; }
+    x.fillStyle = '#3a2414'; [[-18, -30 + g], [18, -30 - g], [-18, 34 - g], [18, 34 + g]].forEach(([dx, dy]) => { x.beginPath(); x.ellipse(px + dx, yy + dy, 7, 11, 0, 0, 7); x.fill(); });
+    $('trainHud').textContent = `✔ ${score} / ${qs.length}`;
     trainLoop = requestAnimationFrame(frame);
   };
   trainLoop = requestAnimationFrame(frame);
 }
-function endTraining(apples, bumps) {
-  $('trainEnd').hidden = false;
-  const good = apples >= 12;
-  S.trainings++; if (good) S.form = 1; save();
-  $('trainEndText').innerHTML = `${apples} apples, ${bumps} hay bale${bumps === 1 ? '' : 's'} bumped.<br>` + (good ? '<b>Great training!</b> Your horses have extra stamina for the next race.' : 'Catch 12 apples to give your horses extra stamina for the next race.');
-  if (good) sfx.win();
-  $('trainAgain').onclick = () => { sfx.tap(); $('trainEnd').hidden = true; runTraining(); };
-  $('trainDone').onclick = () => { sfx.tap(); stable(); };
+function endTraining(ev, score, total) {
+  $('trainQ').hidden = true; $('trainFb').hidden = true; $('trainEnd').hidden = false;
+  const good = score >= PASS_MARK;
+  S.trainings++; if (good) { S.form = 1; if (ev) { S.warm = S.warm || {}; S.warm[ev.id] = true; } } save();
+  $('trainEndText').innerHTML = `You got <b>${score} of ${total}</b> right.<br>` + (good ? '<b>Brain and horses warmed up!</b> Your horses have extra stamina for the next race.' : `You need ${PASS_MARK} right. Lucius says: “Every champion practises. Try again!”`);
+  if (good) sfx.win(); else sfx.lose();
+  $('trainAgain').textContent = good ? 'Practise again' : 'Try again';
+  $('trainAgain').onclick = () => { sfx.tap(); $('trainEnd').hidden = true; runTraining(ev); };
+  $('trainDone').textContent = ev ? (good ? 'To the race ▸' : 'Back') : 'Back to the stable';
+  $('trainDone').onclick = () => { sfx.tap(); ev ? preRace(ev) : stable(); };
 }
 
 // ---------------------------------------------------------------- puzzle wall (optional maths and logic, +10 Gems each)
@@ -767,7 +802,7 @@ function boot() {
     if (!S.horseNames) S.horseNames = { a: 'Biscuit', b: 'Porridge' };
     if (!S.faction) S.faction = 'reds';
     const ev = q.get('event') === 'legend' ? D.LEGEND : D.eventById(q.get('event'));
-    if (ev) { preRace(ev); if (q.get('go')) $('preGo').click(); return; }
+    if (ev) { if (q.get('go')) { S.warm = S.warm || {}; S.warm[ev.id] = true; } preRace(ev); if (q.get('go')) $('preGo').click(); return; }
   }
   title();
 }
