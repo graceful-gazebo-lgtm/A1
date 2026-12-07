@@ -425,3 +425,13 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .side-card.light .side-art { background-image: linear-gradient(180deg, transparent 55%, rgba(35,41,70,.95)), url("assets/final/jedi_key_side_light.webp"); }
 .side-card.dark .side-art { background-image: linear-gradient(180deg, transparent 55%, rgba(30,18,24,.95)), url("assets/final/jedi_key_side_dark.webp"); }
 #title { padding-top: 40px; gap: 22px; } .side-art { height: 130px; } .side-card { gap: 12px; }
+/* Duel sprites (J-64) with lit blades drawn in code */
+.fighter { position: absolute; pointer-events: none; transition: transform .08s; }
+.fighter img { height: 100%; width: 100%; display: block; }
+.f-blade { position: absolute; width: 9px; margin-left: -4.5px; border-radius: 5px; background: #fff; transform-origin: 50% 100%;
+  box-shadow: 0 0 8px 3px var(--bc), 0 0 22px 8px var(--bc); }
+.duel:not(.has-art) .fighter { display: none; }
+.duel.has-art .rv-body, .duel.has-art .rv-head, .duel.has-art .rv-blade, .duel.has-art .my-blade { display: none; }
+.f-rival { left: 50%; bottom: -160px; }
+.f-me { left: 170px; bottom: -40px; z-index: 2; }
+.duel.has-art .rv-tell.left { left: -230px; } .duel.has-art .rv-tell.right { right: -230px; }

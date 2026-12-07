@@ -4,6 +4,7 @@
 import { register } from '../minigames.js';
 import { shell, wait, el, stagePoint } from './shell.js';
 import { sfx, tone } from '../sfx.js';
+import { makeFighter } from './duelart.js';
 
 const DIRS = ['left', 'up', 'right'];
 const BLADES = { blue: '#3fa9ff', red: '#ff3b3b', green: '#3dff6e', yellow: '#ffe14d', purple: '#b36bff', orange: '#ff8a1f', rainbow: '#ffffff', sparkle: '#e6f6ff', polka_dot: '#ff6bd5', kazoo: '#ffd23f' };
@@ -35,6 +36,13 @@ function duel(id, base) {
     arena.style.setProperty('--rv', dark ? '#3fa9ff' : '#ff3b3b');
     const $ = (s) => arena.querySelector(s);
     const myBladeEl = $('.my-blade'), rivalEl = $('.duel-rival'), ring = $('.duel-ring'), forceBtn = $('.duel-force');
+    // Sprite art (J-64): the rival in the middle, Avi in the front left. Shapes stay if the art is missing.
+    const rv = makeFighter(dark ? 'sera' : 'kael', { height: 470, color: dark ? '#3fa9ff' : '#ff3b3b' });
+    const me = makeFighter(dark ? 'avi_dark' : 'avi_light', { height: 360, color: BLADES[myBlade] || '#3fa9ff' });
+    rv.el.classList.add('f-rival'); me.el.classList.add('f-me');
+    rivalEl.appendChild(rv.el); arena.appendChild(me.el);
+    Promise.all([rv.ready, me.ready]).then(([a, b]) => { if (a && b) arena.classList.add('has-art'); });
+    const rvPose = (d) => rv.set(d === 'none' ? 'idle' : d === 'up' ? 'block_high' : 'block_' + d);
 
     let hearts = 4, guard = cfg.guard, force = 0, hitsTaken = 0, timeLeft = cfg.seconds, running = false;
     const drawHud = () => {
@@ -48,6 +56,7 @@ function duel(id, base) {
     let pending = null;
     const block = (d) => {
       myBladeEl.className = 'my-blade ' + d;
+      me.set(d === 'up' ? 'block_high' : 'block_' + d, { ms: 450 });
       if (pending) { const p = pending; pending = null; p(d); } else sfx.whoosh();
     };
     let sp = null;
@@ -63,18 +72,19 @@ function duel(id, base) {
     // one attack: tell, then a short window to block
     const attack = (warn, win, feint) => new Promise((resolve) => {
       let dir = DIRS[Math.floor(Math.random() * 3)];
-      const tell = (d) => { arena.querySelectorAll('.rv-tell').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); };
+      const tell = (d) => { arena.querySelectorAll('.rv-tell').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); rvPose(d); };
       tell(dir); tone(dark ? 520 : 300, 0.12, 'triangle', 0.08);
       if (feint) setTimeout(() => { const nd = DIRS.filter((x) => x !== dir)[Math.floor(Math.random() * 2)]; dir = nd; tell(dir); sfx.tap(); }, warn * 0.55);
       setTimeout(() => {
         rivalEl.classList.add('strike-' + dir);
+        rv.set('strike', { mirror: dir === 'right' });
         let done = false;
         pending = (d) => { if (done) return; done = true; finish(d === dir); };
         const finish = (ok) => {
           pending = null; tell('none'); rivalEl.classList.remove('strike-left', 'strike-up', 'strike-right');
           if (ok) { sfx.block(); arena.classList.add('flash-ok'); force++; }
           else if (shieldOn) { shieldOn = false; arena.classList.remove('shielded'); sfx.block(); arena.classList.add('flash-ok'); g.say('Your Force Shield caught it!'); }
-          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; }
+          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; me.set('stagger', { ms: 500 }); }
           setTimeout(() => arena.classList.remove('flash-ok', 'flash-bad'), 220);
           drawHud(); resolve(ok);
         };
@@ -83,11 +93,11 @@ function duel(id, base) {
     });
     // stagger: a ring appears, tap it in time
     const strikeChance = (ms) => new Promise((resolve) => {
-      rivalEl.classList.add('stagger');
+      rivalEl.classList.add('stagger'); rv.set('stagger');
       ring.style.left = (380 + Math.random() * 260) + 'px'; ring.style.top = (120 + Math.random() * 160) + 'px';
       ring.hidden = false; ring.style.animationDuration = ms + 'ms';
       let done = false;
-      const end = (hit) => { if (done) return; done = true; ring.hidden = true; rivalEl.classList.remove('stagger'); resolve(hit); };
+      const end = (hit) => { if (done) return; done = true; ring.hidden = true; rivalEl.classList.remove('stagger'); rv.set('idle'); if (hit) me.set('strike', { ms: 450 }); resolve(hit); };
       ring.onpointerdown = (e) => { e.stopPropagation(); end(true); };
       setTimeout(() => end(false), ms);
     });
@@ -95,7 +105,7 @@ function duel(id, base) {
     forceBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (force < 3 || !running) return;
-      force = 0; sfx.whoosh(); tone(90, 0.5, 'sawtooth', 0.12);
+      force = 0; sfx.whoosh(); tone(90, 0.5, 'sawtooth', 0.12); me.set('push', { ms: 600 });
       arena.classList.add('force-wave'); setTimeout(() => arena.classList.remove('force-wave'), 500);
       if (cfg.shield && !dark) { shieldOn = true; arena.classList.add('shielded'); } else forcePending = true;
       drawHud();
@@ -104,12 +114,13 @@ function duel(id, base) {
 
     const clash = () => new Promise((resolve) => {
       const box = $('.duel-clash'), fill = box.querySelector('.clash-bar div'); box.hidden = false;
+      rv.set('push'); me.set('push');
       let v = 50; const t0 = performance.now();
       const tap = (e) => { e.preventDefault(); v = Math.min(100, v + 7); sfx.tap(); };
       box.addEventListener('pointerdown', tap);
       const tick = () => {
         v -= 0.55; fill.style.width = v + '%';
-        if (v >= 100 || v <= 0 || performance.now() - t0 > 6000) { box.hidden = true; box.removeEventListener('pointerdown', tap); resolve(v >= 60); return; }
+        if (v >= 100 || v <= 0 || performance.now() - t0 > 6000) { box.hidden = true; rv.set('idle'); me.set('idle'); box.removeEventListener('pointerdown', tap); resolve(v >= 60); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -151,6 +162,8 @@ function duel(id, base) {
     }
     running = false; clearInterval(clock); window.removeEventListener('keydown', keys);
     const win = guard <= 0;
+    if (win) { rv.set('stagger'); me.set('victory'); } else { rv.set('victory'); me.set('stagger'); }
+    await wait(1000);
     if (win && hitsTaken === 0 && ctx.trophy) ctx.trophy('untouchable');
     if (win && myBlade === 'kazoo' && ctx.trophy) ctx.trophy('kazoo_knight');
     return g.finish(win, cfg.winText(rival), hearts <= 0 ? rival + ' knocks your saber away!' : 'Time is up!');
