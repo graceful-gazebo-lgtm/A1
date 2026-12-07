@@ -293,7 +293,8 @@ function preRace(ev) {
   const fails = S.fails[ev.id] || 0;
   $('preTip').hidden = fails < 2;
   if (fails >= 2) $('preTip').innerHTML = `<b>Lucius’s tip:</b> ${esc(D.TIPS[(fails - 2) % D.TIPS.length])} <i>(The other drivers will take it a little easier this time.)</i>`;
-  const fi = Math.floor(Math.random() * D.FACTS.length);
+  const unseen = D.FACTS.map((f, i) => i).filter((i) => !S.factsSeen.includes(i));
+  const fi = unseen.length ? unseen[Math.floor(Math.random() * Math.min(3, unseen.length))] : Math.floor(Math.random() * D.FACTS.length);
   $('preFact').innerHTML = `<b>Did you know?</b> ${esc(D.FACTS[fi])}`;
   if (!S.factsSeen.includes(fi)) { S.factsSeen.push(fi); save(); }
   // bonus lap question
@@ -642,7 +643,7 @@ function stopTraining() { if (trainLoop) { cancelAnimationFrame(trainLoop); trai
 function runTraining(ev) {
   const cv = $('trainCanvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height;
   const lanes = [W * 0.27, W * 0.5, W * 0.73];
-  const qs = warmupSet(ev ? ev.ci : Math.max(0, D.CIRCUITS.findIndex((c, i) => !circuitOpen(i + 1))));
+  const qs = warmupSet({ facts: new Set(S.factsSeen), scenes: new Set(Object.keys(S.seen)), words: new Set(S.wordsSeen || []) });
   let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'read', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1, rush = false;
   const lock = () => { if (phase === 'feedback') return; if (phase === 'read') { phase = 'move'; pt = 0; } rush = true; sfx.tap(); };
   $('trainUp').onpointerdown = (e) => { e.preventDefault(); lock(); };

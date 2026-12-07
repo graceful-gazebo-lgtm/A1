@@ -168,8 +168,8 @@ export const FACTS = [
 // {A} and {B} are Avi's horse names; {F} is his faction; {BF} is Brutus's faction.
 export const SCENES = {
   intro: [
-    { who: 'lucius', text: 'Well, well. A young stable hand who can calm a nervous horse with one word? I haven’t seen that since I was a champion [auriga] myself. I’m Lucius. I won ninety races, or maybe nine. My memory is not what it was.' },
-    { who: 'lucius', text: 'These two old horses have been waiting for someone like you. They are slow, sleepy and very fond of apples. But they are loyal. First things first: they need names.' }
+    { who: 'lucius', text: 'Well, well. A young stable hand who can calm a nervous horse with one word? I haven’t seen that since I was a champion [auriga] myself. That’s Latin for a chariot driver. I’m Lucius. I won ninety races, or maybe nine. My memory is not what it was.' },
+    { who: 'lucius', text: 'These two old horses have been waiting for someone like you. They are slow, sleepy and very fond of apples. But they are loyal. We Romans speak Latin, so I just call them “equi”, which means horses. But they deserve real names.' }
   ],
   faction: [
     { who: 'lucius', text: 'Every driver races for a [faction]. The Reds, the Blues, the Greens or the Whites. The whole crowd cheers for its colour. Which colour will you wear?' }
@@ -189,10 +189,10 @@ export const SCENES = {
   ],
   villageDone: [
     { who: 'lucius', text: 'You did it! The Village Cup! The people here will be talking about you for weeks. And look: a real charioteer’s outfit, just your size.' },
-    { who: 'lucius', text: 'The great [hippodrome] of Alexandria has invited you. It is far across the sea, next to the tallest lighthouse in the world.' }
+    { who: 'lucius', text: 'The great [hippodrome] of Alexandria has invited you. Hippos is the Greek word for horse, so a hippodrome is a horse track! It is far across the sea, next to the tallest lighthouse in the world.' }
   ],
   a1: [
-    { who: 'lucius', text: 'Welcome to Alexandria! Smell that sea air. Now, a secret trick. Right behind another chariot there is a calm pocket of air called a [slipstream].' },
+    { who: 'lucius', text: 'Welcome to Alexandria, the great city in Egypt! Smell that sea air. Now, a secret trick. Right behind another chariot there is a calm pocket of air called a [slipstream].' },
     { who: 'lucius', text: 'Stay close behind me. You will see wind lines, and your stamina will fill up fast. Then you can zoom past with extra energy.' }
   ],
   a1choice: [
@@ -205,7 +205,7 @@ export const SCENES = {
   ],
   alexDone: [
     { who: 'lucius', text: 'The Lighthouse Cup is yours! And your faction has sent you a gift: a cape in your own colour.' },
-    { who: 'lucius', text: 'Next stop, Antioch. They race at night there, by the light of a thousand lanterns.' }
+    { who: 'lucius', text: 'Next stop, Antioch, a grand city in what is now Turkey. They race at night there, by the light of a thousand lanterns.' }
   ],
   n1: [
     { who: 'lucius', text: 'Surprise! The {F} were so proud of you, they sent two new horses: Victor and Fortuna. Now you have four. That makes your chariot a [quadriga]!' },
@@ -224,7 +224,7 @@ export const SCENES = {
     { who: 'lucius', text: 'The Circus Maximus. Two hundred thousand people. And the [emperor] himself.' }
   ],
   r1: [
-    { who: 'lucius', text: 'Here we are. The Circus Maximus. When I was young I won here once. Or I dreamed it. Either way, it was wonderful.' },
+    { who: 'lucius', text: 'Here we are. The Circus Maximus. The greatest driver of all, Diocles, won 1,462 races right here. When I was young I won here once. Or I dreamed it.' },
     { who: 'lucius', text: 'My last lesson. On the final lap, a Burst button appears. Tap it, and your horses give everything they have left. Save it for the end!' }
   ],
   r2: [
