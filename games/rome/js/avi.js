@@ -1,0 +1,112 @@
+// Avi drives: the hub's 3D model (models/avi.glb) restyled to fit the race (decision R40).
+// Matte materials like the rest of the arena, charioteer tunic, a leather helmet, arms out holding the reins.
+// If the model can't load, the caller falls back to a simple cartoon driver.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { GLTFLoader } from '../../../vendor/GLTFLoader.js';
+import { DRACOLoader } from '../../../vendor/DRACOLoader.js';
+
+const ROOT = new URL('../../../', import.meta.url).href;
+let cache = null;
+function load() {
+  if (!cache) {
+    const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(ROOT + 'vendor/draco/'));
+    cache = loader.loadAsync(ROOT + 'models/avi.glb');
+  }
+  return cache;
+}
+
+// Returns {group, tick(dt, lean, bounce, urge), cheer()} or null.
+export async function buildAviDriver(opts = {}) {
+  let gltf;
+  try { gltf = await load(); } catch (e) { return null; }
+  const sc = gltf.scene.clone ? cloneSkinned(gltf.scene) : gltf.scene;
+  const box0 = new THREE.Box3().setFromObject(gltf.scene);
+  const H = box0.max.y - box0.min.y || 1.25;
+  const tunic = new THREE.Color(opts.tunic || '#c43c2c');
+  sc.traverse((o) => {
+    if (o.isMesh) {
+      o.frustumCulled = false;
+      const old = o.material;
+      const make = (m) => {
+        const n = new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color('#ffffff'), map: m.map || null, transparent: false });
+        if (opts.ghost) { n.transparent = true; n.opacity = 0.5; n.emissive = new THREE.Color('#5fb8ff'); n.emissiveIntensity = 0.5; }
+        return n;
+      };
+      o.material = Array.isArray(old) ? old.map(make) : make(old);
+    }
+    if (/^Body_/.test(o.name)) o.visible = o.name.startsWith('Body_roman');
+    if (/^Hat_/.test(o.name)) o.visible = opts.laurel ? o.name === 'Hat_laurel' : false;
+    if (o.isMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary.HatHair] = opts.laurel ? 1 : 1;
+  });
+  // tint the charioteer tunic toward his faction colour
+  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_roman') && o.material.color) o.material.color.copy(tunic).lerp(new THREE.Color('#ffffff'), 0.35); });
+  const holder = new THREE.Group(); holder.add(sc);
+  const bone = (n) => { const m = n.replace('.', ''); let f = null; sc.traverse((o) => { if (!f && o.isBone && (o.name === n || o.name === m)) f = o; }); return f; };
+  const B = {};
+  ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Chest', 'Spine', 'Head', 'Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R'].forEach((n) => { B[n] = bone(n); });
+  // leather helmet on the head bone (unless he wears the laurel crown)
+  if (!opts.laurel && B.Head) {
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8a5a32' }));
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.24), new THREE.MeshLambertMaterial({ color: opts.tunic || '#c43c2c' }));
+    crest.position.y = 0.16; helm.add(crest);
+    helm.userData.isHelmet = true;
+    B.Head.add(helm);
+    // place it on top of the skull in head-bone space, sized to his head
+    holder.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); B.Head.getWorldPosition(hp);
+    const top = new THREE.Vector3(hp.x, box0.max.y - H * 0.13, hp.z);
+    helm.position.copy(B.Head.worldToLocal(top.clone()));
+    const wq = B.Head.getWorldQuaternion(new THREE.Quaternion()).invert(); helm.quaternion.copy(wq);
+    const ws = new THREE.Vector3(); B.Head.getWorldScale(ws); helm.scale.setScalar((H / 1.25) * 1.05 / ws.x);
+  }
+  const mixer = new THREE.AnimationMixer(sc);
+  const idle = gltf.animations.find((a) => a.name === 'Idle'), cheerClip = gltf.animations.find((a) => a.name === 'Cheer');
+  let cheering = 0;
+  if (idle) mixer.clipAction(idle).play();
+
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), wq = new THREE.Quaternion();
+  function aim(b, child, world) {
+    if (!b || !child) return;
+    b.getWorldPosition(tA); child.getWorldPosition(tB);
+    const from = tB.sub(tA).normalize(), to = tC.copy(world).sub(tA).normalize();
+    if (from.lengthSq() < 1e-6 || to.lengthSq() < 1e-6) return;
+    q.setFromUnitVectors(from, to);
+    b.getWorldQuaternion(wq); wq.premultiply(q);
+    b.parent.getWorldQuaternion(pq).invert();
+    b.quaternion.copy(pq.multiply(wq)); b.updateMatrixWorld(true);
+  }
+  const V = (x, y, z) => holder.localToWorld(new THREE.Vector3(x * H, y * H, z * H));
+  return {
+    group: holder, height: H,
+    tick(dt, lean = 0, bounce = 0, urge = false) {
+      mixer.update(dt);
+      if (cheering > 0) { cheering -= dt; holder.updateMatrixWorld(true); return; }
+      holder.rotation.z = -lean * 0.25;
+      holder.position.y = Math.abs(Math.sin(bounce)) * 0.03;
+      holder.updateMatrixWorld(true);
+      // reins: both hands forward at waist height, reaching further when urging
+      const reach = urge ? 0.42 : 0.3, y = urge ? 0.58 : 0.52;
+      aim(B['UpperArm.L'], B['LowerArm.L'], V(0.12, y + 0.06, reach * 0.55));
+      aim(B['LowerArm.L'], B['Hand.L'], V(0.09, y, reach));
+      aim(B['UpperArm.R'], B['LowerArm.R'], V(-0.12, y + 0.06, reach * 0.55));
+      aim(B['LowerArm.R'], B['Hand.R'], V(-0.09, y, reach));
+    },
+    cheer() { if (cheerClip) { const a = mixer.clipAction(cheerClip); a.reset(); a.setLoop(THREE.LoopRepeat, 3); a.play(); cheering = 3; } }
+  };
+}
+
+// Skinned meshes need their skeletons rebound when cloned.
+function cloneSkinned(src) {
+  const clone = src.clone(true);
+  const srcBones = {}, cloneBones = {};
+  src.traverse((o) => { if (o.isBone) srcBones[o.name] = o; });
+  clone.traverse((o) => { if (o.isBone) cloneBones[o.name] = o; });
+  clone.traverse((o) => {
+    if (o.isSkinnedMesh) {
+      const sk = o.skeleton;
+      const bones = sk.bones.map((b) => cloneBones[b.name]);
+      o.bind(new THREE.Skeleton(bones, sk.boneInverses), o.matrixWorld);
+    }
+  });
+  return clone;
+}

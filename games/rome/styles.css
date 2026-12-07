@@ -1,0 +1,227 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a120c;color:#fff6e6;font-family:Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:Cinzel,"Space Grotesk",serif;margin:0;font-weight:800}
+#stage{position:absolute;left:50%;top:50%;width:1180px;height:820px;transform-origin:center;overflow:hidden;background:#2a1c12}
+.screen{position:absolute;inset:0;overflow:hidden}
+.rotate{display:none}
+@media (orientation:portrait){.rotate{display:flex;position:fixed;inset:0;z-index:50;background:#2a1c12;align-items:center;justify-content:center;font:700 28px "Space Grotesk",sans-serif;text-align:center;padding:40px}}
+.muted{color:#d8c8ac}
+
+/* buttons */
+.btn{min-height:60px;padding:0 26px;border-radius:18px;border:2px solid #8a6a3a;background:#4a3220;color:#fff6e6;font:600 20px Inter,sans-serif;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+.btn:active{transform:scale(.95)}
+.btn.primary{background:#c43c2c;border-color:#e8c04a;color:#fff}
+.btn.big{min-height:68px;font-size:24px;padding:0 34px}
+.btn.ghost{background:rgba(26,18,12,.55);border-color:rgba(255,246,230,.3)}
+.btn.small{min-height:52px;font-size:17px;padding:0 18px}
+.btn.gold{background:#e8c04a;color:#2a1c12;border-color:#fff1b8}
+.btn.ghost-btn{background:#1f3a5a;border-color:#8fd0ff;box-shadow:0 0 18px #5fb8ff}
+.btn:disabled{opacity:.45}
+.kicker{font:700 15px "Space Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#e8c04a}
+.row{display:flex;gap:14px;justify-content:flex-end;margin-top:16px}
+.row.center{justify-content:center}
+.panel{background:rgba(42,28,18,.94);border:3px solid #c8963a;border-radius:24px;padding:28px;box-shadow:0 0 0 6px #2a1c12,0 0 0 9px #8a6a3a,0 18px 40px rgba(0,0,0,.5)}
+.center-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:880px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.center-panel h2{font-size:38px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tab{min-height:54px;padding:0 22px;border-radius:16px;border:2px solid #8a6a3a;background:#3a2818;color:#fff6e6;font:700 19px "Space Grotesk",sans-serif;cursor:pointer}
+.tab.on{background:var(--accent,#e8c04a);color:#2a1c12;border-color:#fff1b8}
+.tab:disabled{opacity:.5}
+.pill{background:rgba(26,18,12,.75);border:2px solid #8a6a3a;border-radius:30px;padding:10px 18px;font:700 20px "Space Grotesk",sans-serif}
+
+/* title */
+#title{background:linear-gradient(180deg,rgba(26,18,12,.15),rgba(26,18,12,.75)),url(assets/stable_yard.jpg) center/cover}
+.title-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.title-wrap h1{font-size:96px;color:#ffe9a8;text-shadow:0 5px 0 #7a2a1a,0 10px 30px rgba(0,0,0,.6)}
+.title-wrap p{font-size:24px;margin:0 0 10px;text-shadow:0 2px 6px #000}
+
+/* story */
+#story{background:linear-gradient(180deg,rgba(26,18,12,.25),rgba(26,18,12,.8)),url(assets/stable_yard.jpg) center/cover}
+#storyChar{position:absolute;left:60px;top:70px;width:330px;height:330px}
+#storyChar img,#storyChar .face{width:330px;height:330px;border-radius:50%;object-fit:cover;border:8px solid #c8963a;box-shadow:0 0 0 8px #2a1c12,0 20px 40px rgba(0,0,0,.6)}
+#storyChar .face{display:flex;align-items:center;justify-content:center;font-size:170px}
+.dialogue{position:absolute;left:60px;right:60px;bottom:50px;min-height:300px;background:rgba(250,240,220,.97);color:#2a1c12;border-radius:24px;border:4px solid #c8963a;padding:34px 40px 26px 440px;display:flex;flex-direction:column;gap:14px}
+#storyName{font:800 26px Cinzel,serif;color:#7a2a1a}
+#storyText{font-size:26px;line-height:1.45;flex:1}
+#storyBtns{display:flex;gap:14px;justify-content:flex-end}
+.word{background:none;border:none;border-bottom:3px dotted #c43c2c;color:inherit;font:inherit;font-weight:700;padding:0;cursor:pointer}
+.word.big{font-size:22px;margin:6px 10px;color:#ffe9a8;border-color:#e8c04a}
+#wordPop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:520px;background:#fff6e6;color:#2a1c12;border:4px solid #c8963a;border-radius:24px;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#wordPop h3{font-size:36px;text-transform:capitalize;color:#7a2a1a}
+#wordPop .say{font:600 20px "Space Grotesk";color:#8a6a3a;margin:6px 0}
+#wordPop p{font-size:22px;line-height:1.4}
+
+/* naming + faction */
+#naming,#factionScreen,#freeScreen,#preRace,#results,#teamScreen,#puzzleScreen,#scrollScreen,#trainScreen{background:linear-gradient(180deg,rgba(26,18,12,.55),rgba(26,18,12,.88)),url(assets/stable_yard.jpg) center/cover}
+.horse-photo{width:220px;height:220px;border-radius:50%;object-fit:cover;border:5px solid #c8963a}
+.name-row{display:flex;gap:18px}
+.name-row input{width:300px;height:64px;border-radius:16px;border:3px solid #c8963a;background:#fff6e6;color:#2a1c12;font:700 26px "Space Grotesk";text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:820px}
+.chip{min-height:46px;padding:0 16px;border-radius:23px;border:2px solid #8a6a3a;background:#3a2818;color:#fff6e6;font:600 17px Inter;cursor:pointer}
+.msg{min-height:26px;color:#ffb08a;font-weight:700}
+.msg.flash{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#factions{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%}
+.faction-card{background:#3a2818;border:3px solid #8a6a3a;border-radius:20px;padding:20px 10px;color:#fff6e6;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px}
+.faction-card .flag{width:110px;height:140px;border-radius:8px 8px 50% 50%;border:4px solid #e8c04a}
+.faction-card h3{font-size:24px}
+
+/* stable */
+#stableScreen{background:linear-gradient(180deg,rgba(26,18,12,.35),rgba(26,18,12,.82) 70%),url(assets/stable_yard.jpg) center/cover}
+.topbar{position:absolute;left:24px;right:24px;top:18px;display:flex;align-items:center;gap:14px}
+.topbar h1{flex:1;font-size:36px;color:#ffe9a8;text-shadow:0 3px 0 #7a2a1a}
+#circuitTabs{position:absolute;top:96px;left:24px;right:24px}
+#circuitBlurb{position:absolute;top:156px;left:0;right:0;text-align:center;font-size:20px;margin:0;text-shadow:0 2px 6px #000}
+#eventCards{position:absolute;top:200px;left:24px;right:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.event-card{position:relative;min-height:220px;background:rgba(250,240,220,.96);color:#2a1c12;border:3px solid #c8963a;border-radius:20px;padding:0 16px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;overflow:hidden;text-align:center;font:inherit}
+.event-card:active{transform:scale(.97)}
+.event-card .etype{align-self:stretch;margin:0 -16px;padding:8px;color:#2a1c12;font:700 15px "Space Grotesk";letter-spacing:.08em;text-transform:uppercase}
+.event-card h3{font-size:22px;margin-top:10px;min-height:56px;display:flex;align-items:center}
+.event-card .elaps{color:#6a4a2a;font-size:16px}
+.event-card .estars{font-size:38px;color:#d9a020;letter-spacing:4px;margin-top:auto}
+.event-card.locked{filter:grayscale(.8);opacity:.7}
+.event-card.done{border-color:#2f8f4e}
+#champBox{position:absolute;right:24px;top:440px;width:300px;background:rgba(26,18,12,.85);border:2px solid #e8c04a;border-radius:18px;padding:14px;text-align:center}
+#champBox h3,#resChamp h3{font-size:18px;margin-bottom:6px}
+.standings{width:100%;border-collapse:collapse;font:600 18px "Space Grotesk"}
+.standings td{padding:4px 8px;text-align:left}.standings td:last-child{text-align:right}
+.standings tr.me{color:#ffe9a8;background:rgba(232,192,74,.18)}
+.crown{font:800 20px Cinzel;color:#ffe9a8;margin-top:8px}
+#extras{position:absolute;left:24px;right:24px;top:450px;display:flex;gap:12px;flex-wrap:wrap;max-width:800px}
+.lucius{position:absolute;left:24px;bottom:22px;right:24px;display:flex;align-items:flex-end;gap:16px}
+.lucius img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:5px solid #c8963a;flex:none}
+.lucius .bubble{background:#fff6e6;color:#2a1c12;border-radius:22px;padding:18px 24px;font-size:22px;line-height:1.35;max-width:820px;position:relative;margin-bottom:30px}
+.lucius .bubble::before{content:"";position:absolute;left:-14px;bottom:22px;border:12px solid transparent;border-right-color:#fff6e6}
+
+/* team */
+#teamMode{position:absolute;top:92px;left:0;right:0}
+#teamHint{position:absolute;top:150px;left:0;right:0;text-align:center;font-size:18px}
+#horseList{position:absolute;top:190px;left:24px;right:24px;bottom:70px;display:grid;align-items:start;align-content:start;grid-template-columns:repeat(4,1fr);gap:14px;overflow-y:auto;padding:4px}
+.horse-card{background:rgba(250,240,220,.95);color:#2a1c12;border:3px solid #8a6a3a;border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:inherit;min-height:270px}
+.horse-card.on{border-color:#2f8f4e;box-shadow:0 0 0 4px #8fe0a8}
+.horse-card h3{font-size:20px}
+.horse-card p{font-size:14px;margin:4px 0 0;color:#5a3a22}
+.hpic{width:88px;height:88px;border-radius:50%;overflow:hidden;border:4px solid var(--coat);background:var(--coat)}
+.hpic img{width:100%;height:100%;object-fit:cover;mix-blend-mode:luminosity;opacity:.9}
+.stat{font-size:14px;display:flex;align-items:center;gap:6px;width:100%;justify-content:space-between}
+.shoes{display:inline-flex;gap:3px}
+.shoes i{width:16px;height:16px;border:3px solid #b8a080;border-bottom:none;border-radius:9px 9px 0 0}
+.shoes i.on{border-color:#7a5a2a;background:radial-gradient(circle at 50% 100%,transparent 3px,transparent 4px)}
+#teamStats{position:absolute;bottom:20px;left:0;right:0;text-align:center;font:700 20px "Space Grotesk"}
+
+/* pre-race */
+.pre-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:960px;display:flex;flex-direction:column;gap:10px}
+.pre-panel h2{font-size:40px;color:#ffe9a8}
+#preHow{font-size:22px;line-height:1.4;margin:0}
+.pre-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pre-cols h3{font-size:18px;color:#e8c04a}
+#preGoals{margin:6px 0;padding-left:22px;font-size:19px;line-height:1.5}
+#preRivals{display:flex;flex-direction:column;gap:4px;font-size:19px;margin-top:6px}
+.rv .dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:8px;vertical-align:-2px;border:2px solid #fff6e6}
+.tip{background:#3a5a2a;border-radius:14px;padding:12px 16px;font-size:18px}
+.fact{background:rgba(250,240,220,.12);border-radius:14px;padding:12px 16px;font-size:17px;color:#f0e0c0}
+#preQ .qtext{font-size:18px;margin-bottom:6px}
+.qopts{display:flex;gap:10px}
+.qopts .right{background:#2f8f4e;border-color:#8fe0a8}
+.qopts .wrong{background:#7a2a1a}
+
+/* race HUD */
+#race{background:#000}
+#raceView{position:absolute;inset:0}
+.race-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud>*{pointer-events:auto}
+.icon-btn{position:absolute;left:20px;top:18px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(26,18,12,.55);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.icon-btn span{width:8px;height:24px;background:#fff;border-radius:3px}
+#hudPlace{position:absolute;left:100px;top:16px;background:rgba(26,18,12,.6);border-radius:18px;padding:6px 18px;font:700 22px "Space Grotesk";display:flex;align-items:baseline;gap:8px;pointer-events:none}
+#hudPlace b{font-size:46px;color:#ffe9a8}
+#hudLap{position:absolute;right:20px;top:16px;background:rgba(26,18,12,.6);border-radius:18px;padding:8px 18px;font:700 22px "Space Grotesk";text-align:right;pointer-events:none}
+#hudLap b{font-size:30px;color:#ffe9a8}
+.eggs{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+.eggs i{width:16px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#f4efe6;transition:transform .4s,opacity .4s}
+.eggs i.gone{transform:rotate(90deg) translateX(6px);opacity:.3}
+#hudGoal{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(26,18,12,.65);border-radius:18px;padding:8px 22px;font:700 28px "Space Grotesk";pointer-events:none;white-space:nowrap}
+#hudGoal small{font-size:16px;color:#e8d8b8;margin-left:8px}
+#hudTrackWrap{position:absolute;left:330px;right:330px;top:96px;height:12px;background:rgba(255,246,230,.25);border-radius:6px;pointer-events:none}
+#hudTrack i{position:absolute;top:-4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#d8c8ac;border:2px solid #2a1c12}
+#hudTrack i.me{background:#ffe9a8;width:26px;height:26px;top:-7px;margin-left:-13px;border-color:#c43c2c;z-index:2}
+#hudTrack i.ghost{background:#8fd0ff;opacity:.7}
+#stamina{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:420px;height:34px;border-radius:17px;background:rgba(26,18,12,.7);border:3px solid #fff6e6;overflow:hidden;pointer-events:none}
+#staminaFill{height:100%;background:linear-gradient(90deg,#e8c04a,#7fd06a);transition:width .1s}
+#stamina span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 17px "Space Grotesk";text-shadow:0 1px 3px #000;letter-spacing:.1em;text-transform:uppercase}
+#stamina.trot #staminaFill{background:#e05a3a}
+#stamina.trot{animation:pulse .5s infinite alternate}
+#stamina.draft{box-shadow:0 0 18px #8fd0ff;border-color:#8fd0ff}
+@keyframes pulse{to{border-color:#e05a3a}}
+#toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-10px);background:rgba(26,18,12,.8);border-radius:18px;padding:10px 26px;font:700 26px "Space Grotesk";opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.good{color:#9ff0a8}#toast.bad{color:#ffb08a}#toast.gold{color:#ffe9a8}#toast.blue{color:#8fd0ff}
+#hudMsg{position:absolute;left:0;right:0;top:170px;text-align:center;font:800 64px Cinzel,serif;color:#ffe9a8;text-shadow:0 4px 0 #7a2a1a,0 8px 24px rgba(0,0,0,.6);pointer-events:none}
+#goBtn{position:absolute;left:50%;top:270px;transform:translateX(-50%);width:200px;height:104px;border-radius:30px;border:5px solid #fff;font:800 54px Cinzel,serif;cursor:pointer}
+#goBtn.wait{background:rgba(90,80,70,.75);color:#ddd}
+#goBtn.now{background:#2f8f4e;color:#fff;animation:go .3s infinite alternate}
+@keyframes go{to{transform:translateX(-50%) scale(1.08)}}
+.steer{position:absolute;left:24px;bottom:24px;display:flex;gap:18px}
+.steer button{width:132px;height:132px;border-radius:30px;border:4px solid rgba(255,255,255,.75);background:rgba(26,18,12,.5);color:#fff;font-size:56px;cursor:pointer;touch-action:none}
+.steer button.on{background:rgba(232,192,74,.7)}
+body.tilt .steer{opacity:.25}
+#urgeBtn{position:absolute;right:28px;bottom:24px;width:180px;height:180px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 40% 35%,#e05a3a,#9a2a1a);color:#fff;font:800 36px Cinzel,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#urgeBtn small{font:600 16px Inter;letter-spacing:.08em;opacity:.85}
+#urgeBtn.on{transform:scale(.93);background:radial-gradient(circle at 40% 35%,#ffb04a,#c43c2c);box-shadow:0 0 30px #ffb04a}
+#burstBtn{position:absolute;right:230px;bottom:60px;width:150px;height:110px;border-radius:26px;border:5px solid #fff1b8;background:#e8c04a;color:#2a1c12;font:800 30px Cinzel,serif;cursor:pointer;animation:go2 .4s infinite alternate;touch-action:none}
+#burstBtn.on{animation:none;background:#fff1b8}
+@keyframes go2{to{box-shadow:0 0 30px #ffe9a8}}
+#loading{position:absolute;inset:0;background:#2a1c12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:700 26px "Space Grotesk";z-index:5}
+#loading p{max-width:700px;text-align:center;font:400 22px Inter;color:#e8d8b8;line-height:1.4}
+.spinner{width:70px;height:70px;border-radius:50%;border:8px solid rgba(232,192,74,.25);border-top-color:#e8c04a;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pauseMenu{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:6}
+#pauseMenu .panel{display:flex;flex-direction:column;gap:14px;width:440px;text-align:center}
+#pauseMenu h2{font-size:40px}
+
+/* results */
+.res-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:760px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.res-panel h1{font-size:60px;color:#ffe9a8}
+#resStars{font-size:84px;letter-spacing:10px}
+#resStars span{color:rgba(255,255,255,.18)}
+#resStars span.on{color:#ffd23a;animation:pop .45s backwards}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.3)}}
+#resMsg{font-size:24px;margin:0}
+#resLines{list-style:none;padding:0;margin:0;font-size:21px;line-height:1.6}
+#resChamp{width:360px}
+
+/* free race */
+#freeScreen h3{font-size:22px;margin-top:10px}
+
+/* training */
+#trainCanvas{position:absolute;left:210px;top:100px;width:760px;height:640px;border-radius:22px;border:4px solid #c8963a}
+.train-btn{position:absolute;bottom:70px;width:150px;height:150px;border-radius:30px;border:4px solid #fff;background:rgba(26,18,12,.6);color:#fff;font-size:60px;cursor:pointer;touch-action:none}
+.train-btn.left{left:28px}.train-btn.right{right:28px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+.overlay .panel{width:640px;text-align:center}
+.overlay p{font-size:22px;line-height:1.45}
+
+/* puzzles */
+#puzzleList{position:absolute;top:96px;left:24px;right:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#puzzleList .event-card{min-height:160px}
+#puzzleArea{position:absolute;top:290px;left:24px;right:24px;bottom:24px;overflow-y:auto}
+#puzzleArea h2{font-size:30px;color:#ffe9a8;margin-bottom:8px}
+#puzzleArea p{font-size:22px;line-height:1.4}
+.clues{font-size:21px;line-height:1.6}
+.pgrid{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.prow{display:flex;gap:10px;align-items:center}
+.pname{width:160px;font:700 21px "Space Grotesk"}
+.pslot{min-height:52px;padding:0 18px;border-radius:14px;border:2px solid #8a6a3a;background:#3a2818;color:#fff6e6;font:600 18px Inter;cursor:pointer}
+.pslot.on{background:#e8c04a;color:#2a1c12}
+.numrow{display:flex;gap:10px;margin:8px 0}
+.numdisp{min-width:200px;height:60px;border-radius:14px;background:#fff6e6;color:#2a1c12;font:700 34px "Space Grotesk";display:flex;align-items:center;justify-content:center}
+.numpad{display:grid;grid-template-columns:repeat(6,80px);gap:8px}
+.hint{color:#ffe9a8;font-size:20px}
+.ok{font:800 30px Cinzel;color:#9ff0a8;margin-top:10px}
+
+/* scroll case */
+.scroll-cols{position:absolute;top:96px;left:24px;right:24px;bottom:24px;display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.scroll-cols .panel{overflow-y:auto}
+.scroll-cols h3{font-size:24px;color:#ffe9a8;margin-bottom:10px}
+#scrollFacts p{font-size:19px;line-height:1.4}

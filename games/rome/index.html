@@ -6,25 +6,173 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex, nofollow">
 <title>Circus Maximus</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<style>
-html,body{margin:0;height:100%;background:#14182b;color:#eef0ff;font-family:Inter,system-ui,sans-serif}
-main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
-img{width:min(520px,70vw);border-radius:22px}
-h1{font-family:"Space Grotesk",sans-serif;font-size:44px;margin:0}
-p{color:#b4b9dc;font-size:20px;margin:0}
-a{display:inline-flex;align-items:center;height:56px;padding:0 30px;border-radius:28px;background:#ff8a7a;color:#14182b;font:700 20px "Space Grotesk",sans-serif;text-decoration:none}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main>
-<img src="../../art/rome.svg" alt="">
-<h1>Circus Maximus</h1>
-<p>This adventure is still being built. Check back soon!</p>
-<a href="../../">Back to the hub</a>
-</main>
+<div class="rotate">Turn your iPad sideways to race!</div>
+<div id="stage">
+
+  <section id="title" class="screen">
+    <div class="title-wrap">
+      <div class="kicker">A chariot racing career</div>
+      <h1>Circus Maximus</h1>
+      <p>From a dusty village track to the greatest racecourse in Rome.</p>
+      <button class="btn primary big" id="playBtn">Start ▸</button>
+      <button class="btn ghost" id="hubBtn">Back to the hub</button>
+    </div>
+  </section>
+
+  <section id="story" class="screen" hidden>
+    <div id="storyChar"></div>
+    <div class="dialogue">
+      <div id="storyName"></div>
+      <div id="storyText"></div>
+      <div id="storyBtns"></div>
+    </div>
+  </section>
+
+  <section id="naming" class="screen" hidden>
+    <div class="panel center-panel">
+      <div class="kicker">Your first horses</div>
+      <h2>Name your two horses</h2>
+      <img class="horse-photo" src="assets/horse.jpg" alt="">
+      <div class="name-row"><input id="nameA" maxlength="16" placeholder="First horse" autocomplete="off"><input id="nameB" maxlength="16" placeholder="Second horse" autocomplete="off"></div>
+      <div class="chips" id="nameIdeas"></div>
+      <div id="nameMsg" class="msg"></div>
+      <button class="btn primary" id="nameGo">That’s their names ▸</button>
+    </div>
+  </section>
+
+  <section id="factionScreen" class="screen" hidden>
+    <div class="panel center-panel">
+      <div class="kicker">Choose your colour</div>
+      <h2>Which faction will you race for?</h2>
+      <div id="factions"></div>
+    </div>
+  </section>
+
+  <section id="stableScreen" class="screen" hidden>
+    <header class="topbar">
+      <button class="btn small ghost" id="stableHub">◂ Hub</button>
+      <h1>Circus Maximus</h1>
+      <div class="pill" id="hudStars"></div>
+      <div class="pill" id="hudGems"></div>
+    </header>
+    <nav id="circuitTabs" class="tabs"></nav>
+    <p id="circuitBlurb"></p>
+    <div id="eventCards"></div>
+    <div id="champBox" hidden></div>
+    <div id="extras"></div>
+    <div class="lucius"><img src="assets/lucius.jpg" alt=""><div class="bubble" id="luciusText"></div></div>
+  </section>
+
+  <section id="teamScreen" class="screen" hidden>
+    <header class="topbar"><button class="btn small ghost" id="teamBack">◂ Back</button><h1>Your team</h1></header>
+    <nav id="teamMode" class="tabs"></nav>
+    <p id="teamHint" class="muted"></p>
+    <div id="horseList"></div>
+    <div id="teamStats"></div>
+  </section>
+
+  <section id="preRace" class="screen" hidden>
+    <div class="panel pre-panel">
+      <div class="kicker" id="preType"></div>
+      <h2 id="preTitle"></h2>
+      <p id="preHow"></p>
+      <div class="pre-cols">
+        <div><h3>Goals</h3><ul id="preGoals"></ul></div>
+        <div><h3>Drivers</h3><div id="preRivals"></div></div>
+      </div>
+      <div id="preTip" class="tip" hidden></div>
+      <div id="preQ"></div>
+      <div id="preFact" class="fact"></div>
+      <div class="row">
+        <button class="btn ghost" id="preBack">◂ Back</button>
+        <button class="btn" id="preTeam">🐴 Team</button>
+        <button class="btn primary big" id="preGo">Race! ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="race" class="screen" hidden>
+    <div id="raceView"></div>
+    <div class="hud">
+      <button class="icon-btn" id="pauseBtn" aria-label="Pause"><span></span><span></span></button>
+      <div id="hudPlace"></div>
+      <div id="hudLap"></div>
+      <div id="hudGoal" hidden></div>
+      <div id="hudTrackWrap"><div id="hudTrack"></div></div>
+      <div id="stamina"><div id="staminaFill"></div><span>Stamina</span></div>
+      <div id="toast"></div>
+      <div id="hudMsg"></div>
+      <button id="goBtn" hidden>GO!</button>
+      <div class="steer"><button id="leftBtn" aria-label="Steer left">◀</button><button id="rightBtn" aria-label="Steer right">▶</button></div>
+      <button id="urgeBtn"><small>hold to</small>URGE</button>
+      <button id="burstBtn" hidden>BURST!</button>
+    </div>
+    <div id="loading" hidden><div class="spinner"></div><div>Getting the horses ready…</div><p id="loadFact"></p></div>
+    <div id="pauseMenu" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resumeBtn">Keep racing ▸</button>
+        <button class="btn" id="restartBtn">Start again</button>
+        <button class="btn" id="tiltToggle">Steering: arrow buttons</button>
+        <button class="btn ghost" id="quitBtn">Back to the stable</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="screen" hidden>
+    <div class="panel res-panel">
+      <div class="kicker" id="resKicker"></div>
+      <h1 id="resBig"></h1>
+      <div id="resStars"></div>
+      <p id="resMsg"></p>
+      <ul id="resLines"></ul>
+      <div id="resChamp" hidden></div>
+      <div class="row center">
+        <button class="btn" id="resAgain">Race again</button>
+        <button class="btn primary big" id="resNext">Continue ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="freeScreen" class="screen" hidden>
+    <div class="panel center-panel">
+      <div class="kicker">Free Race</div>
+      <h2>Pick a track</h2>
+      <nav id="freeArenas" class="tabs"></nav>
+      <h3>How many laps?</h3>
+      <nav id="freeLaps" class="tabs"></nav>
+      <div class="row center"><button class="btn ghost" id="freeBack">◂ Stable</button><button class="btn primary big" id="freeGo">Next ▸</button></div>
+    </div>
+  </section>
+
+  <section id="trainScreen" class="screen" hidden>
+    <header class="topbar"><button class="btn small ghost" id="trainBack">◂ Stable</button><h1>Gallop Lane</h1><div class="pill" id="trainHud"></div></header>
+    <canvas id="trainCanvas" width="760" height="640"></canvas>
+    <button class="train-btn left" id="trainL">◀</button><button class="train-btn right" id="trainR">▶</button>
+    <div class="overlay" id="trainIntro"><div class="panel"><h2>Training: Gallop Lane</h2><p>Steer your horse to catch apples and dodge hay bales. You have 30 seconds. Catch 12 apples and your horses get extra stamina in the next race!</p><button class="btn primary big" id="trainGo">Go! ▸</button></div></div>
+    <div class="overlay" id="trainEnd" hidden><div class="panel"><h2>Training done</h2><p id="trainEndText"></p><div class="row center"><button class="btn" id="trainAgain">Again</button><button class="btn primary" id="trainDone">Back to the stable</button></div></div></div>
+  </section>
+
+  <section id="puzzleScreen" class="screen" hidden>
+    <header class="topbar"><button class="btn small ghost" id="puzzleBack">◂ Stable</button><h1>Lucius’s puzzle wall</h1></header>
+    <div id="puzzleList"></div>
+    <div id="puzzleArea" class="panel"></div>
+  </section>
+
+  <section id="scrollScreen" class="screen" hidden>
+    <header class="topbar"><button class="btn small ghost" id="scrollBack">◂ Stable</button><h1>Scroll case</h1></header>
+    <div class="scroll-cols"><div id="scrollFacts" class="panel"></div><div id="scrollWords" class="panel"></div></div>
+  </section>
+
+  <div id="wordPop" hidden></div>
+</div>
 <script src="../../config.js"></script>
+<script src="../../catalog.js"></script>
 <script src="../../hub.js"></script>
-<script>Hub.requireUnlock('../../'); Hub.saveProgress('rome', { played: true });</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
