@@ -105,7 +105,7 @@ import { createTrophyShelf, trophyList } from './trophies.js';
   let wardrobe = null;
   function openCustom() {
     if (!customView) {
-      try { customView = createAvatarView($('customAvatar'), avatarParams(), { camY: 1.2, camZ: 5.6 }); } catch (e) { console.warn(e); }
+      try { customView = createAvatarView($('customAvatar'), avatarParams(), { camY: 1.25, camZ: 6.0 }); } catch (e) { console.warn(e); }
     } else customView.setSpin(0);
     if (!wardrobe) wardrobe = createWardrobe({
       box: $('customOptions'), tabsBox: $('wardTabs'), preview2d: $('preview2d'), canvasWrap: $('canvasWrap'),

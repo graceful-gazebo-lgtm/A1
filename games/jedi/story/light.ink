@@ -626,7 +626,7 @@ It was very cold. Master Oren wore three cloaks. Sera taught Avi to ride a fluff
 # page
 # chars:tibbo:happy:right
 { rival_spared:
-    Kael was there too. He had left Morvane and joined the Rebellion. He still scowled a lot, but now he scowled while fixing X-wings.
+    Kael was there too. He had left Morvane and joined the Rebellion. He still scowled a lot, but now he scowled while fixing X-wings. # bg:end_hero # chars:
 }
 Then Tibbo threw a snowball. It hit Master Oren right in the face.
 There was a long silence.
@@ -639,7 +639,7 @@ And Avi, Padawan of the Jedi, laughed until his sides hurt. # ending:light_hero
 # chars:
 Avi sent the location to the Rebels. He did help them. But he did not put the Heartstone back.
 He slipped it into his pocket and walked out of the temple alone, while Master Oren called his name.
-# page
+# bg:end_tempted
 Years later, travelers on the outer worlds told stories about a hooded wanderer in a grey cloak, who belonged to neither the Jedi nor the Empire.
 Some said he was a hero. Some said he was a mystery.
 Tibbo still rode on his shoulder. And sometimes, late at night, the wanderer wondered whether he had made the right choice. # ending:light_tempted

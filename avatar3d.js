@@ -91,7 +91,14 @@ function paletteMesh() {
 
 const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
-const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed'];
+const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed', 'jedi_hood'];
+// Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
+const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb' };
+const hatCache = {};
+function loadHat(id) {
+  if (!hatCache[id]) hatCache[id] = new GLTFLoader().loadAsync(BASE + GLB_HATS[id]).catch((e) => { console.warn('hat model', id, e); return null; });
+  return hatCache[id].then((g) => (g ? g.scene.clone(true) : null));
+}
 
 let loaderPromise = null;
 function loadModel() {
@@ -176,7 +183,17 @@ export function createAvatarView(canvas, params, opts = {}) {
     m.acc = [];
     const A = m.anchors, add = (obj, bone, offset, restQ) => { scene.add(obj); m.acc.push({ obj, bone, offset, restQ }); };
     if (current.hat === 'medusa' && m.headBone) add(medusaHat(A.headR), m.headBone, A.hatOffset, A.headQ);
-    if (current.hat === 'plumed' && m.headBone) add(plumedHelmet(A.headR, current.hatColor), m.headBone, A.hatOffset, A.headQ);
+    if (m.glbHat) { m.glbHat.parent && m.glbHat.parent.remove(m.glbHat); m.glbHat = null; }
+    if (GLB_HATS[current.hat] && m.headBone && m.hatRestLocal) {
+      const want = current.hat, tint = current.hatColor;
+      loadHat(want).then((hat) => {
+        if (token !== accToken || !alive) return;
+        if (!hat) { if (want === 'plumed') add(plumedHelmet(A.headR, tint), m.headBone, A.hatOffset, A.headQ); return; }
+        m.hatRestLocal.decompose(hat.position, hat.quaternion, hat.scale);
+        hat.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material && o.material.name === 'crest_red' && tint && tint.toLowerCase() !== '#ffffff') { o.material = o.material.clone(); o.material.color.set(tint); } } });
+        m.headBone.add(hat); m.glbHat = hat;
+      });
+    }
     const acc = current.acc || {};
     if (acc.cape && A.chest) add(capeMesh(current.capeColor || '#c43c2c', A.bodyW * 0.42, A.capeH), A.chest, A.capeOffset, A.chestQ);
     if (acc.palette && A.chest) { const pm = paletteMesh(); pm.rotation.z = 0.25; const g = new THREE.Group(); g.add(pm); add(g, A.chest, A.paletteOffset, A.chestQ); }
@@ -264,6 +281,7 @@ export function createAvatarView(canvas, params, opts = {}) {
         anchors.chestQ = restInv(chest);
       }
       m.anchors = anchors; m.acc = [];
+      if (m.headBone) m.hatRestLocal = m.headBone.matrixWorld.clone().invert().multiply(sc.matrixWorld); // avi model space -> head bone, at rest
     }
     play('Idle', { fade: 0 });
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));

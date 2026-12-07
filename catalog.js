@@ -25,7 +25,8 @@ window.HUB_CATALOG = {
     { id: 'hat:explorer', name: "Explorer's hat", model: 'explorer', earn: { game: 'egypt', flag: 'hat', how: 'Clear chamber 2 in Tomb of the Scribe' } },
     { id: 'hat:laurel', name: 'Laurel crown', model: 'laurel', earn: { game: 'greece', flag: 'completed', also: { game: 'rome', flag: 'champion' }, how: 'Reach Olympus, or become Champion of Rome' } },
     { id: 'hat:medusa', name: 'Medusa snake hair', model: 'medusa', earn: { game: 'greece', flag: 'medusa', how: 'Beat Medusa in Voyage of the Gods' }, placeholder: true },
-    { id: 'hat:plumed_helmet', name: 'Plumed helmet', model: 'plumed', earn: { game: 'rome', flag: 'allEvents', how: 'Pass all 16 chariot events' }, placeholder: true }
+    { id: 'hat:plumed_helmet', name: 'Roman helmet', model: 'plumed', earn: { game: 'rome', flag: 'allEvents', how: 'Pass all 16 chariot events' } },
+    { id: 'hat:jedi_hood', name: 'Jedi hood', model: 'jedi_hood', earn: { game: 'jedi', flag: 'lightDone', how: 'Finish the Light side of Jedi Trials' } }
   ],
   accessories: [
     { id: 'acc:saber', name: 'My lightsaber (belt)', slot: 'saber', earn: { game: 'jedi', flag: 'saber', how: 'Build your saber in Jedi Trials' } },

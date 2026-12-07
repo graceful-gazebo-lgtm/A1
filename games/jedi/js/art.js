@@ -47,13 +47,21 @@ export async function backgroundFor(id) {
   return 'radial-gradient(ellipse at 70% 20%, ' + b + ' 0%, transparent 55%), linear-gradient(170deg, ' + b + ' 0%, ' + a + ' 70%)';
 }
 
+// Art names: prologue Avi uses the Light busts until a kid version exists; moods without art fall back.
+const NAME_ALIAS = { avikid: 'avi' };
+const MOOD_ALIAS = { angry: 'determined', sad: 'worried', scared: 'worried', excited: 'happy' };
+// Characters with approved bust art (J-50 to J-62); speakers on this list appear in scenes automatically
+export const ART_CHARS = ['avi', 'avidark', 'avikid', 'oren', 'morvane', 'sera', 'kael', 'tibbo', 'hex', 'tolla', 'brixx', 'gub', 'nima', 'guardian'];
+
 export async function characterEl(name, mood) {
   const div = document.createElement('div');
+  const label0 = name;
+  name = NAME_ALIAS[name] || name; mood = MOOD_ALIAS[mood] || mood;
   const url = await tryImage(['assets/final/jedi_char_' + name + '_bust_' + mood + '.webp', 'assets/final/jedi_char_' + name + '_bust_' + mood + '.png',
     'assets/final/jedi_char_' + name + '_bust_neutral.webp', 'assets/final/jedi_char_' + name + '_bust_neutral.png']);
   if (url) { const img = new Image(); img.src = url; img.alt = name; div.appendChild(img); return div; }
   const c = CHAR_COLORS[name] || '#888';
-  const label = name.charAt(0).toUpperCase() + name.slice(1);
+  const label = label0.charAt(0).toUpperCase() + label0.slice(1);
   div.innerHTML = '<svg viewBox="0 0 300 420" aria-label="' + label + '">' +
     '<path d="M30 420 C30 300 90 260 150 260 C210 260 270 300 270 420 Z" fill="' + c + '" opacity=".95"/>' +
     '<circle cx="150" cy="170" r="88" fill="' + c + '"/>' +

@@ -1,5 +1,5 @@
 // Star Wars: Two Paths of the Force: story engine.
-import { backgroundFor, characterEl } from './art.js';
+import { backgroundFor, characterEl, ART_CHARS } from './art.js';
 import { LEXICON, noteWord } from './lexicon.js';
 import { runMinigame } from './minigames.js';
 import './mg/action.js';
@@ -204,7 +204,7 @@ function parseChars(v) {
 }
 
 function freshPage(prev) {
-  return { bg: prev ? prev.bg : 'thessa_exterior', chars: prev ? prev.chars : [], lines: [], holocron: null, stop: null, bubble: null };
+  return { bg: prev ? prev.bg : 'thessa_exterior', chars: prev ? prev.chars : [], auto: [], lines: [], holocron: null, stop: null, bubble: null };
 }
 
 // Applies one line of story (with its tags) to the current page.
@@ -224,8 +224,19 @@ function applyLine(text, tags) {
     const m = line.match(/^([A-Z][A-Z0-9 -]{1,14}):\s*(.+)$/);
     if (m) {
       page.lines.push({ who: m[1], text: m[2] });
-      const speaker = m[1].toLowerCase();
-      const c = page.chars.find((x) => x.name === speaker);
+      const speaker = artName(m[1]);
+      let c = page.chars.find((x) => x.name === speaker || (speaker === 'avidark' && x.name === 'avi')) || page.auto.find((x) => x.name === speaker);
+      // A speaker with art who isn't on screen yet steps in on a free side (at most two people on screen)
+      if (!c && ART_CHARS.includes(speaker)) {
+        const shown = page.chars.concat(page.auto);
+        const taken = shown.map((x) => x.pos);
+        const free = ['left', 'right'].find((p) => !taken.includes(p));
+        if (free && shown.length < 2) {
+          if (taken.includes('center')) page.chars = page.chars.map((x) => (x.pos === 'center' ? Object.assign({}, x, { pos: free === 'left' ? 'right' : 'left' }) : x));
+          c = { name: speaker, mood: /\?\s*$/.test(m[2]) ? 'surprised' : 'neutral', pos: free, auto: true };
+          page.auto.push(c);
+        }
+      }
       page.bubble = m[2].replace(/\[\[|\]\]/g, '').length <= 70 ? { pos: c ? c.pos : 'center', text: m[2].replace(/\[\[|\]\]/g, '') } : null;
     } else {
       page.lines.push({ text: line });
@@ -239,6 +250,12 @@ function applyLine(text, tags) {
   return page.stop ? 'stop' : 'ok';
 }
 
+// Speaker label in the story (OREN, AVI...) to the art name
+function artName(label) {
+  const n = label.toLowerCase().replace(/[^a-z]/g, '');
+  if (n === 'avi') return side === 'dark' ? 'avidark' : side === 'prologue' ? 'avikid' : 'avi';
+  return n;
+}
 function pageWords(pg) { return pg.lines.reduce((n, l) => n + l.text.split(/\s+/).length, 0); }
 
 function advance() {
@@ -268,7 +285,7 @@ async function renderPage() {
   const bgEl = $('bg');
   bgEl.style.backgroundImage = await backgroundFor(page.bg);
   const charsEl = $('chars'); charsEl.innerHTML = '';
-  for (const c of page.chars) {
+  for (const c of page.chars.concat(page.auto)) {
     const el = await characterEl(c.name, c.mood);
     el.className = 'char ' + c.pos + ' enter';
     charsEl.appendChild(el);

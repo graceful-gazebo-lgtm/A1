@@ -617,6 +617,8 @@ HEX: Bzzt. That was all you, apprentice. Not him.
     {sith_name} smiled to himself. One day, he would have a cape of his own. # ending:dark_triumph
     -> END
 * [Take his place on the throne]
+    # bg:end_triumph
+    # chars:
     {sith_name} walked past Morvane and sat down on the big black throne. It was much too big for him. His feet did not reach the floor.
     Hex draped a tiny cape over his shoulders. It swished. Dramatically.
     MORVANE: That is MY throne!
@@ -632,7 +634,7 @@ MORVANE: NOOOO! What have you DONE?
 AVI: Sera. Run!
 # page
 # bg:end_redemption
-# chars:sera:happy:right, hex:happy:left
+# chars:
 They ran. Past the statues, past the stormtroopers, past a very confused Morvane. Out to the Little Comet, where Nima was waiting with the engines running.
 Days later, {sith_name} stood with Sera on a quiet Rebel ship, watching the stars.
 SERA: You know, you're going to need a new name. "Darth" doesn't really work for a Rebel.
@@ -677,5 +679,7 @@ DARK AVI: Together. But I'm doing the cool part.
 They raised their sabers, one {crystal} and one glowing just as bright, and touched the tips to the crystal.
 The light and the dark swirled together and settled into one calm, steady glow. The cracks sealed.
 GUARDIAN: Balance. Well done, young ones.
+# bg:end_twoavis
+# chars:
 When Avi woke up, his lightsaber was humming quietly on the table beside him. And for just a second, in its reflection, he thought he saw himself wink. # ending:epilogue
 -> END

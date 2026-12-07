@@ -414,3 +414,14 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .pm-strip-row .pm-node { width: 220px; }
 .pm-strip-row .pm-crystals { grid-template-columns: repeat(6, 40px); }
 .pm-strip-row .pm-node.pm-gem { width: 40px; }
+/* Bust art: soften the edges where the sheet crop cut through shoulders */
+.char img { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%); }
+/* Key art (J-01 title, J-02/J-03 side cards) */
+#title { background: linear-gradient(180deg, rgba(10,12,24,.55) 0%, rgba(10,12,24,.35) 30%, rgba(10,12,24,.8) 100%), url("assets/final/jedi_key_title.webp") center / cover; }
+#title h1, .kicker, #title .title-text p { text-shadow: 0 2px 14px rgba(0,0,0,.8); }
+#title .title-text p { color: #e8ecff; }
+.side-card { overflow: hidden; }
+.side-art { margin: -30px -30px 0; height: 150px; background: center 22% / cover no-repeat; }
+.side-card.light .side-art { background-image: linear-gradient(180deg, transparent 55%, rgba(35,41,70,.95)), url("assets/final/jedi_key_side_light.webp"); }
+.side-card.dark .side-art { background-image: linear-gradient(180deg, transparent 55%, rgba(30,18,24,.95)), url("assets/final/jedi_key_side_dark.webp"); }
+#title { padding-top: 40px; gap: 22px; } .side-art { height: 130px; } .side-card { gap: 12px; }
