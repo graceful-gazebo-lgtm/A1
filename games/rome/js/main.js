@@ -562,10 +562,11 @@ function endRace(ev, r, targets, quad, ids) {
   save();
   // story after a first win
   if (pass && firstPass && !free) {
+    if (D.SCENES[ev.id + 'Done']) after = [ev.id + 'Done'];
     if (ev.id === 'v4') { after = ['villageDone']; lines.push('🎽 New outfit in the hub: Charioteer!'); }
-    if (ev.id === 'a1') after = ['a1choice'];
-    if (ev.id === 'a4') { after = ['alexDone']; lines.push('🧣 New in the hub: a faction cape!'); }
-    if (ev.id === 'n4') after = ['antiochDone'];
+    if (ev.id === 'a1') after = ['a1Done', 'a1choice'];
+    if (ev.id === 'a4') { after = (r.order.indexOf('avi') < r.order.indexOf('brutus') ? ['a4Win'] : []).concat(['alexDone']); lines.push('🧣 New in the hub: a faction cape!'); }
+    if (ev.id === 'n4') after = (r.order.indexOf('avi') < r.order.indexOf('brutus') ? ['n4Win'] : []).concat(['antiochDone']);
   }
   if (after && after[0] === 'champion') lines.push('🏆 Gold charioteer outfit and laurel crown are in the hub wardrobe!');
   results(ev, r, targets, stars, gems, pass, lines, after);

@@ -245,6 +245,69 @@ export const SCENES = {
     { who: 'brutus', text: 'I suppose… you are quite good. Fine. Very good. Next season I will beat you, of course. But… well done, champion.' },
     { who: 'lucius', text: 'Free Race is open now. Race any track, any time. And earn every star, and I hear a ghost might come to race you at night…' }
   ],
+  // ---------- short beats between races (Julian, Dec 7): rival arc, growing skill and confidence ----------
+  v1Done: [
+    { who: 'lucius', text: 'Look at you! Steering like you were born with reins in your hands. {A} and {B} trust you already. I can tell, because {B} only bites people she doesn’t like.' }
+  ],
+  v2Done: [
+    { who: 'lucius', text: 'Your first real race! Did you hear the crowd? Three farmers, a goat and the baker. But they were cheering for YOU.' },
+    { who: 'brutus', text: 'Hmph. I heard some stable kid won a little race against a baker’s son. How cute. Real drivers race in Rome.' }
+  ],
+  v3: [
+    { who: 'lucius', text: 'Long ago I set the record on this track. Today you race against the glowing ghost of my old time. Don’t worry, it’s just a memory. It won’t bump you.' }
+  ],
+  v3Done: [
+    { who: 'lucius', text: 'You beat my record! Well. It was a long time ago, and I had a sore knee. But still. Well done, young [auriga].' }
+  ],
+  a1Done: [
+    { who: 'lucius', text: 'You stuck to me like honey! That’s the slipstream trick. Most drivers take years to learn it. You took one afternoon.' }
+  ],
+  a2: [
+    { who: 'brutus', text: 'Oh look, the village kid crossed the sea. Mind the sand. It’s VERY slippery for beginners.' },
+    { who: 'lucius', text: 'He’s worried. People don’t tease someone unless they think that someone might beat them.' }
+  ],
+  a2Done: [
+    { who: 'lucius', text: 'The harbour crowd is chanting your name. Well, they are chanting something. I think it’s your name. Either way, they are happy!' }
+  ],
+  a3: [
+    { who: 'lucius', text: 'Today is all about control. Weave between the cones while the sea wind tries to push you sideways. Gentle hands, steady eyes.' }
+  ],
+  a3Done: [
+    { who: 'lucius', text: 'Smooth as olive oil! Your hands are calmer now. When you started, you steered like you were swatting flies.' }
+  ],
+  a4Win: [
+    { who: 'brutus', text: 'You… beat me? That can’t be right. My horses must have been tired. From all the winning. Yesterday.' },
+    { who: 'brutus', text: '…Fine. That was a good race. Don’t tell anyone I said that.' }
+  ],
+  n1Done: [
+    { who: 'lucius', text: 'Four horses, and you took every turn tight! Victor and Fortuna keep looking at {A} and {B} like, “Who is this amazing driver?”' }
+  ],
+  n2: [
+    { who: 'lucius', text: 'Your first real race with four horses. Everything happens faster. Breathe, look ahead, and trust your team.' }
+  ],
+  n2Done: [
+    { who: 'brutus', text: 'I watched your race. You took the second turn too wide. …What? I’m not helping. I’m just saying.' },
+    { who: 'lucius', text: 'Was that… advice? From Brutus? The world is full of surprises.' }
+  ],
+  n3Done: [
+    { who: 'tiberius', text: 'Okay, okay. Your horses are not slowpokes. They are actually… really fast. Can I pet {A}?' },
+    { who: 'lucius', text: 'You won the race AND made a friend. That’s two wins in one night.' }
+  ],
+  n4Win: [
+    { who: 'brutus', text: 'Twice. You beat me twice. Listen, the junk on the track tonight wasn’t me. I like to win fair. Mostly. Now.' }
+  ],
+  r1Done: [
+    { who: 'lucius', text: 'That burst! The whole Circus gasped. I have taught you everything I know. Well, everything I remember. Now it’s your turn to teach ME something.' }
+  ],
+  r2Done: [
+    { who: 'lucius', text: 'The first championship race is done. Look at the points board. Your name is up there with the best drivers in the empire!' }
+  ],
+  r3: [
+    { who: 'brutus', text: 'Someone threw wheels and baskets on the track again. Watch the far turn. There’s a big one there. …I’m only telling you because I want to beat you properly.' }
+  ],
+  r3Done: [
+    { who: 'lucius', text: 'Only the Emperor’s Cup left. Seven laps. Remember when you could barely steer around a chicken? Look how far you have come.' }
+  ],
   podium: [
     { who: 'lucius', text: 'A place on the podium in the Circus Maximus! That is something most drivers only dream about.' },
     { who: 'lucius', text: 'The champion’s crown is still waiting for you, though. Restart the championship whenever you like and try again.' }
