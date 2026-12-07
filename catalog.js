@@ -52,7 +52,7 @@ window.HUB_CATALOG = {
       ['rainbow', 'Rainbow', 'rainbow', 40], ['sparkle', 'Sparkle', '#e6f6ff', 40], ['polka_dot', 'Polka dot', '#ff6bd5', 40], ['kazoo', 'Kazoo (buzzes!)', '#ffd23f', 40]]
   },
   jediGear: {
-    robes: [['robe_light_1', 'Sandstone robe', 'light', 50], ['robe_light_2', 'Forest robe', 'light', 50], ['robe_dark_1', 'Ash cloak', 'dark', 50], ['robe_dark_2', 'Crimson cloak', 'dark', 50]],
+    robes: [['robe_light_1', 'Starlight travel robe', 'light', 50], ['robe_light_2', 'White and gold robe', 'light', 50], ['robe_dark_1', 'Crimson shadow cloak', 'dark', 50], ['robe_dark_2', 'Silver nebula robe', 'dark', 50]],
     sidekick: [['party_hat', 'Party hat', 15], ['bow_tie', 'Bow tie', 15], ['sunglasses', 'Sunglasses', 15], ['propeller', 'Propeller cap', 15], ['chef_hat', 'Chef hat', 15], ['tiny_cape', 'Tiny cape', 15]]
   },
 

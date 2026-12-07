@@ -29,7 +29,7 @@ import { createTrophyShelf, trophyList } from './trophies.js';
   }
 
   // ---------- Avatar ----------
-  const GEM = '<svg class="gem" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#7fd4ff"/><path d="M2 9h20M9 3l3 18M15 3l-3 18" stroke="#14182b" stroke-width="1" fill="none" opacity=".35"/></svg>';
+  const GEM = '<img class="gem" src="art/gem.png" alt="" width="24" height="24">';
   const paintGems = () => { $('gemChip').innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; };
   function paintBadges() {
     const t = Hub.avatarThumb();

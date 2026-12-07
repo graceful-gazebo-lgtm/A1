@@ -1,7 +1,7 @@
 // The hub wardrobe: every purchase in the whole app happens here (games have no shops).
 // Tabs: Outfits, Hats, Extras (accessories + titles), Lightsaber, Jedi gear, Boat, Stable.
 const C = () => window.HUB_CATALOG;
-const GEM = '<svg class="gem" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#7fd4ff"/><path d="M2 9h20M9 3l3 18M15 3l-3 18M6 3l3 6M18 3l-3 6" stroke="#14182b" stroke-width="1" fill="none" opacity=".35"/></svg>';
+const GEM = '<img class="gem" src="art/gem.png" alt="" width="18" height="18">';
 const LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -105,7 +105,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
   function paintGems() { gemsEl.innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; }
 
   // One tile per item. key = ownership key; equipped = boolean; onEquip = what to do once owned.
-  function tile({ key, name, sub, equipped, onEquip, swatch }) {
+  function tile({ key, name, sub, equipped, onEquip, swatch, img }) {
     const b = document.createElement('button');
     b.className = 'tile' + (equipped ? ' on' : '');
     const owned = key ? Hub.has(key) : true;
@@ -116,7 +116,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     else if (price != null) status = GEM + ' ' + price;
     else status = LOCK + ' Earn it';
     if (!owned && price == null) b.classList.add('locked');
-    b.innerHTML = (swatch ? `<span class="tile-sw" style="background:${swatch}"></span>` : '') + `<b>${esc(name)}</b>` + (sub ? `<small>${esc(sub)}</small>` : '') + `<span class="tile-st">${status}</span>`;
+    if (img) b.classList.add('has-img');
+    b.innerHTML = (img ? `<img class="tile-img" src="${img}" alt="">` : '') + (swatch ? `<span class="tile-sw" style="background:${swatch}"></span>` : '') + `<b>${esc(name)}</b>` + (sub ? `<small>${esc(sub)}</small>` : '') + `<span class="tile-st">${status}</span>`;
     b.addEventListener('click', () => {
       if (Hub.has(key || '') || !key) { onEquip(); render(); return; }
       if (price == null) { say(Hub.earnInfo(key) ? 'Unlock it: ' + Hub.earnInfo(key) + '.' : 'Keep playing to unlock this!'); return; }
@@ -168,9 +169,10 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     },
     jedi() {
       const g = Hub.jediGear(), c = C().jediGear;
-      section('Robes for your Jedi Trials hero', c.robes.map((r) => tile({ key: 'robe:' + r[0], name: r[1], sub: r[2] === 'light' ? 'Light side' : 'Dark side', equipped: g[r[2] === 'light' ? 'robeLight' : 'robeDark'] === r[0], onEquip: () => Hub.setWardrobe('jedi', { [r[2] === 'light' ? 'robeLight' : 'robeDark']: r[0] }) })));
+      section('Robes for your Jedi Trials hero', c.robes.map((r) => tile({ key: 'robe:' + r[0], img: 'art/robes/' + r[0] + '.png', name: r[1], sub: r[2] === 'light' ? 'Light side' : 'Dark side', equipped: g[r[2] === 'light' ? 'robeLight' : 'robeDark'] === r[0], onEquip: () => Hub.setWardrobe('jedi', { [r[2] === 'light' ? 'robeLight' : 'robeDark']: r[0] }) })));
       ['tibbo', 'hex'].forEach((who) => section((who === 'tibbo' ? 'Tibbo' : 'Hex') + "'s accessory", [tile({ name: 'Nothing', equipped: !g[who], onEquip: () => Hub.setWardrobe('jedi', { [who]: null }) })].concat(c.sidekick.map((a) => tile({ key: 'sidekick:' + a[0], name: a[1], sub: 'One purchase works for both', equipped: g[who] === a[0], onEquip: () => Hub.setWardrobe('jedi', { [who]: a[0] }) })))));
-      preview2d.innerHTML = jediSVG(Hub.jediGear());
+      const jg = Hub.jediGear(), bust = (id, label) => `<figure><img src="art/robes/${id || 'robe_light_1'}.png" alt=""><figcaption>${label}</figcaption></figure>`;
+      preview2d.innerHTML = `<div class="jedi-prev"><div class="busts">${bust(jg.robeLight, 'Light side')}${bust(jg.robeDark || 'robe_dark_1', 'Dark side')}</div>${jediSVG(jg)}</div>`;
     },
     boat() {
       const b = Hub.boat(), c = C().boat;

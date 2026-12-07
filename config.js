@@ -8,9 +8,9 @@ window.HUB_CONFIG = {
   unlockHash: "166a73112532054434c5de387c9523623b20256e2889b445729d1042d117b499",
   parentHash: "151b435290686dfc018c6e2c667093679d06a8cd1500031fc4d1e4c93c41a5da",
   games: [
-    { id: "jedi",   title: "Jedi Trials",        tagline: "Light side or dark side?",           art: "art/jedi.svg",   url: "games/jedi/" },
-    { id: "greece", title: "Voyage of the Gods", tagline: "Sail the islands, collect monsters", art: "art/greece.svg", url: "games/greece/" },
+    { id: "jedi",   title: "Jedi Trials",        tagline: "Light side or dark side?",           art: "art/card_jedi.jpg",   url: "games/jedi/" },
+    { id: "greece", title: "Voyage of the Gods", tagline: "Sail the islands, collect monsters", art: "art/card_greece.jpg", url: "games/greece/" },
     { id: "egypt",  title: "Tomb of the Scribe", tagline: "Read the glyphs, escape the tomb",   art: "art/egypt.svg",  url: "games/egypt/" },
-    { id: "rome",   title: "Circus Maximus",     tagline: "Race chariots, become champion",     art: "art/rome.svg",   url: "games/rome/" }
+    { id: "rome",   title: "Circus Maximus",     tagline: "Race chariots, become champion",     art: "art/card_rome.jpg",   url: "games/rome/" }
   ]
 };
