@@ -91,6 +91,12 @@ function paletteMesh() {
 
 const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
+const IDLE_CLIPS = ['Idle', 'Idle_Crossed', 'Idle_Think', 'Idle_Hips'];
+// Headband stripe: navy on light bands, white on dark ones.
+function stripeFor(hex) {
+  const c = new THREE.Color(hex || '#ffffff');
+  return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) > 0.45 ? '#1f2a5a' : '#ffffff';
+}
 const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
 const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb' };
@@ -161,11 +167,15 @@ export function createAvatarView(canvas, params, opts = {}) {
       BODIES.forEach((b) => { if (m.bodies[b]) m.bodies[b].visible = current.outfit === b; });
       HATS.forEach((h) => { if (m.hats[h]) m.hats[h].visible = current.hat === h; });
       const hm = m.headMesh;
-      if (hm && hm.morphTargetDictionary && 'HatHair' in hm.morphTargetDictionary) {
-        hm.morphTargetInfluences[hm.morphTargetDictionary.HatHair] = FULL_HATS.includes(current.hat) ? 1 : 0;
-      }
+      const morph = (name, v) => { if (hm && hm.morphTargetDictionary && name in hm.morphTargetDictionary) hm.morphTargetInfluences[hm.morphTargetDictionary[name]] = v; };
+      morph('HatHair', FULL_HATS.includes(current.hat) ? 1 : 0);
+      morph('BandHair', current.hat === 'headband' ? 1 : 0);
       Object.values(m.bodies).forEach((o) => o && o.material && o.material.color.set(current.outfitColor));
-      Object.values(m.hats).forEach((o) => o && o.material && o.material.color.set(current.hatColor));
+      const stripe = stripeFor(current.hatColor);
+      Object.values(m.hats).forEach((h) => h && h.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        o.material.color.set(o.material.name === 'headband_stripe' ? stripe : current.hatColor);
+      }));
       rebuildAccessories();
     } else if (mode === 'fallback') {
       root.remove(fb.root);
@@ -230,7 +240,7 @@ export function createAvatarView(canvas, params, opts = {}) {
     const isMesh = (o) => o.isMesh, isBone = (o) => o.isBone;
     m = {
       bodies: Object.fromEntries(BODIES.map((b) => [b, find(['Body_' + b, 'Body_' + b + '001', 'Body_' + b + '.001'], isMesh)])),
-      hats: Object.fromEntries(HATS.map((h) => [h, find(['Hat_' + h], isMesh)])),
+      hats: Object.fromEntries(HATS.map((h) => [h, find(['Hat_' + h], (o) => !o.isBone)])), // a hat can be a mesh or a group of meshes (headband)
       headMesh: null,
       headBone: find(['Head'], isBone),
       neckBone: find(['Neck'], isBone),
@@ -254,7 +264,8 @@ export function createAvatarView(canvas, params, opts = {}) {
     m.mixer = new THREE.AnimationMixer(sc);
     m.clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
     m.active = null;
-    m.mixer.addEventListener('finished', (e) => { const n = e.action.getClip().name; if (n !== 'Point.L' && n !== 'Point.R') play('Idle'); });
+    m.mixer.addEventListener('finished', (e) => { const n = e.action.getClip().name; if (n !== 'Point.L' && n !== 'Point.R') playIdle(0.35); });
+    m.idles = IDLE_CLIPS.filter((n) => m.clips[n]); if (!m.idles.length) m.idles = ['Idle'];
     mode = 'glb';
     // anchors for placeholder accessories, measured in the rest pose
     {
@@ -283,7 +294,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       m.anchors = anchors; m.acc = [];
       if (m.headBone) m.hatRestLocal = m.headBone.matrixWorld.clone().invert().multiply(sc.matrixWorld); // avi model space -> head bone, at rest
     }
-    play('Idle', { fade: 0 });
+    playIdle(0);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005;
     root.add(shadow);
@@ -307,6 +318,18 @@ export function createAvatarView(canvas, params, opts = {}) {
     return true;
   }
 
+  // Relaxed idles: each plays one or two loops, then crossfades to a different one at random.
+  function playIdle(fade = 1.2) {
+    if (mode !== 'glb') return;
+    const pool = m.idles.length > 1 ? m.idles.filter((n) => n !== s.idleName) : m.idles;
+    const name = s.idleName && fade > 0.5 ? pool[Math.floor(Math.random() * pool.length)] : (s.idleName || m.idles[0]);
+    s.idleName = name;
+    if (!play(name, { fade })) return;
+    const clip = m.clips[name];
+    s.idleLeft = (clip ? clip.duration : 8) * (Math.random() < 0.5 ? 1 : 2);
+  }
+  const isIdle = () => m && m.active && m.idles.includes(m.active.getClip().name);
+
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -324,7 +347,11 @@ export function createAvatarView(canvas, params, opts = {}) {
     if (canvas.width !== Math.round(canvas.clientWidth * renderer.getPixelRatio())) resize();
 
     s.idleLookAt -= dt;
-    if (s.idleLookAt < 0 && !s.pointing) { s.tYaw = (Math.random() - 0.5) * 0.6; s.tPitch = (Math.random() - 0.5) * 0.2; s.idleLookAt = 2.5 + Math.random() * 3; }
+    if (s.idleLookAt < 0 && !s.pointing) {
+      const k = s.idleName === 'Idle_Think' ? 0.3 : 1; // the Think clip looks up on its own
+      s.tYaw = (Math.random() - 0.5) * 0.6 * k; s.tPitch = (Math.random() - 0.5) * 0.2 * k; s.idleLookAt = 2.5 + Math.random() * 3;
+    }
+    if (mode === 'glb' && !s.pointing && isIdle()) { s.idleLeft -= dt; if (s.idleLeft < 0) playIdle(1.2); }
     s.yaw = damp(s.yaw, s.tYaw, 7, dt);
     s.pitch = damp(s.pitch, s.tPitch, 7, dt);
     s.spin = damp(s.spin, s.tSpin, 6, dt);
@@ -387,7 +414,7 @@ export function createAvatarView(canvas, params, opts = {}) {
     setParams(p) { current = Object.assign({}, current, p); applyParams(); },
     lookAtScreen,
     point(dx, dy) { lookAtScreen(dx, dy, true); },
-    rest() { s.pointing = false; s.tYaw = 0; s.tPitch = 0; play('Idle', { fade: 0.3 }); },
+    rest() { s.pointing = false; s.tYaw = 0; s.tPitch = 0; playIdle(0.3); },
     hop() { play('Cheer', { once: true, fade: 0.15 }); },
     wave() { play('Wave', { once: true, fade: 0.2 }); },
     spinBy(rad) { s.tSpin += rad; },
