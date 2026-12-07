@@ -79,7 +79,7 @@ register('starship', async (host, ctx) => {
   // Boss: 3 weak spots, in order
   if (hp > 0) {
     waveEl.textContent = 'Boss ship'; g.status('Hit the weak spots: 1, 2, 3!');
-    g.say(dark ? 'Hex: The freighter has three weak spots. Engines first!' : 'Kael\'s ship! Hit the glowing spots in order!');
+    g.say(dark ? 'The freighter has three weak spots. Engines first!' : 'Kael\'s ship! Hit the glowing spots in order!');
     const boss = el('div', 'sp-boss'); sky.appendChild(boss);
     const spots = [[90, 70], [250, 40], [410, 70]].map(([x, y], i) => { const s = el('button', 'sp-spot', String(i + 1)); s.style.left = x + 'px'; s.style.top = y + 'px'; boss.appendChild(s); return s; });
     let k = 0;

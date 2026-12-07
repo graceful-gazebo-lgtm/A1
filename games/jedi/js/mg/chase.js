@@ -14,7 +14,7 @@ register('market_chase', async (host, ctx) => {
     side: ctx.side
   });
   const road = el('div', 'chase');
-  road.innerHTML = '<div class="chase-sky"></div><div class="chase-road"><div class="lane-line l1"></div><div class="lane-line l2"></div></div>' +
+  road.innerHTML = '<div class="chase-sky"></div><div class="chase-stalls"></div><div class="chase-road"><div class="lane-line l1"></div><div class="lane-line l2"></div></div>' +
     '<div class="chase-runner">' + (dark ? '🏃' : '🏃') + '</div><div class="chase-quarry">' + (dark ? '👧' : '👦') + '</div>' +
     '<div class="chase-bar"><div></div><span>' + (dark ? 'Docking bay' : 'Docking bay') + '</span></div><div class="chase-fork" hidden></div>';
   g.area.appendChild(road);

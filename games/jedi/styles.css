@@ -435,3 +435,17 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .f-rival { left: 50%; bottom: -160px; }
 .f-me { left: 170px; bottom: -40px; z-index: 2; }
 .duel.has-art .rv-tell.left { left: -230px; } .duel.has-art .rv-tell.right { right: -230px; }
+.duel.has-bg { background: linear-gradient(180deg, rgba(8,10,20,.55), rgba(8,10,20,.35) 40%, rgba(8,10,20,.6)), var(--duel-bg) center / cover; border-radius: 14px; }
+/* Trial screens: the current scene, darkened, behind the trial */
+.mg { background: linear-gradient(rgba(14,18,34,.84), rgba(14,18,34,.9)), var(--scene-bg, none) center / cover, #0e1222; }
+/* Trial Hall / chapters / Path Map backdrop */
+.side-light #hall { background: linear-gradient(rgba(16,20,38,.82), rgba(16,20,38,.9)), url("assets/final/jedi_bg_trialhall_light.webp") center / cover; }
+.side-dark #hall { background: linear-gradient(rgba(20,10,14,.8), rgba(20,10,14,.9)), url("assets/final/jedi_bg_trialhall_dark.webp") center / cover; }
+/* Starship: the cockpit art (window cut out) over the starfield */
+.space .cockpit, .space.dark .cockpit { box-shadow: none; clip-path: none; background: url("assets/final/jedi_cockpit_frame_light.webp") center -34px / 118% auto no-repeat; }
+.space.dark .cockpit { background-image: url("assets/final/jedi_cockpit_frame_dark.webp"); }
+/* Market chase: city skyline sky and a row of stalls on the horizon */
+.chase-sky { background: url("assets/final/jedi_bg_chase_far.webp") center 70% / cover; }
+.chase-sky::before, .chase-sky::after { display: none; }
+.chase-sky::marker { content: none; }
+.chase-stalls { position: absolute; left: 0; right: 0; top: 96px; height: 120px; background: url("assets/final/jedi_bg_chase_mid.webp") center bottom / auto 100% repeat-x; pointer-events: none; }

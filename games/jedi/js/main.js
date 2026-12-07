@@ -378,6 +378,8 @@ function chapterCard(card) {
 // ---------- Mini-games ----------
 async function playMinigame(id) {
   const ch = story.variablesState['chapter'];
+  // the trial screen shows the current scene behind it, darkened
+  try { const bgv = await backgroundFor(page.bg); $('minigame').style.setProperty('--scene-bg', bgv.startsWith('url(') ? bgv : 'none'); } catch (e) {}
   const result = await runMinigame(id, { side, chapter: ch, story, trophy: awardTrophy, vars: story.variablesState });
   story.variablesState['last_result'] = result;
   session.played[ch] = (session.played[ch] || 0) + 1;

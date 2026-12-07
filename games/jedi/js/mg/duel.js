@@ -32,6 +32,7 @@ function duel(id, base) {
       '<div class="duel-clash" hidden><div class="clash-bar"><div></div></div><p>Tap tap tap! Push with the Force!</p></div>' +
       '';
     g.area.appendChild(arena);
+    if (cfg.bg) { const u = 'assets/final/jedi_bg_' + cfg.bg + '.webp'; const im = new Image(); im.onload = () => { arena.style.setProperty('--duel-bg', 'url("' + u + '")'); arena.classList.add('has-bg'); }; im.src = u; }
     arena.style.setProperty('--my', BLADES[myBlade] || '#3fa9ff');
     arena.style.setProperty('--rv', dark ? '#3fa9ff' : '#ff3b3b');
     const $ = (s) => arena.querySelector(s);
@@ -169,6 +170,6 @@ function duel(id, base) {
     return g.finish(win, cfg.winText(rival), hearts <= 0 ? rival + ' knocks your saber away!' : 'Time is up!');
   });
 }
-duel('duel_1', { title: 'Duel 1', guard: 3, seconds: 60, warn: 1100, window: 800, gap: 450, combo: 3, feints: false, clash: false, power: (d) => 'Push', winText: (r) => r + "'s saber goes flying!" });
-duel('duel_2', { title: 'Duel 2', guard: 3, seconds: 45, warn: 1000, window: 760, gap: 400, combo: 2, feints: true, clash: false, power: (d) => 'Push', winText: (r) => r + ' tumbles backward!' });
-duel('duel_3', { title: 'Final Duel', guard: 4, seconds: 75, warn: 950, window: 720, gap: 380, combo: 3, feints: true, clash: true, shield: true, power: (d) => d ? 'Zap' : 'Shield', winText: (r) => r + ' slides across the floor, saber rolling away!' });
+duel('duel_1', { title: 'Duel 1', bg: 'market_street', guard: 3, seconds: 60, warn: 1100, window: 800, gap: 450, combo: 3, feints: false, clash: false, power: (d) => 'Push', winText: (r) => r + "'s saber goes flying!" });
+duel('duel_2', { title: 'Duel 2', bg: 'asteroid_innerdoor', guard: 3, seconds: 45, warn: 1000, window: 760, gap: 400, combo: 2, feints: true, clash: false, power: (d) => 'Push', winText: (r) => r + ' tumbles backward!' });
+duel('duel_3', { title: 'Final Duel', bg: 'heart_hall', guard: 4, seconds: 75, warn: 950, window: 720, gap: 380, combo: 3, feints: true, clash: true, shield: true, power: (d) => d ? 'Zap' : 'Shield', winText: (r) => r + ' slides across the floor, saber rolling away!' });
