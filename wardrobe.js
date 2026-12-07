@@ -30,7 +30,7 @@ export function avatarParams(look) {
   return {
     outfit: o.body,
     outfitColor: look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff'),
-    hat: h.model, hatColor: look.hatColor,
+    hat: h.model, hatColor: h.id === 'hat:cap' ? '#ffffff' : look.hatColor,
     acc: Object.assign({}, look.acc),
     saber: Hub.saber(),
     capeColor: rome.factionColor || Hub.stable().paint || '#c43c2c'
@@ -151,7 +151,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     },
     hats() {
       section('Hats', C().hats.map((h) => tile({ key: h.id, name: h.name, sub: h.placeholder ? 'Stand-in look for now' : '', equipped: look.hat === h.id, onEquip: () => setLook({ hat: h.id }) })));
-      section('Hat color', [swatches(C().tints.slice(0, 6), look.hatColor, (c) => setLook({ hatColor: c }), 'Hat color')], false);
+      if (look.hat !== 'hat:cap') section('Hat color', [swatches(C().tints.slice(0, 6), look.hatColor, (c) => setLook({ hatColor: c }), 'Hat color')], false);
     },
     extras() {
       section('Wear with any outfit', C().accessories.map((a) => tile({ key: a.id, name: a.name, sub: a.slot === 'saber' && !Hub.saber() ? 'Build it in Jedi Trials first' : '', equipped: !!look.acc[a.slot], onEquip: () => setLook({ acc: Object.assign({}, look.acc, { [a.slot]: !look.acc[a.slot] }) }) })));

@@ -91,7 +91,7 @@ function paletteMesh() {
 
 const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
-const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed', 'jedi_hood'];
+const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
 const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb' };
 const hatCache = {};
