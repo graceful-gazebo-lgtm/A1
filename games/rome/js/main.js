@@ -633,7 +633,7 @@ function training(ev) {
   show('trainScreen'); playMusic('stable');
   $('trainIntro').hidden = false; $('trainEnd').hidden = true; $('trainQ').hidden = true; $('trainFb').hidden = true;
   $('trainIntroText').innerHTML = (ev ? `Before <b>${esc(ev.title)}</b>, Lucius wants to check your brain is warmed up too!<br>` : '') +
-    'A question appears at the top. Three signs come down the lanes. Steer into the sign with the right answer, or tap it. Get 4 of 5 right.' +
+    'A question appears at the top. Three signs come down the lanes slowly. Steer into the sign with the right answer (or tap it), then press ▲ Lock in to answer right away. Get 4 of 5 right.' +
     (ev ? '' : '<br><i>Pass and your horses get extra stamina in the next race.</i>');
   $('trainBack').onclick = () => { stopTraining(); sfx.tap(); ev ? preRace(ev) : stable(); };
   $('trainGo').onclick = () => { sfx.tap(); $('trainIntro').hidden = true; runTraining(ev); };
@@ -643,17 +643,19 @@ function runTraining(ev) {
   const cv = $('trainCanvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height;
   const lanes = [W * 0.27, W * 0.5, W * 0.73];
   const qs = warmupSet(ev ? ev.ci : Math.max(0, D.CIRCUITS.findIndex((c, i) => !circuitOpen(i + 1))));
-  let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'read', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1;
+  let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'read', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1, rush = false;
+  const lock = () => { if (phase === 'feedback') return; if (phase === 'read') { phase = 'move'; pt = 0; } rush = true; sfx.tap(); };
+  $('trainUp').onpointerdown = (e) => { e.preventDefault(); lock(); };
   const move = (d) => { if (phase === 'feedback') return; lane = Math.max(0, Math.min(2, lane + d)); sfx.tap(); };
   $('trainL').onpointerdown = (e) => { e.preventDefault(); move(-1); };
   $('trainR').onpointerdown = (e) => { e.preventDefault(); move(1); };
   cv.onpointerdown = (e) => { const r = cv.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; if (phase !== 'feedback') { lane = fx < 0.385 ? 0 : fx < 0.615 ? 1 : 2; sfx.tap(); } };
-  const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); };
+  const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); lock(); } };
   window.addEventListener('keydown', kd);
   const coat = D.HORSES[team(false)[0]].coat;
   const showQ = () => {
     const q = qs[qi]; phase = 'read'; pt = 0; sy = -80; chosen = -1;
-    travel = 5.5 + q.q.length / 22;
+    travel = 10 + q.q.length / 12; rush = false;
     $('trainQ').hidden = false; $('trainFb').hidden = true;
     $('trainQ').innerHTML = `<span class="qn">${qi + 1} / ${qs.length}</span> ${esc(q.q)}`;
   };
@@ -664,7 +666,8 @@ function runTraining(ev) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const q = qs[qi];
     pt += dt;
-    if (phase === 'read' && pt > 1.6) { phase = 'move'; pt = 0; }
+    if (phase === 'read' && pt > 2.5) { phase = 'move'; pt = 0; }
+    if (phase === 'move' && rush) pt = Math.min(travel, pt + dt * travel / 0.35);
     if (phase === 'move') { sy = -80 + (hy - 60 + 80) * Math.min(1, pt / travel); if (pt >= travel) {
       chosen = lane; phase = 'feedback'; pt = 0;
       const ok = chosen === q.answer;

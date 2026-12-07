@@ -230,3 +230,5 @@ body.tilt .steer{opacity:.25}
 #trainFb{position:absolute;left:240px;right:240px;top:420px;background:rgba(26,18,12,.92);border-radius:18px;padding:16px 22px;font:600 22px Inter;line-height:1.35;text-align:center;z-index:3}
 #trainFb.good{border:3px solid #9ff0a8}#trainFb.bad{border:3px solid #ffb08a}
 .tip.warm{background:#2a4a6a}
+.train-btn.up{right:28px;bottom:250px;height:130px;font-size:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f8f4e}
+.train-btn.up small{font:700 18px Inter}
