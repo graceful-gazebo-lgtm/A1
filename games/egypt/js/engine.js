@@ -70,6 +70,7 @@ export function trophy(id) {
 let actx = null;
 export function sfx(kind) {
   if (S.muted) return;
+  if (window.EgyptSfx && EgyptSfx[kind]) { if (AviAudio.soundOn()) EgyptSfx[kind](); return; } // richer sounds from js/music.js
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const t = actx.currentTime;

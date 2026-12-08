@@ -67,7 +67,9 @@
         unlockAll: !!s.unlockAll,
         timers: s.timers || 'normal',
         breakMinutes: s.breakMinutes || 0,
-        contentUnlocked: s.contentUnlocked || {}
+        contentUnlocked: s.contentUnlocked || {},
+        sound: s.sound !== false, music: s.music !== false,               // parent mode: sound effects / music on
+        sfxVol: typeof s.sfxVol === 'number' ? s.sfxVol : 0.9, musicVol: typeof s.musicVol === 'number' ? s.musicVol : 0.6
       };
     },
     setSetting(k, v) { Hub.update((s) => { s.settings = s.settings || {}; s.settings[k] = v; }); },
