@@ -1,10 +1,12 @@
 // Tiny sound effects made with WebAudio, so the game has sound before real audio files exist.
 let ctx = null;
 function ac() {
+  if (!ctx && window.AviAudio) ctx = AviAudio.ctx(); // shared context + parent-mode volume
   if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
+function out(a) { return window.AviAudio ? AviAudio.fx() : a.destination; }
 function muted() { try { return Hub.settings && Hub.settings().sound === false; } catch (e) { return false; } }
 
 export function tone(freq, dur = 0.18, type = 'sine', vol = 0.18, when = 0) {
@@ -13,14 +15,14 @@ export function tone(freq, dur = 0.18, type = 'sine', vol = 0.18, when = 0) {
   const o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + 0.05);
 }
 export function sweep(f1, f2, dur = 0.3, type = 'sawtooth', vol = 0.12) {
   const a = ac(); if (!a || muted()) return;
   const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + 0.05);
 }
 export const sfx = {
   tap: () => tone(660, 0.08, 'triangle', 0.12),

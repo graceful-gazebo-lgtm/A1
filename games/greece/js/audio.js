@@ -5,12 +5,13 @@
   const cache = {};
   const NOTES = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G3: 196.0, A3: 220.0 };
 
+  function off() { return window.AviAudio && !AviAudio.soundOn(); }
   function ensure() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+    ctx = window.AviAudio ? AviAudio.ctx() : new AC(); // shared context + parent-mode volume
+    master = ctx.createGain(); master.gain.value = 0.8; master.connect(window.AviAudio ? AviAudio.fx() : ctx.destination);
     return ctx;
   }
 
@@ -57,12 +58,13 @@
     NOTES,
     unlock() { if (ensure() && ctx.state === 'suspended') ctx.resume(); },
     note(name, vol) {
-      if (!ensure()) return;
+      if (!ensure() || off()) return;
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = pluckBuffer(NOTES[name] || name); g.gain.value = vol || 0.7;
       s.connect(g); g.connect(master); s.start();
     },
     sfx(name) {
+      if (off()) return;
       switch (name) {
         case 'tap': tone(660, 0.06, 'triangle', 0.12); break;
         case 'good': tone(523, 0.12, 'triangle', 0.18); setTimeout(() => tone(784, 0.18, 'triangle', 0.18), 90); break;

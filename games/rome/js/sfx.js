@@ -5,7 +5,7 @@ function muted() { try { return window.Hub && Hub.settings && Hub.settings().sou
 export function ac() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-    ctx = new C(); master = ctx.createGain(); master.connect(ctx.destination);
+    ctx = window.AviAudio ? AviAudio.ctx() : new C(); master = ctx.createGain(); master.connect(window.AviAudio ? AviAudio.fx() : ctx.destination); // shared context + parent-mode volume
     musicBus = ctx.createGain(); musicBus.gain.value = 0.35; musicBus.connect(master);
     fxBus = ctx.createGain(); fxBus.gain.value = 0.9; fxBus.connect(master);
   }
@@ -107,6 +107,7 @@ export function crowdSwell(k = 1) { if (loops) loops.swell = Math.min(1.5, loops
 // ---------- music: playful stable loop, epic race loop (decision R43) ----------
 let music = null;
 export function playMusic(kind) {
+  if (window.AviAudio && AviAudio.has('rome_' + kind)) { if (music) { clearInterval(music.id); music = null; } AviAudio.music('rome_' + kind); return; } // richer score in ../../music-themes.js
   const a = ac(); if (!a) return;
   if (music && music.kind === kind) return;
   stopMusic();
@@ -136,4 +137,4 @@ export function playMusic(kind) {
   }, 80);
   music = { kind, id };
 }
-export function stopMusic() { if (music) { clearInterval(music.id); music = null; } }
+export function stopMusic() { if (music) { clearInterval(music.id); music = null; } if (window.AviAudio) AviAudio.music(null); }
