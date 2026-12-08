@@ -104,7 +104,7 @@ register('starship', async (host, ctx) => {
     sky.appendChild(box);
     const pod = box.querySelector('.pod'), warn = box.querySelector('.warn'), btn = box.querySelector('button');
     let pos = 0, holding = false, danger = false, strikes = 0, dangerAt = 0;
-    btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); holding = true; }); ['pointerup', 'pointerleave'].forEach((t) => btn.addEventListener(t, () => { holding = false; }));
+    btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); holding = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, () => { holding = false; }));
     await new Promise((resolve) => {
       let last = performance.now(), nextDanger = 1.5;
       const step = (now) => {

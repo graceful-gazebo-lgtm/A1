@@ -82,7 +82,7 @@ function renderTitle() {
     restart.dataset.armed = '';
     card.querySelector('.x-hall').hidden = !Object.keys(sd.beaten || {}).length;
     card.querySelector('.x-shop').hidden = !(Hub.saber() && Hub.saber().name);
-    card.querySelector('.x-chap').hidden = !sd.finished;
+    card.querySelector('.x-chap').hidden = !(sd.finished || allOpen());
     card.querySelector('.x-map').hidden = !Object.keys(sd.forks || {}).length;
   });
 }
@@ -172,10 +172,18 @@ function saveChapterStart(n) {
   const starts = Object.assign({}, sideData(side).chapterStarts); starts[n] = story.state.ToJson();
   saveSide(side, { chapterStarts: starts });
 }
+function allOpen() { try { return !!(Hub.contentUnlocked && Hub.contentUnlocked(GAME)); } catch (e) { return false; } }
 function startFromChapter(s, n) {
-  const json = (sideData(s).chapterStarts || {})[n]; if (!json) return;
+  const json = (sideData(s).chapterStarts || {})[n];
+  if (!json && !allOpen()) return;
   side = s; setSide(s); show('story');
-  story = newStory(); story.state.LoadJson(json);
+  story = newStory();
+  if (json) story.state.LoadJson(json);
+  else { // parent mode "unlock everything": start a chapter fresh
+    if (s === 'dark') story.variablesState['sith_name'] = SITH_NAMES[0];
+    if (data().crystal) story.variablesState['crystal'] = data().crystal;
+    story.ChoosePathString(s + '_ch' + n);
+  }
   Object.assign(session, { wins: {}, played: {}, holoSeen: {}, holoFound: {} });
   page = null; carry = null; advance();
 }
@@ -214,6 +222,8 @@ function applyLine(text, tags) {
   // A new background always starts a new page. A plain "# page" is a soft break: short pages are
   // merged so each screen has roughly 60 to 120 words (decision 7).
   if (page.lines.length && (t.bg !== undefined || (t.page !== undefined && pageWords(page) >= 50))) return 'break';
+  // Too much text for one page: start a new page instead of making Avi scroll.
+  if (page.lines.length && text.trim() && !t.minigame && !t.ending && !t.chapter_end && !t.pick_side && tooTall(page.lines, text.trim())) return 'break';
   if (t.bg) page.bg = t.bg;
   if (t.chars !== undefined) page.chars = parseChars(t.chars);
   if (t.holocron) { page.holocron = t.holocron; const ch = story.variablesState['chapter']; session.holoSeen[ch] = (session.holoSeen[ch] || 0) + 1; }
@@ -248,6 +258,21 @@ function applyLine(text, tags) {
   if (t.pick_side) page.stop = { kind: 'pick', side: t.pick_side };
   if (t.chapter_end) page.stop = { kind: 'chapter_end', n: Number(t.chapter_end) };
   return page.stop ? 'stop' : 'ok';
+}
+
+// Measures the page text off-screen (same width and fonts as #text) to keep each page scroll-free.
+const PAGE_TEXT_MAX = 540;
+let measurer = null;
+function tooTall(lines, next) {
+  if (!measurer) {
+    measurer = document.createElement('div'); measurer.id = 'textMeasure';
+    measurer.setAttribute('aria-hidden', 'true');
+    document.querySelector('.page').appendChild(measurer);
+  }
+  const m = next.match(/^([A-Z][A-Z0-9 -]{1,14}):\s*(.+)$/);
+  const all = lines.concat([m ? { who: m[1], text: m[2] } : { text: next }]);
+  measurer.innerHTML = all.map((l) => '<p class="' + (l.who ? 'line' : '') + '">' + (l.who ? '<b>' + esc(l.who) + '</b>' : '') + richText(l.text) + '</p>').join('');
+  return measurer.scrollHeight > PAGE_TEXT_MAX;
 }
 
 // Speaker label in the story (OREN, AVI...) to the art name
@@ -310,6 +335,7 @@ async function renderPage() {
     textEl.appendChild(p);
   });
   textEl.scrollTop = 0;
+  requestAnimationFrame(moreCue);
 
   // Buttons
   const box = $('choices'); box.innerHTML = '';
@@ -333,6 +359,16 @@ async function renderPage() {
     if (page.timed && choices.length) startTimer(page.timed, () => choose(choices[0].index));
   }
 }
+
+// A bouncing "more" arrow when the page text still needs scrolling.
+function moreCue() {
+  const t = $('text');
+  const c = $('moreCue');
+  c.hidden = !(t.scrollHeight - t.scrollTop - t.clientHeight > 8);
+  if (!c.hidden) c.style.top = (t.offsetTop + t.clientHeight - 38) + 'px';
+}
+$('text').addEventListener('scroll', moreCue, { passive: true });
+$('moreCue').addEventListener('click', () => { const t = $('text'); t.scrollBy({ top: t.clientHeight * 0.7, behavior: 'smooth' }); });
 
 function choose(i) { cancelTimer(); story.ChooseChoiceIndex(i); advance(); }
 
@@ -385,8 +421,10 @@ async function playMinigame(id) {
   session.played[ch] = (session.played[ch] || 0) + 1;
   if (result === 'win') {
     session.wins[ch] = (session.wins[ch] || 0) + 1;
+    // Gems only for the first win of each trial on each side (replays keep the ~500 Gem budget).
+    const firstWin = !(side === 'light' || side === 'dark') || !(sideData(side).beaten || {})[id];
     if (side === 'light' || side === 'dark') saveSide(side, { beaten: Object.assign({}, sideData(side).beaten, { [id]: true }) });
-    addGems(BATTLES.includes(id) ? GEMS.battle : GEMS.trial, 'Trial complete');
+    if (firstWin) addGems(BATTLES.includes(id) ? GEMS.battle : GEMS.trial, 'Trial complete');
   }
   page.stop = null;
   if (story.currentChoices.length) story.ChooseChoiceIndex(0); // the "Begin the trial" pause choice
@@ -399,7 +437,11 @@ $('holocron').addEventListener('click', (e) => {
   if (!id || session.holoFound[id]) return;
   session.holoFound[id] = story.variablesState['chapter'];
   e.currentTarget.hidden = true;
-  addGems(GEMS.holocron, 'Holocron found!');
+  const paid = (side === 'light' || side === 'dark') ? (sideData(side).holoPaid || {}) : {};
+  if (!paid[id]) {
+    addGems(GEMS.holocron, 'Holocron found!');
+    if (side === 'light' || side === 'dark') saveSide(side, { holoPaid: Object.assign({}, paid, { [id]: true }) });
+  } else toast('Holocron found!');
   updateHolos(); persist();
 });
 
@@ -440,8 +482,9 @@ function endChapter(n, after) {
   const fv = FORKS[side] ? forkValue(side, n, story.variablesState, data().crystal) : null;
   const forks = Object.assign({}, sd.forks);
   if (fv != null) forks[n] = Object.assign({}, forks[n], { [fv]: true });
+  const firstTime = !(sd.stars || {})[n];
   saveSide(side, { stars: best, chapter: Math.max(sd.chapter || 0, n), forks });
-  addGems(GEMS.chapter, 'Chapter ' + n + ' complete');
+  if (firstTime) addGems(GEMS.chapter, 'Chapter ' + n + ' complete');
 
   const el = $('chapterEnd');
   el.querySelector('h2').textContent = 'Chapter ' + n + ' complete!';
@@ -495,7 +538,7 @@ function openChapters(s) {
   const NAMES = s === 'dark' ? ['The Summons', 'The First Map Piece', 'The Market Chase', 'The Convoy', 'The Asteroid Temple', 'The Heartstone'] : ['The Calling', 'The First Map Piece', 'The Market Chase', 'The Convoy', 'The Asteroid Temple', 'The Heartstone'];
   const sd = sideData(s);
   NAMES.forEach((name, i) => {
-    const n = i + 1, ok = !!(sd.chapterStarts || {})[n];
+    const n = i + 1, ok = !!(sd.chapterStarts || {})[n] || allOpen();
     const b = document.createElement('button'); b.className = 'btn hall-item'; b.disabled = !ok;
     b.innerHTML = '<b>Chapter ' + n + '</b><span>' + name + ' · ' + '★'.repeat((sd.stars || {})[n] || 0) + '</span>';
     b.addEventListener('click', () => startFromChapter(s, n));

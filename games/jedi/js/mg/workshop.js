@@ -142,7 +142,7 @@ register('workshop', async (host, ctx) => {
   await new Promise((res) => {
     let t = 0;
     hold.addEventListener('pointerdown', () => { hold.textContent = 'Keep holding...'; t = setTimeout(res, 900); });
-    ['pointerup', 'pointerleave'].forEach((e) => hold.addEventListener(e, () => { clearTimeout(t); hold.textContent = 'Press and hold to ignite'; }));
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => hold.addEventListener(e, () => { clearTimeout(t); hold.textContent = 'Press and hold to ignite'; }));
   });
   hold.remove();
   if (v3) v3.ignite(true); else { preview.classList.remove('unlit'); preview.classList.add('lit'); }
