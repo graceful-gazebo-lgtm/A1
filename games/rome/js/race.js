@@ -1,6 +1,7 @@
 // Draws and runs one race: three.js scene + the rules in sim.js + camera, sound and effects.
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as M from './models.js';
+import * as G from './glbmodels.js';
 import { buildArena } from './track.js';
 import { Sim, TUNE } from './sim.js';
 import { buildAviDriver } from './avi.js';
@@ -30,16 +31,20 @@ export async function createRace(container, cfg, hooks) {
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
   async function buildTeam(o, isPlayer, ghost) {
     const root = new THREE.Group();
-    const chariot = M.buildChariot(o.level || 1, o.paint || '#c43c2c', o.emblem || 'none');
+    // sculpted Blender models first; the old procedural ones if a file fails to load
+    const tryG = async (f, fb) => { try { return await f(); } catch (e) { console.warn('[rome] model fallback', e); return fb(); } };
+    const em = o.emblem || 'none', paint = o.paint || '#c43c2c';
+    const chariot = await tryG(() => G.buildChariotGLB(o.level || 1, paint, em, em !== 'none' ? M.emblemTexture(em, paint) : null), () => M.buildChariot(o.level || 1, paint, em));
     root.add(chariot);
     const horses = [];
     const n = o.team.length, sp = n === 4 ? 0.68 : 0.86;
     // the horses hang from a pivot at the front of the chariot, so they can turn first and pull the chariot round
     const PZ = 1.0, pivot = new THREE.Group(); pivot.position.set(0, 0, PZ); root.add(pivot);
-    o.team.forEach((h, i) => {
-      const hm = M.buildHorse(h, { plume: o.plume, blanket: o.blanket });
+    for (let i = 0; i < n; i++) {
+      const h = o.team[i], ho = { plume: o.plume, blanket: o.blanket };
+      const hm = await tryG(() => G.buildHorseGLB(h, ho), () => M.buildHorse(h, ho));
       hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95 - PZ); pivot.add(hm); horses.push(hm);
-    });
+    }
     pivot.add(M.mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55 - PZ));
     pivot.add(M.mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), '#6b4423', 0, 0.95, 2.3 - PZ)); // the pole
     // reins from the driver's hands to the horses
@@ -52,8 +57,15 @@ export async function createRace(container, cfg, hooks) {
     if (isPlayer) driver = await buildAviDriver({ tunic: o.tunic, laurel: o.laurel });
     if (driver) { driver.group.position.set(0, floorY, -0.05); root.add(driver.group); }
     else {
-      const d = M.buildDriver(o.def || {}, o.tunic || o.paint || '#c43c2c'); d.position.set(0, floorY, -0.05); d.scale.setScalar(0.85); root.add(d);
-      driver = { group: d, tick: (dt, lean) => { d.rotation.z = -lean * 0.2; }, cheer() {} };
+      const dc = o.tunic || o.paint || '#c43c2c';
+      const d = await tryG(() => G.buildDriverGLB(o.def || {}, dc), () => M.buildDriver(o.def || {}, dc)); d.position.set(0, floorY, -0.05); d.scale.setScalar(0.85); root.add(d);
+      const arms = d.userData.arms || [];
+      let cheerT = 0;
+      driver = { group: d, tick: (dt, lean, t, urge) => {
+        d.rotation.z = -lean * 0.2; d.position.y = floorY + Math.abs(Math.sin(t * 0.9)) * 0.025;
+        cheerT = Math.max(0, cheerT - dt);
+        arms.forEach((a, i) => { a.rotation.x = cheerT > 0 ? -2.8 + Math.sin(t * 2 + i) * 0.3 : -1.0 + (urge ? Math.sin(t * 1.6 + i * Math.PI) * 0.25 : Math.sin(t * 0.5 + i) * 0.05); });
+      }, cheer() { cheerT = 2.5; } };
     }
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(n === 4 ? 4.2 : 2.8, 6.6), shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.06, 1.6); root.add(sh);
     if (ghost) root.traverse((m) => { if (m.isMesh && m !== sh) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.35; m.material.depthWrite = false; } });
