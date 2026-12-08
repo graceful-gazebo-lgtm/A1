@@ -212,7 +212,7 @@ function parseChars(v) {
 }
 
 function freshPage(prev) {
-  return { bg: prev ? prev.bg : 'thessa_exterior', chars: prev ? prev.chars : [], auto: [], lines: [], holocron: null, stop: null, bubble: null };
+  return { bg: prev ? prev.bg : 'thessa_exterior', chars: prev ? prev.chars : [], auto: [], prop: null, lines: [], holocron: null, stop: null, bubble: null };
 }
 
 // Applies one line of story (with its tags) to the current page.
@@ -226,6 +226,7 @@ function applyLine(text, tags) {
   if (page.lines.length && text.trim() && !t.minigame && !t.ending && !t.chapter_end && !t.pick_side && tooTall(page.lines, text.trim())) return 'break';
   if (t.bg) page.bg = t.bg;
   if (t.chars !== undefined) page.chars = parseChars(t.chars);
+  if (t.prop) page.prop = t.prop; // an object to show in the picture (map pieces, the Heartstone...)
   if (t.holocron) { page.holocron = t.holocron; const ch = story.variablesState['chapter']; session.holoSeen[ch] = (session.holoSeen[ch] || 0) + 1; }
   if (t.chapter) { const [n, ...name] = t.chapter.split(':'); page.chapterCard = { n, name: name.join(':') }; }
   if (t.timed) page.timed = Number(t.timed) || 15;
@@ -316,6 +317,11 @@ async function renderPage() {
     charsEl.appendChild(el);
     requestAnimationFrame(() => el.classList.remove('enter'));
   }
+  const propEl = $('prop');
+  if (page.prop) {
+    propEl.innerHTML = page.prop.split('+').map((n) => '<img src="assets/final/jedi_prop_' + n.trim() + '.webp" alt="" onerror="this.remove()">').join('');
+    propEl.className = 'n' + page.prop.split('+').length + (/^hilt/.test(page.prop) ? ' hilts' : ''); propEl.hidden = false;
+  } else propEl.hidden = true;
   const bub = $('bubble');
   if (page.bubble) { bub.textContent = page.bubble.text; bub.className = page.bubble.pos; bub.hidden = false; } else bub.hidden = true;
   const holo = $('holocron');
@@ -396,7 +402,7 @@ function updateMeter() {
 }
 function updateHolos() {
   const n = Object.keys(session.holoFound).length;
-  $('holoCount').textContent = n ? '◆ ' + n : '';
+  $('holoCount').innerHTML = n ? '<img src="assets/final/jedi_icon_holocron.webp" alt="" onerror="this.replaceWith(\'◆\')"> ' + n : '';
 }
 
 function chapterCard(card) {

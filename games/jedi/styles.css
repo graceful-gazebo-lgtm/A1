@@ -457,3 +457,55 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 #moreCue { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; border: none; border-radius: 18px; padding: 6px 16px; font: 700 16px "Space Grotesk"; background: var(--trim); color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: moreBob 1.2s ease-in-out infinite; }
 #moreCue[hidden] { display: none; }
 @keyframes moreBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
+/* Catch the scrap: kid Avi (J-66) */
+.scrap-kid { position: absolute; left: 10px; bottom: 0; height: 320px; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+/* Drills: training remote / saber drone art (J-70, J-71) */
+.drill-src .bot-img { width: 104px; height: 104px; object-fit: contain; transition: filter .1s, transform .1s; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.drill-src.glow .bot-img { filter: drop-shadow(0 0 22px #ffe14d) brightness(1.15); transform: scale(1.08); }
+.drill-src.fire .bot-img { filter: drop-shadow(0 0 30px #ff5c5c) brightness(1.3); transform: scale(1.12); }
+/* Starship art (J-74) */
+.sp-enemy.has-img { width: 120px; height: 100px; background: none; border-radius: 0; }
+.sp-enemy .sp-ship { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+.sp-enemy .sp-ship + .sp-icon { display: none; }
+.sp-enemy.firing .sp-ship { filter: drop-shadow(0 0 18px #ff5c5c) brightness(1.3); }
+.sp-convoy { position: absolute; right: 40px; bottom: 150px; width: 260px; z-index: 1; opacity: .95; pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); animation: bob 3s ease-in-out infinite alternate; }
+.sp-boss.has-img { background: none; border-radius: 0; }
+.sp-boss-img { position: absolute; inset: -40px 0; width: 100%; height: calc(100% + 80px); object-fit: contain; pointer-events: none; filter: drop-shadow(0 8px 20px rgba(0,0,0,.6)); }
+.sp-boss .sp-spot { z-index: 1; }
+.tractor .pod img { width: 110px; height: auto; display: block; filter: drop-shadow(0 0 16px rgba(127,255,170,.4)); }
+/* Puzzle pieces (J-75, J-73) */
+.blk.walker img { width: 92%; height: 92%; object-fit: contain; object-position: bottom; border-radius: 0 0 12px 12px; pointer-events: none; }
+.blk.stone { background-size: contain !important; background-position: center !important; background-repeat: no-repeat !important; }
+.blk-board.ground:not(.dark) .blk.stone { background-image: url("assets/final/jedi_prop_stone.webp"); background-color: transparent; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+.blk-board.ground.dark .blk.stone { background-image: url("assets/final/jedi_prop_pillar.webp"); background-color: transparent; box-shadow: 0 0 14px rgba(255,90,40,.35); }
+.blk-board.drift:not(.sk) .blk.stone { background-image: url("assets/final/jedi_prop_floatblock.webp"); background-color: transparent; box-shadow: 0 0 18px rgba(127,212,255,.4); animation: floaty 2.4s ease-in-out infinite alternate; }
+@keyframes floaty { to { translate: 0 -4px; } }
+.blk-board.sk .blk.stone.sentinel { background: none !important; box-shadow: none; }
+.blk-board.sk .blk.stone.sentinel img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 10px rgba(127,212,255,.5)); }
+/* Chase art */
+.chase-runner .ch-art { height: 150px; width: auto; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); filter: drop-shadow(0 8px 6px rgba(0,0,0,.35)); }
+.chase-runner { transform: none; }
+.chase-quarry .ch-art { height: 70px; width: auto; display: block; }
+.chase-obst .ch-art { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+.chase-obst { width: 84px; }
+/* Icons (J-90) */
+.mg-hint { padding-left: 52px; background-image: url("assets/final/jedi_icon_hint.webp"); background-position: 10px center; background-size: 36px; background-repeat: no-repeat; }
+#holoCount img { width: 26px; height: 26px; vertical-align: -6px; }
+#holocron { background: url("assets/final/jedi_prop_holocron.webp") center / 70% no-repeat, radial-gradient(circle, rgba(255,246,176,.9) 0%, rgba(255,216,77,.5) 35%, rgba(255,216,77,0) 70%); }
+.duel-force { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.duel-force .force-ico { width: 46px; height: 46px; }
+.chase-jump { position: absolute; right: 24px; bottom: 24px; z-index: 5; display: flex; align-items: center; gap: 8px; min-height: 76px; font-size: 22px; }
+.chase-jump .ch-art { width: 52px; height: 52px; }
+/* Quiz art: who (or what) is asking */
+.quiz-art { position: absolute; left: 16px; bottom: 0; height: 300px; max-width: 230px; object-fit: contain; object-position: bottom; pointer-events: none; opacity: .95; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.quiz-ico { width: 54px; height: 54px; float: left; margin: 0 12px 4px 0; }
+/* Story props (J-75 to J-81): shown floating in the picture */
+#prop { position: absolute; left: 50%; top: 25%; transform: translate(-50%, -50%); display: flex; gap: 18px; align-items: center; z-index: 3; pointer-events: none; animation: propIn .6s ease-out; }
+#prop[hidden] { display: none; }
+#prop img { max-width: 190px; max-height: 170px; filter: drop-shadow(0 0 22px rgba(255,236,170,.7)) drop-shadow(0 10px 14px rgba(0,0,0,.5)); animation: bob 2.4s ease-in-out infinite alternate; }
+#prop.n3 img { max-width: 130px; max-height: 130px; }
+#prop.n2 img { max-width: 160px; max-height: 150px; }
+#prop.hilts { flex-direction: column; gap: 10px; top: 24%; }
+#prop.hilts img { max-width: 300px; max-height: 52px; }
+@keyframes propIn { from { opacity: 0; transform: translate(-50%, -40%) scale(.8); } }
+.char .sk-acc { position: absolute; height: auto; width: auto; object-fit: initial; -webkit-mask-image: none; mask-image: none; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }

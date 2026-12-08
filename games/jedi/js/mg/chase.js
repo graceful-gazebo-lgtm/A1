@@ -4,6 +4,9 @@ import { register } from '../minigames.js';
 import { shell, wait, el, stagePoint } from './shell.js';
 import { sfx } from '../sfx.js';
 
+// An art image with a text fallback if the file is missing
+const art = (name, fallback) => '<img class="ch-art" src="assets/final/' + name + '.webp" alt="" draggable="false" onerror="this.replaceWith(\'' + fallback + '\')">';
+
 register('market_chase', async (host, ctx) => {
   const dark = ctx.side === 'dark';
   const vars = ctx.vars || {};
@@ -15,7 +18,7 @@ register('market_chase', async (host, ctx) => {
   });
   const road = el('div', 'chase');
   road.innerHTML = '<div class="chase-sky"></div><div class="chase-stalls"></div><div class="chase-road"><div class="lane-line l1"></div><div class="lane-line l2"></div></div>' +
-    '<div class="chase-runner">' + (dark ? '🏃' : '🏃') + '</div><div class="chase-quarry">' + (dark ? '👧' : '👦') + '</div>' +
+    '<div class="chase-runner">' + art(dark ? 'jedi_char_avidark_pose_walk' : 'jedi_char_avi_pose_walk', '🏃') + '</div><div class="chase-quarry">' + art(dark ? 'jedi_char_sera_pose_walk' : 'jedi_char_kael_pose_walk', dark ? '👧' : '👦') + '</div>' +
     '<div class="chase-bar"><div></div><span>' + (dark ? 'Docking bay' : 'Docking bay') + '</span></div><div class="chase-fork" hidden></div>';
   g.area.appendChild(road);
   const runner = road.querySelector('.chase-runner'), bar = road.querySelector('.chase-bar div'), fork = road.querySelector('.chase-fork');
@@ -33,9 +36,14 @@ register('market_chase', async (host, ctx) => {
   });
   const keys = (e) => { if (e.key === 'ArrowLeft') { lane = Math.max(0, lane - 1); placeRunner(); } if (e.key === 'ArrowRight') { lane = Math.min(2, lane + 1); placeRunner(); } if (e.key === ' ' || e.key === 'ArrowUp') jump(); };
   window.addEventListener('keydown', keys);
+  // a jump button too (tapping the road still works)
+  const jb = el('button', 'btn chase-jump', art('jedi_icon_jump', '⤒') + '<span>Jump</span>');
+  jb.addEventListener('pointerdown', (e) => { e.stopPropagation(); jump(); }); jb.addEventListener('pointerup', (e) => e.stopPropagation());
+  road.appendChild(jb);
   function jump() { if (jumping) return; jumping = true; runner.classList.add('jump'); sfx.whoosh(); setTimeout(() => { jumping = false; runner.classList.remove('jump'); }, 650); }
 
-  const OBST = [['🛒', 'cart', false], ['📦', 'crate', true], ['⛺', 'awning', false], ['🍉', 'melons', true]];
+  // obstacle art (J-75): jump the low ones, dodge the tall ones
+  const OBST = [[art('jedi_prop_cart', '🛒'), 'cart', false], [art('jedi_prop_crates', '📦'), 'crate', true], [art('jedi_prop_awning', '⛺'), 'awning', false], [art('jedi_prop_dunebeast', '🦎'), 'lizard', true]];
   const obstacles = [];
   const spawn = () => {
     const [ic, name, low] = OBST[Math.floor(Math.random() * OBST.length)];

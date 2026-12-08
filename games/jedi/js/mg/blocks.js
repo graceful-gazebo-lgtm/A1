@@ -90,8 +90,7 @@ function blocks(id, cfg) {
           board.appendChild(d);
           if (c === 'B') { const b = el('div', 'blk stone'); b.style.left = x * cell + 'px'; b.style.top = y * cell + 'px'; b.dataset.y = y; b.dataset.x = x; board.appendChild(b); }
           if (c === 'S') { const a = el('div', 'blk walker', dark ? '🧑‍🚀' : '🧑');
-            const thumb = window.Hub && Hub.avatarThumb && Hub.avatarThumb();
-            if (thumb) { a.textContent = ''; a.style.backgroundImage = 'url(' + thumb + ')'; a.classList.add('thumb'); } a.style.left = x * cell + 'px'; a.style.top = y * cell + 'px'; board.appendChild(a); }
+            a.innerHTML = '<img src="assets/final/jedi_char_' + (dark ? 'avidark' : 'avi') + '_bust_determined.webp" alt="" onerror="this.replaceWith(\'' + (dark ? '🧑‍🚀' : '🧑') + '\')">'; a.style.left = x * cell + 'px'; a.style.top = y * cell + 'px'; board.appendChild(a); }
         }));
         g.status('Puzzle ' + (li + 1) + ' of ' + levels.length + ' · Moves: ' + moves + ' (best ' + L.par + ')');
       };

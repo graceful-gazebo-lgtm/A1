@@ -48,7 +48,8 @@ export async function backgroundFor(id) {
 }
 
 // Art names: prologue Avi uses the Light busts until a kid version exists; moods without art fall back.
-const NAME_ALIAS = { avikid: 'avi' };
+const NAME_ALIAS = {};
+const NAME_FALLBACK = { avikid: 'avi' }; // used only if a file is missing
 const MOOD_ALIAS = { angry: 'determined', sad: 'worried', scared: 'worried', excited: 'happy' };
 // Characters with approved bust art (J-50 to J-62); speakers on this list appear in scenes automatically
 export const ART_CHARS = ['avi', 'avidark', 'avikid', 'oren', 'morvane', 'sera', 'kael', 'tibbo', 'hex', 'tolla', 'brixx', 'gub', 'nima', 'guardian'];
@@ -57,9 +58,10 @@ export async function characterEl(name, mood) {
   const div = document.createElement('div');
   const label0 = name;
   name = NAME_ALIAS[name] || name; mood = MOOD_ALIAS[mood] || mood;
-  const url = await tryImage(['assets/final/jedi_char_' + name + '_bust_' + mood + '.webp', 'assets/final/jedi_char_' + name + '_bust_' + mood + '.png',
-    'assets/final/jedi_char_' + name + '_bust_neutral.webp', 'assets/final/jedi_char_' + name + '_bust_neutral.png']);
-  if (url) { const img = new Image(); img.src = url; img.alt = name; div.appendChild(img); return div; }
+  const fb = NAME_FALLBACK[name] || name;
+  const url = await tryImage(['assets/final/jedi_char_' + name + '_bust_' + mood + '.webp', 'assets/final/jedi_char_' + name + '_bust_neutral.webp',
+    'assets/final/jedi_char_' + fb + '_bust_' + mood + '.webp', 'assets/final/jedi_char_' + fb + '_bust_neutral.webp']);
+  if (url) { const img = new Image(); img.src = url; img.alt = name; div.appendChild(img); dressSidekick(div, img, name); return div; }
   const c = CHAR_COLORS[name] || '#888';
   const label = label0.charAt(0).toUpperCase() + label0.slice(1);
   div.innerHTML = '<svg viewBox="0 0 300 420" aria-label="' + label + '">' +
@@ -70,4 +72,37 @@ export async function characterEl(name, mood) {
     '<text x="150" y="190" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="54" fill="rgba(255,255,255,.85)">' + label.slice(0, 1) + '</text>' +
     '<text x="150" y="400" text-anchor="middle" font-family="Inter, sans-serif" font-size="22" fill="rgba(255,255,255,.8)">' + label + ' · ' + mood + '</text></svg>';
   return div;
+}
+
+// Sidekick accessories bought in the hub wardrobe (J-78): drawn on Tibbo's and Hex's busts.
+// [file, { who: [centre x, y, width] as fractions of the bust image, 'b' = y is the bottom edge, 'c' = y is the centre }]
+const ACCESSORIES = {
+  party_hat: ['jedi_prop_sidekickhat1', { tibbo: [0.5, 0.2, 0.26, 'b'], hex: [0.44, 0.27, 0.24, 'b'] }],
+  bow_tie: ['jedi_prop_sidekickhat2', { tibbo: [0.5, 0.74, 0.32, 'c'], hex: [0.45, 0.7, 0.3, 'c'] }],
+  sunglasses: ['jedi_prop_sidekickhat3', { tibbo: [0.5, 0.47, 0.62, 'c'], hex: [0.45, 0.48, 0.5, 'c'] }],
+  propeller: ['jedi_prop_sidekickhat4', { tibbo: [0.5, 0.22, 0.4, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }],
+  chef_hat: ['jedi_prop_sidekickhat5', { tibbo: [0.5, 0.22, 0.42, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }],
+  tiny_cape: ['jedi_prop_sidekickhat6', { tibbo: [0.5, 0.86, 0.75, 'c'], hex: [0.45, 0.62, 0.55, 'c'] }]
+};
+function dressSidekick(div, img, name) {
+  if (name !== 'tibbo' && name !== 'hex') return;
+  let item = null;
+  try { item = ((window.Hub && Hub.jediGear && Hub.jediGear()) || {})[name]; } catch (e) { /* hub not loaded */ }
+  const spec = item && ACCESSORIES[item]; if (!spec) return;
+  const [file, pos] = spec; const p = pos[name];
+  const acc = new Image(); acc.className = 'sk-acc'; acc.alt = ''; acc.src = 'assets/final/' + file + '.webp';
+  const place = () => {
+    // the bust is drawn "contain", bottom-centred in its box: work out where it actually is
+    const W = div.clientWidth || 300, H = div.clientHeight || 420, s = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+    const iw = img.naturalWidth * s, ih = img.naturalHeight * s, ix = (W - iw) / 2, iy = H - ih;
+    const aw = p[2] * iw, ah = aw * acc.naturalHeight / acc.naturalWidth;
+    acc.style.width = aw + 'px';
+    acc.style.left = (ix + p[0] * iw - aw / 2) + 'px';
+    acc.style.top = (iy + p[1] * ih - (p[3] === 'b' ? ah : ah / 2)) + 'px';
+    div.appendChild(acc);
+  };
+  let n = 0; const go = () => { if (++n === 2) requestAnimationFrame(place); };
+  if (img.complete) n++; else img.addEventListener('load', go);
+  if (acc.complete) n++; else acc.addEventListener('load', go);
+  if (n === 2) requestAnimationFrame(place);
 }

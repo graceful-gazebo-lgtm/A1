@@ -28,7 +28,7 @@ function duel(id, base) {
       DIRS.map((d) => '<div class="rv-tell ' + d + '"></div>').join('') + '</div>' +
       '<div class="duel-me"><div class="my-blade"></div></div>' +
       '<button class="duel-ring" hidden></button>' +
-      '<button class="btn duel-force" disabled>Force ' + (cfg.power(dark)) + '</button>' +
+      '<button class="btn duel-force" disabled><img class="force-ico" src="assets/final/jedi_icon_' + cfg.power(dark).toLowerCase() + '.webp" alt="" onerror="this.remove()">Force ' + (cfg.power(dark)) + '</button>' +
       '<div class="duel-clash" hidden><div class="clash-bar"><div></div></div><p>Tap tap tap! Push with the Force!</p></div>' +
       '';
     g.area.appendChild(arena);

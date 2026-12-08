@@ -80,6 +80,7 @@ MORVANE: A crystal calls to its owner. Sing its song back to it, and it will ans
 = crystal_choice
 # bg:vault_heart
 # chars:
+# prop:crystals
 At the heart of the vault was a round chamber. Six large kyber crystals floated in beams of light: blue, green, yellow, purple, orange and red.
 MORVANE: Choose. The crystal you choose will tell me what kind of apprentice you truly are. # minigame:crystal_pick
 * [Begin the trial]
@@ -96,6 +97,7 @@ MORVANE: Choose. The crystal you choose will tell me what kind of apprentice you
 # bg:korvax_forge
 # chars:morvane:neutral:left, hex:happy:right
 # holocron:d1c
+# prop:hilt5+hilt6+hilt7
 In the forge, Morvane threw open a black metal chest. Inside lay lightsaber parts: claws and rings, grips and switches, all gleaming in the red light.
 MORVANE: The crystal is the heart. The hilt is your face to the galaxy. Make it fearsome.
 HEX: Or at least make it not fall apart. # minigame:workshop
@@ -208,6 +210,7 @@ HEX: Uh oh. That droid must have called for help before you tricked it. Someone 
 # chars:hex:worried:right
 Hex's red eye swept the shelves.
 HEX: There! Top shelf, glowing canister. The map piece!
+# prop:map1
 {sith_name} reached out with the Force. The canister flew down into his hands. Inside was a jagged piece of glowing star map.
 From the far end of the hall came footsteps, and the hum of a lightsaber. Someone else was in the archive.
 HEX: Time to go. Now. Immediately. Possibly sooner.
@@ -238,6 +241,7 @@ HEX: Do not eat the soup. I scanned it. It contains... happiness. Disgusting.
 Across the square, {sith_name} spotted the dealer: a nervous little alien holding a glowing map piece.
 # page
 # chars:sera:determined:right
+# prop:map2
 {sith_name} grabbed the map piece and dropped a bag of credits in the dealer's hand. But as he turned, a girl in a patched Rebel jacket blocked his path.
 SERA: That map piece belongs to the Rebellion. Hand it over.
 Behind her, two Rebel troopers raised their stun blasters.
@@ -341,6 +345,7 @@ HEX: Incoming! Shields up, apprentice! And try not to scratch the paint! # minig
 -
 ~ lose_check()
 { last_result == "win":
+    # prop:map3
     The cargo pod clanged into the hold. The third map piece was theirs!
 - else:
     The Rebel fighters drove the TIEs back. But in the chaos, Kael's tractor beam caught the cargo pod anyway.
@@ -389,6 +394,7 @@ NIMA: Please. My friends are on those freighters. I just want to get them somewh
 # bg:korvax_throne
 # chars:morvane:happy:left, kael:neutral:right
 # holocron:d4c
+# prop:map1+map2+map3
 Back on Korvax, Morvane laid the three map pieces side by side. They glowed, but the symbols made no sense at all.
 MORVANE: Only the Heartstone can decode them. It lies in a temple carved inside a drifting asteroid, at the edge of the Kessel Belt.
 MORVANE: The Jedi will be going there too. That old fool Oren Vale and his little Padawans. Beat them to it. Lord Vader is watching!
@@ -506,6 +512,7 @@ Light poured out. {sith_name}, Kael, Sera and an old Jedi Master in a brown cloa
 # chars:
 # holocron:d6a
 Beyond the door was a hall of enormous stone statues. At the end, in a domed chamber, a crystal the size of a helmet floated above a pool of light.
+# prop:heartstone
 The Heartstone.
 Then the tallest statue moved. Its eyes glowed. Its voice was like rocks grinding together.
 GUARDIAN: Who seeks the Heartstone?
@@ -586,6 +593,7 @@ SERA: Go on, then. Take it. That's what the Empire does. Takes things.
 # chars:
 # holocron:d6c
 {sith_name} stepped up to the pool of light. The Heartstone floated down into his hands. It was warm, and it hummed like a thousand crystals singing at once.
+# prop:heartstone
 He held it over the three map pieces. The symbols shifted, glowed, and became words and numbers. The location of the new Rebel base!
 Then the Heartstone whispered to him.
 "You have a choice. You always have a choice."

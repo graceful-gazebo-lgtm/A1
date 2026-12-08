@@ -8,6 +8,10 @@ import { createJediAvi } from '../avi3d.js';
 register('catch_scrap', async (host, ctx) => {
   const g = shell(host, { title: 'Catch the Scrap', how: 'Tools are falling! Tap each one to stop it in midair with the Force. Catch 7 of 10.', side: ctx.side });
   g.area.classList.add('scrap-area');
+  const kid = el('img', 'scrap-kid'); kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; kid.alt = ''; kid.onerror = () => kid.remove();
+  g.area.appendChild(kid);
+  let kidT = 0;
+  const kidCatch = () => { kid.src = 'assets/final/jedi_char_avikid_pose_catch.webp'; clearTimeout(kidT); kidT = setTimeout(() => { kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; }, 700); };
   await g.ready();
   const ICONS = ['🔧', '🔩', '⚙️', '🪛', '🔋', '🛞', '🧰', '🔧', '⚙️', '🔩'];
   let caught = 0, missed = 0, done = 0;
@@ -22,7 +26,7 @@ register('catch_scrap', async (host, ctx) => {
       let over = false;
       const end = (got) => {
         if (over) return; over = true; done++;
-        if (got) { caught++; sfx.good(); it.classList.add('held'); it.style.top = getComputedStyle(it).top; it.style.animation = 'none'; setTimeout(() => it.remove(), 700); }
+        if (got) { caught++; sfx.good(); kidCatch(); it.classList.add('held'); it.style.top = getComputedStyle(it).top; it.style.animation = 'none'; setTimeout(() => it.remove(), 700); }
         else { missed++; sfx.bad(); it.remove(); }
         g.status('Caught ' + caught + ' of 10');
         if (done === ICONS.length) resolve();
@@ -47,7 +51,7 @@ function drills(id, opts) {
     });
     const ring = el('div', 'drill-ring');
     ring.innerHTML = '<div class="drill-avi"><div class="drill-saber"></div></div>' +
-      DIRS.map((d) => '<div class="drill-src ' + d + '"><div class="bot">' + (dark ? '◉' : '◎') + '</div></div><button class="drill-pad ' + d + '" data-d="' + d + '"></button>').join('');
+      DIRS.map((d) => '<div class="drill-src ' + d + '"><div class="bot"><img class="bot-img" src="assets/final/jedi_enemy_' + (dark ? 'drone' : 'remote') + '.webp" alt="" onerror="this.replaceWith(\'' + (dark ? '◉' : '◎') + '\')"></div></div><button class="drill-pad ' + d + '" data-d="' + d + '"></button>').join('');
     g.area.appendChild(ring);
     const saber = ring.querySelector('.drill-saber');
     const blade = (window.Hub && Hub.saber && Hub.saber() && Hub.saber().blade) || (dark ? 'red' : 'blue');

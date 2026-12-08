@@ -32,11 +32,16 @@ register('starship', async (host, ctx) => {
   sky.addEventListener('pointerdown', (e) => { const p = stagePoint(e, sky); xhair.style.left = p.x + 'px'; xhair.style.top = p.y + 'px'; fireBolt(p.x, p.y); });
 
   const enemyIcon = dark ? '✈︎' : '⧓';
+  // Ship art (J-74): fighters, the boss ship and the cargo pod. Text icons stay if a file is missing.
+  const ENEMY_ART = dark ? ['jedi_ship_avi_light', 'jedi_ship_rival_sera'] : ['jedi_ship_enemy_a', 'jedi_ship_enemy_b'];
+  const shipImg = (name, cls) => '<img class="' + cls + '" src="assets/final/' + name + '.webp" alt="" draggable="false" onerror="this.remove()">';
+  let spawnCount = 0;
+  if (!dark) sky.insertAdjacentHTML('beforeend', shipImg('jedi_ship_convoy', 'sp-convoy'));
   const runWave = (n, speed) => new Promise((resolve) => {
     let left = n, spawned = 0;
     const spawnOne = () => {
       if (spawned >= n) return; spawned++;
-      const f = el('button', 'sp-enemy', enemyIcon);
+      const f = el('button', 'sp-enemy has-img', shipImg(ENEMY_ART[spawnCount++ % 2], 'sp-ship') + '<span class="sp-icon">' + enemyIcon + '</span>');
       const y0 = 60 + Math.random() * 260, dir = Math.random() < 0.5 ? 1 : -1;
       let t = 0, x = dir > 0 ? -60 : 1140, alive = true, fireIn = 2 + Math.random() * 2.5;
       sky.appendChild(f);
@@ -80,7 +85,8 @@ register('starship', async (host, ctx) => {
   if (hp > 0) {
     waveEl.textContent = 'Boss ship'; g.status('Hit the weak spots: 1, 2, 3!');
     g.say(dark ? 'The freighter has three weak spots. Engines first!' : 'Kael\'s ship! Hit the glowing spots in order!');
-    const boss = el('div', 'sp-boss'); sky.appendChild(boss);
+    const boss = el('div', 'sp-boss', shipImg(dark ? 'jedi_ship_convoy' : 'jedi_ship_rival_kael', 'sp-boss-img')); sky.appendChild(boss);
+    if (boss.querySelector('img')) boss.classList.add('has-img');
     const spots = [[90, 70], [250, 40], [410, 70]].map(([x, y], i) => { const s = el('button', 'sp-spot', String(i + 1)); s.style.left = x + 'px'; s.style.top = y + 'px'; boss.appendChild(s); return s; });
     let k = 0;
     await new Promise((resolve) => {
@@ -100,7 +106,7 @@ register('starship', async (host, ctx) => {
   // Dark side: tractor beam timing game
   if (win && dark) {
     await g.message('Tractor beam!', 'Hold the button to pull the cargo pod in. Let go when the red warning flashes, so debris does not hit the beam!', 'Ready');
-    const box = el('div', 'tractor', '<div class="pod">📦</div><div class="beam"></div><div class="warn">DEBRIS!</div><button class="btn primary">Hold to pull</button>');
+    const box = el('div', 'tractor', '<div class="pod"><img src="assets/final/jedi_ship_cargopod.webp" alt="" onerror="this.replaceWith(\'📦\')"></div><div class="beam"></div><div class="warn">DEBRIS!</div><button class="btn primary">Hold to pull</button>');
     sky.appendChild(box);
     const pod = box.querySelector('.pod'), warn = box.querySelector('.warn'), btn = box.querySelector('button');
     let pos = 0, holding = false, danger = false, strikes = 0, dangerAt = 0;
@@ -195,10 +201,11 @@ function skirmish(id) {
     const draw = () => {
       board.innerHTML = '';
       st.grid.forEach((r, y) => r.forEach((c, x) => { const d = el('div', 'blk c' + ({ '#': 'wall', '.': 'floor', '~': 'gap' }[c])); d.style.left = x * cell + 'px'; d.style.top = y * cell + 'px'; board.appendChild(d); }));
-      const a = el('div', 'blk walker', '🧑'); a.style.left = st.avi[1] * cell + 'px'; a.style.top = st.avi[0] * cell + 'px'; board.appendChild(a);
+      const a = el('div', 'blk walker', '<img src="assets/final/jedi_char_' + (dark ? 'avidark' : 'avi') + '_bust_determined.webp" alt="" onerror="this.replaceWith(\'🧑\')">'); a.style.left = st.avi[1] * cell + 'px'; a.style.top = st.avi[0] * cell + 'px'; board.appendChild(a);
       st.sents.forEach((s, i) => {
         if (!s) return;
-        const b = el('div', 'blk stone sentinel' + (i === frozen ? ' frozen' : ''), '💎'); b.style.left = s[1] * cell + 'px'; b.style.top = s[0] * cell + 'px'; b.dataset.i = i;
+        const kind = ['small', 'big', 'shield'][i % 3]; // sentinel art (J-73): three kinds, same rules
+        const b = el('div', 'blk stone sentinel art-' + kind + (i === frozen ? ' frozen' : ''), '<img src="assets/final/jedi_enemy_sentinel_' + kind + '_ready.webp" alt="" draggable="false" onerror="this.replaceWith(\'💎\')">'); b.style.left = s[1] * cell + 'px'; b.style.top = s[0] * cell + 'px'; b.dataset.i = i;
         const nx = skNext(st, i);
         if (nx && i !== frozen) { const arr = el('span', 'sk-arrow', ARROW[(nx[0] - s[0]) + ',' + (nx[1] - s[1])] || ''); b.appendChild(arr); }
         board.appendChild(b);

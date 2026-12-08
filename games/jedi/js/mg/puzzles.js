@@ -8,7 +8,7 @@ import { sfx } from '../sfx.js';
 //   { q, choices: [a, b, c], answer: index, hints: [..] }    3 answer buttons
 //   { q, number: 42, hints: [..] }                            keypad answer
 //   { q, sort: [312, 132, 231], hints: [..] }                  tap from smallest to largest
-async function askAll(g, questions, allowedMisses) {
+async function askAll(g, questions, allowedMisses, art) {
   let misses = 0; g.firstTry = 0;
   for (let n = 0; n < questions.length; n++) {
     const Q = questions[n];
@@ -16,10 +16,11 @@ async function askAll(g, questions, allowedMisses) {
     g.hints(Q.hints || []);
     g.area.innerHTML = '';
     const box = el('div', 'quiz');
-    const qEl = el('div', 'quiz-q'); qEl.innerHTML = Q.q; box.appendChild(qEl);
+    const qEl = el('div', 'quiz-q'); qEl.innerHTML = (g.quizIcon ? '<img class="quiz-ico" src="assets/final/' + g.quizIcon + '.webp" alt="" onerror="this.remove()">' : '') + Q.q; box.appendChild(qEl);
     const ans = el('div', 'quiz-a'); box.appendChild(ans);
     const fb = el('div', 'quiz-fb'); box.appendChild(fb);
     g.area.appendChild(box);
+    if (art) { const a = el('img', 'quiz-art'); a.src = 'assets/final/' + art + '.webp'; a.alt = ''; a.onerror = () => a.remove(); g.area.appendChild(a); }
     let tries = 0;
     const ok = await new Promise((res) => {
       const wrong = (btn) => {
@@ -78,7 +79,8 @@ function quiz(id, cfg) {
     const c = typeof cfg === 'function' ? cfg(ctx) : cfg;
     const g = shell(host, { title: c.title, how: c.how, side: ctx.side });
     await g.ready();
-    const win = await askAll(g, c.questions, c.allowedMisses == null ? 1 : c.allowedMisses);
+    g.quizIcon = c.icon;
+    const win = await askAll(g, c.questions, c.allowedMisses == null ? 1 : c.allowedMisses, c.art);
     // Riddle Master: a riddle trial with every answer right first time and no hints
     if (win && c.riddle && g.firstTry === c.questions.length && !g.hintsUsed && ctx.trophy) ctx.trophy('riddle_master');
     return g.finish(win, c.winText, c.loseText);
@@ -87,7 +89,7 @@ function quiz(id, cfg) {
 
 // ----- Chapter 2, Light: Tolla's riddles (reading, Standard) -----
 quiz('riddles_tolla', {
-  title: "Tolla's Riddles", riddle: true,
+  title: "Tolla's Riddles", riddle: true, art: 'jedi_char_tolla_bust_neutral',
   how: 'Archivist Tolla will give you the map piece if you answer her riddles. Read each one carefully, then tap your answer.',
   questions: [
     { q: '"I have pages but I am not a tree. I have a spine but I am not a person. Open me and I will tell you a story. What am I?"', choices: ['A book', 'A starship', 'A droid'], answer: 0, hints: ['Look around the archive. What has pages?', 'You are reading one right now, in a way!'], yay: 'Tolla nods slowly. "Correct, young one."' },
@@ -99,7 +101,7 @@ quiz('riddles_tolla', {
 
 // ----- Chapter 2, Light: scroll index (place value, Challenge) -----
 quiz('scroll_index', {
-  title: 'The Scroll Index',
+  title: 'The Scroll Index', art: 'jedi_prop_scrolls',
   how: 'The archive scrolls got jumbled! Tap the catalogue numbers in order, from the smallest to the largest.',
   allowedMisses: 1,
   questions: [
@@ -112,7 +114,7 @@ quiz('scroll_index', {
 
 // ----- Chapter 2, Dark: Brixx's bargain (money sums, Standard) -----
 quiz('bargain_brixx', {
-  title: "Brixx's Bargain",
+  title: "Brixx's Bargain", art: 'jedi_char_brixx_bust_happy',
   how: 'Captain Brixx will sell you the map piece, but he is sneaky with numbers. Work out each price before he tricks you.',
   questions: [
     { q: 'Brixx: "The map piece costs 45 credits. You give me 50 credits. How much change do I give you?"', number: 5, hints: ['Count up from 45 to 50.', '46, 47, 48, 49, 50. How many steps?'], yay: 'Brixx grumbles and hands you 5 credits.' },
@@ -124,7 +126,7 @@ quiz('bargain_brixx', {
 
 // ----- Chapter 2, Dark: guard trick (inference, Standard) -----
 quiz('guard_trick', {
-  title: 'The Mind Trick',
+  title: 'The Mind Trick', art: 'jedi_enemy_guarddroid', icon: 'jedi_icon_mindtrick',
   how: 'A guard droid blocks the archive door. Pick the words that would trick it. Think about what a guard droid wants to hear.',
   questions: [
     { q: 'GUARD DROID: "HALT. Only archive keepers may enter." What do you say, waving your hand?', choices: ['"I am an archive keeper."', '"I am a Sith! Let me in!"', '"Is there a snack bar?"'], answer: 0, hints: ['The droid only lets keepers in.', 'Tell it what it needs to hear.'], yay: 'GUARD DROID: "You... are an archive keeper."' },
@@ -136,7 +138,7 @@ quiz('guard_trick', {
 
 // ----- Chapter 3, both: hyperspace jump (sequences and sums within 100) -----
 quiz('hyperspace', (ctx) => ({
-  title: ctx.side === 'dark' ? 'Plot the Escape' : 'Plot the Jump',
+  title: ctx.side === 'dark' ? 'Plot the Escape' : 'Plot the Jump', art: ctx.side === 'dark' ? 'jedi_ship_avi_dark' : 'jedi_ship_avi_light',
   how: 'The navicomputer needs the missing number in each pattern to plot a safe jump through hyperspace. Type it on the keypad.',
   questions: [
     { q: 'Star coordinates: <b>5, 10, 15, 20, ?</b>', number: 25, hints: ['How much bigger is each number?', 'It goes up by 5 each time.'] },
@@ -149,7 +151,7 @@ quiz('hyperspace', (ctx) => ({
 
 // ----- Chapter 6, both: the Guardian's questions (reading + two-step word problem) -----
 quiz('guardian', (ctx) => ({
-  title: "The Guardian's Questions", riddle: true,
+  title: "The Guardian's Questions", riddle: true, art: 'jedi_char_guardian_bust_neutral',
   how: ctx.side === 'dark' ? 'The ancient Guardian glares at you. Answer its questions, and the Heartstone may be yours.' : 'The ancient Guardian speaks. Answer its questions, and the Heartstone may be yours.',
   allowedMisses: 1,
   questions: [

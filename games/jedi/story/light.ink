@@ -83,6 +83,7 @@ OREN: A kyber crystal does not belong to you. It chooses you. Sing its song back
 = crystal_choice
 # bg:crystalcave_heart
 # chars:
+# prop:crystals
 At the very heart of the cave was a high cavern. Six large crystals rested on stone ledges, each one glowing a different color: blue, green, yellow, purple, orange and red.
 They pulsed gently, like heartbeats.
 OREN: Take your time. Walk among them. Your crystal will feel warm in your hand, like it has always been yours. # minigame:crystal_pick
@@ -96,6 +97,7 @@ OREN: Ah. A {crystal} crystal. That one has been waiting a long time for you.
 # bg:thessa_forge
 # chars:oren:happy:left, tibbo:happy:right
 # holocron:l1c
+# prop:hilt1+hilt2+hilt3
 Back at the refuge, Master Oren opened an old wooden chest. Inside were dozens of lightsaber parts: rings and grips and tiny switches, all polished and waiting.
 OREN: The crystal is the heart. The rest is up to you. Pick what feels right. A lightsaber should feel like a part of your own arm.
 Tibbo tried to sit in the chest. He was gently removed. # minigame:workshop
@@ -223,6 +225,7 @@ TOLLA: The first piece. Keep it safe.
 As they hurried back to the ship, Sera checked her scanner.
 SERA: Rebel spies say the second piece was stolen by a smuggler named Brixx. He sold it in the Dunemarket on Sarrow.
 OREN: Then to Sarrow we go. Whoever tripped that alarm wants the pieces too. We must be faster.
+# prop:map1
 Avi held the glowing map piece tightly. One down. Two to go. # chapter_end:2
 -> light_ch3
 
@@ -319,6 +322,7 @@ KAEL: Come and take it. # minigame:duel_1
 # page
 # chars:kael:angry:right, sera:determined:left
 # holocron:l3c
+# prop:map2
 Sera dove and caught the map piece in midair.
 SERA: Got it!
 Kael scowled, then leapt aboard his ship. Its engines roared, and it shot up into the sky.
@@ -402,6 +406,7 @@ Everyone looked at Avi. Somehow, it was his call.
 # bg:freighter
 # chars:nima:happy:right
 # holocron:l4c
+# prop:map3
 Nima handed Avi a small metal case. Inside was the third piece of the star map.
 NIMA: You saved a lot of people today, Avi.
 Then a young pilot in an orange flight suit walked over. Avi's mouth fell open. It was the hero who had destroyed the Death Star at Yavin!
@@ -409,6 +414,7 @@ Then a young pilot in an orange flight suit walked over. Avi's mouth fell open. 
 Avi could not say anything at all. Tibbo had to close his mouth for him.
 # page
 # chars:oren:neutral:left, sera:happy:right
+# prop:map1+map2+map3
 Master Oren laid the three map pieces side by side. They glowed, but the symbols made no sense at all.
 OREN: Only the Heartstone can decode them. And the Heartstone lies in a temple carved inside a drifting asteroid, at the edge of the Kessel Belt.
 SERA: Then let's go get it.
@@ -525,6 +531,7 @@ Light poured out. Avi, Sera, Kael and Master Oren all stared. The heart of the t
 # chars:
 # holocron:l6a
 Beyond the door was a hall of enormous stone statues. And at the end, in a domed chamber, a crystal the size of Avi's head floated above a pool of light.
+# prop:heartstone
 The Heartstone.
 Then the tallest statue moved. Its eyes glowed. Its voice was like rocks grinding together.
 GUARDIAN: Who seeks the Heartstone?
@@ -604,6 +611,7 @@ KAEL: Go on. Tell me how weak I am. That's what Morvane always does.
 # chars:
 # holocron:l6c
 Avi stepped up to the pool of light. The Heartstone floated down into his hands. It was warm, and it hummed like a thousand crystals singing at once.
+# prop:heartstone
 He held it over the three map pieces. The symbols shifted, glowed, and became words and numbers. The location of the new Rebel base!
 And then the Heartstone whispered to him.
 "I can give you power, Avi. More than any Jedi. Keep me, and no one could ever tell you what to do."
