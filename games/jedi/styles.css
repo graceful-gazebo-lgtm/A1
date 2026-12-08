@@ -6,7 +6,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #0b0e1a; overflow: hidden; color: var(--ink);
-  font-family: Inter, system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  font-family: Inter, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 #stage { position: absolute; left: 50%; top: 50%; width: 1180px; height: 820px; transform-origin: 50% 50%;
   background: radial-gradient(ellipse at 50% 0%, #232a4a 0%, var(--navy) 60%); overflow: hidden; }
 #stage.side-dark { --accent: var(--dark); --trim: var(--steel); --radius: 8px;
@@ -60,11 +60,14 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 #meter .fill-dark { position: absolute; right: 0; top: 0; bottom: 0; background: var(--dark); transition: width .6s; }
 #meter .tick { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: rgba(255,255,255,.6); }
 .spread { position: absolute; left: 24px; right: 24px; top: 96px; bottom: 24px; display: flex; gap: 20px; }
-.page { width: 512px; border-radius: var(--radius); background: #f3ead6; color: #2a2418; padding: 30px 32px 22px;
+.page { position: relative; width: 512px; border-radius: var(--radius); background: #f3ead6; color: #2a2418; padding: 30px 32px 22px;
   display: flex; flex-direction: column; box-shadow: inset 0 0 0 4px var(--trim); }
 .side-dark .page { background: #1d1a20; color: #ece4e6; }
 #text { flex: 1; overflow-y: auto; font: 400 23px/1.45 Literata, Georgia, serif; -webkit-overflow-scrolling: touch; }
 #text p { margin: 0 0 14px; }
+#textMeasure { position: absolute; left: -9999px; top: 0; width: 448px; visibility: hidden; font: 400 23px/1.45 Literata, Georgia, serif; }
+#textMeasure p { margin: 0 0 14px; }
+#textMeasure p.line b { font: 700 16px "Space Grotesk"; letter-spacing: .08em; display: block; }
 #text p.line b { font: 700 16px "Space Grotesk"; letter-spacing: .08em; text-transform: uppercase; display: block; color: #8a5a1c; }
 .side-dark #text p.line b { color: var(--dark); }
 #text p.fade { animation: fade .45s ease both; }
@@ -130,7 +133,7 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .mg-card .panel { max-width: 640px; text-align: center; }
 .mg-card .how { font-size: 22px; line-height: 1.45; color: var(--quiet); margin: 12px 0 26px; }
 .mg-card .go { min-width: 260px; font-size: 24px; }
-.mg-bubble { position: absolute; left: 28px; bottom: 24px; max-width: 620px; z-index: 6; padding: 14px 20px; border-radius: 18px; background: #fff; color: #1a1d2b; font: 600 19px Inter; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.mg-bubble { pointer-events: none; position: absolute; left: 28px; bottom: 24px; max-width: 620px; z-index: 6; padding: 14px 20px; border-radius: 18px; background: #fff; color: #1a1d2b; font: 600 19px Inter; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .mg-bubble[hidden] { display: none; }
 
 /* Catch the scrap */
@@ -449,3 +452,8 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .chase-sky::before, .chase-sky::after { display: none; }
 .chase-sky::marker { content: none; }
 .chase-stalls { position: absolute; left: 0; right: 0; top: 96px; height: 120px; background: url("assets/final/jedi_bg_chase_mid.webp") center bottom / auto 100% repeat-x; pointer-events: none; }
+
+/* "More text" cue on long pages */
+#moreCue { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; border: none; border-radius: 18px; padding: 6px 16px; font: 700 16px "Space Grotesk"; background: var(--trim); color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3); animation: moreBob 1.2s ease-in-out infinite; }
+#moreCue[hidden] { display: none; }
+@keyframes moreBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
