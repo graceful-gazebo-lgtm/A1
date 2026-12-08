@@ -53,6 +53,24 @@ function trophyTop(shape, gold, accent) {
   }
   return g;
 }
+// Painted trophy art (transparent WebP at art/trophies/<game>/<id>.webp) replaces the 3D stand-in when it exists.
+const artCache = {};
+const texLoader = new THREE.TextureLoader();
+function trophyArt(game, id) {
+  const url = 'art/trophies/' + game + '/' + id + '.webp';
+  if (!(url in artCache)) artCache[url] = new Promise((res) => texLoader.load(url, (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; res(tex); }, undefined, () => res(null)));
+  return artCache[url];
+}
+function artTrophy(tex, earned) {
+  const g = new THREE.Group();
+  const img = tex.image, aspect = img && img.width ? img.width / img.height : 1;
+  const h = 0.5, w = h * aspect;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, color: earned ? 0xffffff : 0x14122a, toneMapped: false });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); plane.position.y = h / 2 + 0.01; g.add(plane);
+  if (!earned) { const rim = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.04, h * 1.04), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05, color: 0x6a64a8, toneMapped: false })); rim.position.set(0, h / 2 + 0.01, -0.002); g.add(rim); }
+  return g;
+}
+
 function trophy(shape, color, earned) {
   const t = new THREE.Group();
   const gold = earned ? new THREE.MeshPhysicalMaterial({ color: '#ffcf4a', metalness: 1, roughness: 0.22, clearcoat: 0.6 }) : new THREE.MeshStandardMaterial({ color: '#2b3157', roughness: 0.8 });
@@ -84,7 +102,9 @@ export function createTrophyShelf(canvas, { onPick }) {
   const items = new THREE.Group(); scene.add(items);
   let pickables = [], spinning = [], selected = null;
 
+  let showToken = 0;
   function show(game, list, saber) {
+    showToken++;
     items.clear(); pickables = []; spinning = []; selected = null;
     const per = Math.ceil(list.length / 2), color = GAME_COLOR[game];
     list.forEach((tr, i) => {
@@ -96,6 +116,15 @@ export function createTrophyShelf(canvas, { onPick }) {
       t.userData = tr; items.add(t);
       t.traverse((o) => { if (o.isMesh) { o.userData = tr; pickables.push(o); } });
       if (tr.earned) spinning.push(t);
+      const token = showToken;
+      trophyArt(game, tr.id).then((tex) => {
+        if (!tex || token !== showToken) return;
+        t.clear(); t.rotation.y = 0;
+        const a = artTrophy(tex, tr.earned); t.add(a);
+        a.traverse((o) => { if (o.isMesh) { o.userData = tr; pickables.push(o); } });
+        pickables = pickables.filter((o) => { for (let p = o; p; p = p.parent) if (p === items) return true; return false; }); // drop the removed 3D parts
+        spinning = spinning.filter((x) => x !== t); t.userData.art = true;
+      });
     });
     if (saber) {
       buildSaberModel(saber).then((s) => {
@@ -127,6 +156,7 @@ export function createTrophyShelf(canvas, { onPick }) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (canvas.width !== Math.round(canvas.clientWidth * renderer.getPixelRatio())) resize();
     spinning.forEach((t) => { t.rotation.y += dt * 0.5; });
+    items.children.forEach((t, i) => { if (t.userData.art) t.rotation.y = Math.sin(now / 1400 + i) * 0.12; });
     items.children.forEach((t) => { const base = t.userData.baseScale || 1, target = t === selected ? base * 1.25 : base; t.scale.setScalar(t.scale.x + (target - t.scale.x) * Math.min(1, dt * 10)); });
     renderer.render(scene, camera);
   }

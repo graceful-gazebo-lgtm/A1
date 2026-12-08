@@ -639,8 +639,7 @@ function training(ev) {
   $('trainBack').onclick = () => { stopTraining(); sfx.tap(); ev ? preRace(ev) : stable(); };
   $('trainGo').onclick = () => { sfx.tap(); $('trainIntro').hidden = true; runTraining(ev); };
 }
-let trainKd = null;
-function stopTraining() { if (trainLoop) { cancelAnimationFrame(trainLoop); trainLoop = null; } if (trainKd) { window.removeEventListener('keydown', trainKd); trainKd = null; } }
+function stopTraining() { if (trainLoop) { cancelAnimationFrame(trainLoop); trainLoop = null; } }
 function runTraining(ev) {
   const cv = $('trainCanvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height;
   const lanes = [W * 0.27, W * 0.5, W * 0.73];
@@ -653,7 +652,6 @@ function runTraining(ev) {
   $('trainR').onpointerdown = (e) => { e.preventDefault(); move(1); };
   cv.onpointerdown = (e) => { const r = cv.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; if (phase !== 'feedback') { lane = fx < 0.385 ? 0 : fx < 0.615 ? 1 : 2; sfx.tap(); } };
   const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); lock(); } };
-  stopTraining(); trainKd = kd;
   window.addEventListener('keydown', kd);
   const coat = D.HORSES[team(false)[0]].coat;
   const showQ = () => {
@@ -680,7 +678,7 @@ function runTraining(ev) {
     } }
     if (phase === 'feedback' && pt > (chosen === q.answer ? 2.2 : 3.8)) {
       qi++;
-      if (qi >= qs.length) { window.removeEventListener('keydown', kd); trainKd = null; cv.onpointerdown = null; trainLoop = null; endTraining(ev, score, qs.length); return; }
+      if (qi >= qs.length) { window.removeEventListener('keydown', kd); cv.onpointerdown = null; trainLoop = null; endTraining(ev, score, qs.length); return; }
       showQ();
     }
     px += (lanes[lane] - px) * Math.min(1, dt * 14);

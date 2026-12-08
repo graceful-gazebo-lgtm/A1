@@ -208,11 +208,5 @@
   }
   Hub.showBreak = showBreak;
   setInterval(breakTick, 15000);
-  // iPad: when the on-screen keyboard closes, Safari can leave the page scrolled and the screen off-centre.
-  const isField = (el) => !!(el && el.matches && el.matches('input, textarea, select'));
-  document.addEventListener('focusout', (e) => {
-    if (!isField(e.target)) return;
-    setTimeout(() => { if (!isField(document.activeElement)) window.scrollTo(0, 0); }, 80);
-  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { const p = JSON.parse(localStorage.getItem(PLAY)) || {}; if (p.last && Date.now() - p.last > 5 * 60 * 1000) localStorage.setItem(PLAY, JSON.stringify({ secs: 0, last: Date.now() })); } catch (e) {} } });
 })();
