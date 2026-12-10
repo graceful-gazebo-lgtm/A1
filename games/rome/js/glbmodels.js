@@ -142,6 +142,9 @@ export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'no
   lambertize(model, (n) => n === 'Paint' ? C(paint) : n === 'Trim' ? trim : null);
   const wheels = [];
   model.traverse((o) => { if (/^Wheel[LR]$/.test(o.name)) wheels.push(o); });
+  // ornaments get fancier with each upgrade: spirals and studs (3+), a horse head (4), an eagle and laurel leaves (5)
+  const show = { Orn3: level >= 3, Orn4: level === 4, Orn5: level === 5, Orn5b: level === 5 };
+  for (const k in show) { const o = model.getObjectByName(k); if (o) o.visible = show[k]; }
   const R = level === 1 ? 0.55 : 0.62;
   if (level > 1 && emblemTex) {
     const em = new THREE.Mesh(new THREE.CircleGeometry(0.19, 20), new THREE.MeshLambertMaterial({ map: emblemTex }));
