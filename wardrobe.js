@@ -29,7 +29,7 @@ export function avatarParams(look) {
   const rome = Hub.progress('rome');
   return {
     outfit: o.body,
-    outfitColor: look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff'),
+    outfitColor: o.fixedColor ? o.tint : (look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff')),
     hat: h.model, hatColor: h.id === 'hat:cap' ? '#ffffff' : look.hatColor,
     acc: Object.assign({}, look.acc),
     saber: Hub.saber(),
@@ -210,7 +210,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
   const builders = {
     outfits() {
       section('Outfits', C().outfits.map((o) => tile({ key: o.id, name: o.name, sub: o.placeholder ? 'Stand-in look for now' : '', equipped: look.outfit === o.id, onEquip: () => setLook({ outfit: o.id }) })));
-      section('Outfit color', [swatches(C().tints, look.outfitColor, (c) => setLook({ outfitColor: c }), 'Outfit color')], false);
+      const cur = C().outfits.find((x) => x.id === look.outfit) || {};
+      if (!cur.fixedColor) section('Outfit color', [swatches(C().tints, look.outfitColor, (c) => setLook({ outfitColor: c }), 'Outfit color')], false);
     },
     hats() {
       section('Hats', C().hats.map((h) => tile({ key: h.id, name: h.name, sub: h.placeholder ? 'Stand-in look for now' : '', equipped: look.hat === h.id, onEquip: () => setLook({ hat: h.id }) })));
