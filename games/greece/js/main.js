@@ -400,6 +400,21 @@
     $('bookBtn').onclick = () => { audio.sfx('tap'); book(); };
     $('bookBack').onclick = () => map();
     $('roundsBack').onclick = () => map();
+    // Test links: ?play=<islandId>&round=<1-3> jumps straight into a mini-game; ?sail=storm|sirens runs a sail leg.
+    const q = new URLSearchParams(location.search);
+    const qp = q.get('play'), qs = q.get('sail');
+    if ((qp && byId(qp)) || qs === 'storm' || qs === 'sirens') {
+      slotN = 1; S = api.loadSlot(1) || newSlot();
+      S.lexicon = S.lexicon || {}; S.seen = S.seen || {}; S.pots = S.pots || {}; S.introDone = true;
+      if (qs) {
+        show('sail');
+        G.sail.start($('sailArea'), { kind: qs, timeScale: api.timeScale(), boat: api.boat(), onDone: () => map() });
+      } else {
+        S.seen[qp] = true;
+        play(byId(qp), Math.max(1, Math.min(3, parseInt(q.get('round'), 10) || 1)));
+      }
+      return;
+    }
     title();
   }
   G.main = { debugWin: (id, k) => roundWon(byId(id), k, {}), map, rounds: (id) => rounds(byId(id)), play: (id, k) => play(byId(id), k), state: () => S, book, start };

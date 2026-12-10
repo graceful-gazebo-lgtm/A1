@@ -23,4 +23,5 @@ How the art is used:
 - Mini-games: Polyphemus, Medusa (turns to stone on a hit), Hydra body + 5 head designs (surprised when hit), Cerberus (falls asleep), Minotaur and Avi sprites in the maze, Pegasus over Helicon, food dishes and god portraits at the feast.
 
 ## Testing shortcuts
+Test links: `games/greece/?play=<islandId>&round=<1-3>` opens a mini-game directly (ids: delos, thebes, helicon, aeaea, cyclops, gorgon, lerna, crete, strait, olympus, underworld); `?sail=storm` or `?sail=sirens` runs a sail leg. These use save slot 1 but don't force a save until a round is won.
 In the browser console on the game page: `G.main.debugWin('delos', 1)` wins a round; `G.main.play('lerna', 3)` opens a round directly.
