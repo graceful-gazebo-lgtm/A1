@@ -114,7 +114,13 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   // spina: a long raised platform with a water channel
   const spLen = L + 2 * innerR - 8, spW = arenaId === 'village' ? 3 : 7;
   const rcSpina = arenaId === 'village' ? null : G.rcPiece('rc_spina'), SPY = 0.8, spTop = rcSpina ? 2.3 * SPY : 1.6;
-  if (arenaId === 'village') {
+  const vIsland = arenaId === 'village' ? G.propGeo('visland') : null;
+  if (vIsland) {
+    // the village's homemade centre island (log rail, hay, scarecrow, egg rack, trough), an even number end to end
+    vIsland.geometry.computeBoundingBox(); const il = vIsland.geometry.boundingBox.max.x - vIsland.geometry.boundingBox.min.x;
+    const n = Math.max(2, Math.round(spLen / (il + 1.5) / 2) * 2), pitch = (spLen + 4) / n, sx = Math.min(1.25, (pitch - 1.6) / il);
+    for (let i = 0; i < n; i++) { const m = G.prop('visland'); m.scale.set(sx, 1, 1); m.position.set((i - (n - 1) / 2) * pitch, 0, 0); if (i % 2) m.rotation.y = Math.PI; root.add(m); }
+  } else if (arenaId === 'village') {
     root.add(M.mesh(new THREE.BoxGeometry(spLen, 0.6, spW), '#8a7a5a', 0, 0.3, 0));
   } else if (rcSpina) {
     // sculpted centre barrier: sections of about 31 m, tiled end to end (every other one turned round)
@@ -136,6 +142,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   for (const sx of [-1, 1]) {
     const mx = sx * (L / 2 + innerR - 3);
     if (arenaId !== 'village' && G.kitReady()) { root.add(G.buildKit([{ name: 'Meta', m: G.kitMatrix(mx, 0, 0), tint: { Stone: stone } }])); continue; }
+    if (vIsland) continue;
     const m = arenaId === 'village' ? villagePost() : M.buildMeta();
     m.position.set(mx, 0, 0); root.add(m);
   }
@@ -151,7 +158,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     else for (const x of [-L * 0.15, L * 0.15]) { const st = statue(); st.position.set(x, 1.6, 0); root.add(st); }
   }
   if (arenaId === 'village') {
-    const eggs = M.buildLapCounter('egg'); eggs.position.set(0, 0.6, 0); eggs.scale.setScalar(0.8); root.add(eggs); anim.counters.push(eggs); keep.push(...eggs.userData.items);
+    if (vIsland) root.add(M.mesh(new THREE.CylinderGeometry(0.5, 0.56, 1.1, 12), '#9a6a3a', 0, 0.55, 0));
+    const eggs = M.buildLapCounter('egg'); eggs.position.set(0, vIsland ? 1.1 : 0.6, 0); eggs.scale.setScalar(0.8); root.add(eggs); anim.counters.push(eggs); keep.push(...eggs.userData.items);
   }
 
   // outer wall + stands + crowd
@@ -165,10 +173,10 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     addCrowd(root, track, { d0: outerD + 3, rows: 3, step: 1.4, rise: 0.6, segs: [0, track.L], density: 0.5, cols: crowdCols });
     // cottages, trees, hay
     const rnd = mulberry(7);
-    for (let i = 0; i < 26; i++) { const tr = M.buildTree(rnd() < 0.3 ? 'cypress' : 'olive'); const a = rnd() * Math.PI * 2, r = 120 + rnd() * 120; tr.position.set(Math.cos(a) * r * 1.3, 0, Math.sin(a) * r * 0.8); root.add(tr); }
-    for (let i = 0; i < 6; i++) { const h = cottage(); const a = 0.4 + i * 0.25; h.position.set(-60 + i * 26, 0, -R - W - 30 - (i % 2) * 14); h.rotation.y = rnd() * 0.4; root.add(h); }
-    for (let i = 0; i < 8; i++) { const hb = M.buildHay(); const p = track.pos(i * track.P / 8 + 10, outerD + 5 + rnd() * 3); hb.position.copy(p); hb.rotation.y = rnd() * 3; root.add(hb); }
-    for (let i = 0; i < 4; i++) { const hb = M.buildHay(); hb.position.set(-30 + i * 18, 0, (i % 2 ? 1 : -1) * 6); root.add(hb); }
+    for (let i = 0; i < 26; i++) { const k = rnd(); const tr = G.prop(k < 0.3 ? 'tree_cypress' : k < 0.6 ? 'tree_pine' : 'tree_olive', 1.3 + rnd() * 0.5) || M.buildTree(k < 0.3 ? 'cypress' : 'olive'); tr.rotation.y = rnd() * 6; const a = rnd() * Math.PI * 2, r = 120 + rnd() * 120; tr.position.set(Math.cos(a) * r * 1.3, 0, Math.sin(a) * r * 0.8); root.add(tr); }
+    for (let i = 0; i < 6; i++) { const h = G.prop(i % 3 === 2 ? 'barn' : 'farmhouse', 1.5) || cottage(); const a = 0.4 + i * 0.25; h.position.set(-60 + i * 26, 0, -R - W - 30 - (i % 2) * 14); h.rotation.y = rnd() * 0.4; root.add(h); }
+    for (let i = 0; i < 8; i++) { const hb = G.prop(['haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'well', 'sheaves'][i]) || M.buildHay(); const p = track.pos(i * track.P / 8 + 10, outerD + 5 + rnd() * 3); hb.position.copy(p); hb.rotation.y = rnd() * 3; root.add(hb); }
+    if (!vIsland) for (let i = 0; i < 4; i++) { const hb = M.buildHay(); hb.position.set(-30 + i * 18, 0, (i % 2 ? 1 : -1) * 6); root.add(hb); }
     // hills
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; const hill = M.mesh(new THREE.SphereGeometry(90 + (i % 3) * 30, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), i % 2 ? '#7a9a50' : '#8aa860', Math.cos(a) * 520, -20, Math.sin(a) * 520); hill.scale.y = 0.45; root.add(hill); }
   } else {
@@ -235,7 +243,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   {
     const gs = track.startS - 2.6, h = track.heading(gs);
     const lanes = 4, lw = W / lanes;
-    const rcGates = arenaId === 'village' ? null : G.rcPiece('rc_gates');
+    const vg = arenaId === 'village' ? G.propGeo('vgates') : null, rcGates = vg ? { geometry: vg.geometry, material: { map: vg.map } } : G.rcPiece('rc_gates');
     if (rcGates) {
       // sculpted carceres: the banner front faces the waiting teams, the stalls run on ahead of the doors
       const p = track.pos(gs, 0), gm = new THREE.Mesh(rcGates.geometry, G.rcStone(rcGates.material.map));
@@ -284,8 +292,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
 
   // village animals
   if (arenaId === 'village') {
-    for (let i = 0; i < 7; i++) { const ch = M.buildChicken(i % 3 ? '#ffffff' : '#c87a3a'); root.add(ch); anim.chickens.push(ch); keep.push(ch); }
-    for (let i = 0; i < 2; i++) { const gt = M.buildGoat(); gt.position.set(-20 + i * 40, 0, 4 * (i ? 1 : -1)); gt.rotation.y = i * 2; root.add(gt); anim.goats.push(gt); keep.push(gt); }
+    for (let i = 0; i < 7; i++) { const ch = G.prop('chicken', 1, i % 3 ? '#ffffff' : '#e0a878') || M.buildChicken(i % 3 ? '#ffffff' : '#c87a3a'); root.add(ch); anim.chickens.push(ch); keep.push(ch); }
+    for (let i = 0; i < 2; i++) { const gt = G.prop('goat') || M.buildGoat(); gt.position.set(-20 + i * 40, 0, 4 * (i ? 1 : -1)); gt.rotation.y = i * 2; root.add(gt); anim.goats.push(gt); keep.push(gt); }
   }
 
   M.collapseTree(root, keep);

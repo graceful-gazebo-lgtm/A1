@@ -705,6 +705,7 @@ async function runTraining(ev) {
     $('trainHud').textContent = `✔ ${score} / ${qs.length}`;
     if (use3d) {
       warmView.render(dt, { lane, t: phase === 'move' ? Math.min(1, pt / travel) : 1, phase, answer: q.answer, chosen, rush, ft: phase === 'feedback' ? pt : 0 });
+      { const tq = $('trainQ'), top = tq.offsetTop + tq.offsetHeight + 14; if (top > 100 && $('trainOpts')._top !== top) { $('trainOpts')._top = top; $('trainOpts').style.top = top + 'px'; } }   // long questions push the answer cards down
       $('trainOpts').querySelectorAll('.topt').forEach((b, i) => { b.className = 'topt' + (phase === 'feedback' ? (i === q.answer ? ' right' : i === chosen ? ' wrong' : ' dim') : i === lane ? ' sel' : ''); });
       trainLoop = requestAnimationFrame(frame); return;
     }

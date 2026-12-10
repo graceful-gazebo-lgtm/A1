@@ -51,14 +51,20 @@ export async function createWarmView(canvas, cfg) {
   const dashes = [];
   for (const sx of [-0.5, 0.5]) for (let i = 0; i < 26; i++) { const d = M.mesh(new THREE.BoxGeometry(0.16, 0.02, 2.2), '#fff8e8', sx * LANE, 0.04, i * 6); scene.add(d); dashes.push(d); }
   // things that drift past: fence posts and rails, trees, hay
+  await G.preloadProps(['agate', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae']);
   const movers = [];
   const add = (o, x, z, span) => { o.position.set(x, o.position.y, z); o.userData.span = span; scene.add(o); movers.push(o); };
   for (const sx of [-1, 1]) {
     const ex = sx * (LANE * 1.5 + 1.3);
     for (let i = 0; i < 30; i++) add(M.mesh(new THREE.BoxGeometry(0.22, 1.15, 0.22), '#7a5230', 0, 0.57, 0), ex, i * 5, 150);
     for (const y of [0.55, 0.98]) { const r = M.mesh(new THREE.BoxGeometry(0.1, 0.14, 160), '#9a6a3a', ex, y, 70); scene.add(r); }
-    for (let i = 0; i < 7; i++) add(M.buildTree(i % 3 === 2 ? 'cypress' : 'olive'), sx * (11 + (i * 7) % 9), i * 26 + (sx > 0 ? 9 : 0), 182);
-    for (let i = 0; i < 4; i++) { const h = M.buildHay(); h.rotation.y = i; add(h, sx * (7.4 + (i % 2)), i * 41 + 12 + (sx > 0 ? 20 : 0), 164); }
+    for (let i = 0; i < 7; i++) { const tn = ['tree_olive', 'tree_pine', 'tree_cypress'][(i + (sx > 0 ? 1 : 0)) % 3], tr = G.prop(tn, 0.85 + (i % 3) * 0.12) || M.buildTree(i % 3 === 2 ? 'cypress' : 'olive'); tr.rotation.y = i * 1.7; add(tr, sx * (12 + (i * 7) % 10), i * 26 + (sx > 0 ? 9 : 0), 182); }
+    // farm things in the fields: small ones by the fence, buildings further back
+    const near = ['haystack', 'sheaves', 'bush', 'amphorae', 'boulders', 'vines', 'bush', 'sheaves'];
+    for (let i = 0; i < 8; i++) { const o = G.prop(near[(i + (sx > 0 ? 3 : 0)) % 8]); if (!o) continue; o.rotation.y = i * 2.1 + (sx > 0 ? 1 : 0); add(o, sx * (7.6 + (i % 3) * 1.4), i * 20.5 + 6 + (sx > 0 ? 10 : 0), 164); }
+    const far = ['farmhouse', 'well', 'barn'];
+    for (let i = 0; i < 3; i++) { const o = G.prop(far[(i + (sx > 0 ? 1 : 0)) % 3]); if (!o) continue; o.rotation.y = sx > 0 ? -1.2 : 1.2; add(o, sx * (far[(i + (sx > 0 ? 1 : 0)) % 3] === 'well' ? 13 : 24), i * 60 + 28 + (sx > 0 ? 30 : 0), 182); }
+    if (!G.propGeo('haystack')) for (let i = 0; i < 4; i++) { const h = M.buildHay(); h.rotation.y = i; add(h, sx * (7.4 + (i % 2)), i * 41 + 12 + (sx > 0 ? 20 : 0), 164); }
   }
   for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.225, hill = M.mesh(new THREE.SphereGeometry(70 + (i % 3) * 25, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), i % 2 ? '#7a9a50' : '#8aa860', Math.sin(a) * 330, -18, Math.cos(a) * 330); hill.scale.y = 0.4; scene.add(hill); }
 
@@ -74,8 +80,26 @@ export async function createWarmView(canvas, cfg) {
   const reins = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.12, floorY + 0.75, 0.3), new THREE.Vector3(-0.43, 1.6, 2.5), new THREE.Vector3(0.12, floorY + 0.75, 0.3), new THREE.Vector3(0.43, 1.6, 2.5)]), new THREE.LineBasicMaterial({ color: '#3a2414' })); team.add(reins);
 
   // ---- three banner gates
+  const letterTexture = (L) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.font = '900 104px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = 'rgba(60,30,10,.85)'; x.strokeText(L, 64, 70); x.fillStyle = '#fff8e0'; x.fillText(L, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const sculpt = G.propGeo('agate');
   const gates = ['A', 'B', 'C'].map((L, i) => {
     const g = new THREE.Group(), x0 = (1 - i) * LANE;   // the camera looks along +Z, so +X is on the left of the screen
+    if (sculpt) {
+      // Julian's wooden gate: its blank cloth banner and pennants are dyed in the lane colour, the letter is added on top
+      const mat = new THREE.MeshLambertMaterial({ map: sculpt.map }), dye = new THREE.Color(GATE_COLS[i]);
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uDye = { value: dye };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vGp = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; uniform vec3 uDye;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n { float mx_ = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn_ = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float pale = (1.0 - smoothstep(0.38, 0.62, (mx_ - mn_) / max(mx_, 0.001))) * smoothstep(0.25, 0.45, mx_); float cloth = pale * (step(2.05, vGp.y) * step(vGp.y, 3.3) * step(abs(vGp.x), 1.62) + step(3.55, vGp.y)); diffuseColor.rgb = mix(diffuseColor.rgb * 1.15, uDye * (0.55 + 0.75 * mx_), clamp(cloth, 0.0, 1.0)); }');
+      };
+      const m = new THREE.Mesh(sculpt.geometry, mat); m.scale.set((LANE - 0.08) / 5.1, 1, 0.8); m.rotation.y = Math.PI; g.add(m);
+      const flag = new THREE.Group(); flag.position.y = 3.7; g.add(flag);
+      const lt = letterTexture(L);
+      for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthWrite: false })); p.position.set(0, -0.98, sz * 0.2); if (sz < 0) p.rotation.y = Math.PI; flag.add(p); }
+      g.position.set(x0, 0, FAR); scene.add(g);
+      return { g, flag, mat };
+    }
     for (const sx of [-1, 1]) { g.add(M.mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.6, 8), '#7a5230', sx * (LANE / 2 - 0.22), 2.3, 0)); g.add(M.mesh(new THREE.SphereGeometry(0.2, 10, 8), '#e8c04a', sx * (LANE / 2 - 0.22), 4.7, 0)); }
     const mat = new THREE.MeshLambertMaterial({ map: bannerTexture(L, GATE_COLS[i]), side: THREE.DoubleSide });
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(LANE - 0.6, 1.55, 6, 1), mat); flag.position.set(0, 3.7, 0); flag.rotation.y = Math.PI; g.add(flag);

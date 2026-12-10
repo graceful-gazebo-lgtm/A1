@@ -370,3 +370,19 @@ export function rcStone(map, tint = '#ffffff') {
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 1.18;'); };
   return m;
 }
+
+// ---- village and warm-up props sculpted from Julian's sheets (models/rp_<name>.glb): one mesh each, base at y = 0
+const rpProps = {};
+export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate'];
+export async function preloadProps(names = PROP_NAMES) {
+  await Promise.all(names.map(async (n) => {
+    if (n in rpProps) return;
+    try { const g = await load('rp_' + n); let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); rpProps[n] = { geometry: mesh.geometry, map: mesh.material.map, mats: {} }; } catch (e) { rpProps[n] = null; }
+  }));
+}
+export function propGeo(name) { return rpProps[name] || null; }
+export function prop(name, scale = 1, tint = '#ffffff') {
+  const p = rpProps[name]; if (!p) return null;
+  const m = p.mats[tint] || (p.mats[tint] = rcStone(p.map, tint));
+  const o = new THREE.Mesh(p.geometry, m); o.scale.setScalar(scale); return o;
+}

@@ -23,7 +23,7 @@ export async function createRace(container, cfg, hooks) {
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
   await G.preloadKit(); await preloadCrowd(); await preloadGround();
-  if (cfg.arenaId !== 'village') await G.preloadArenaRC();
+  if (cfg.arenaId !== 'village') await G.preloadArenaRC(); else await G.preloadProps();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
