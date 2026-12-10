@@ -418,14 +418,64 @@ function ribbonWall(track, d0, y0, y1, d1, material) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return new THREE.Mesh(g, material);
 }
+// Spectators: painted cut-outs of Julian's four crowd characters (assets/crowd_atlas.png), drawn as instanced
+// sprites that turn to face the camera. Their off-white clothes take a per-person colour through crowd_mask.png.
+// Falls back to the old peg figures if the pictures fail to load.
+let crowdTex = null;
+export function preloadCrowd() {
+  if (crowdTex) return Promise.resolve(true);
+  const ld = new THREE.TextureLoader(), base = new URL('../assets/', import.meta.url).href;
+  return Promise.all(['crowd_atlas.png', 'crowd_mask.png'].map((f) => ld.loadAsync(base + f))).then(([a, m]) => {
+    a.colorSpace = THREE.SRGBColorSpace; a.generateMipmaps = true; a.minFilter = THREE.LinearMipmapLinearFilter; m.minFilter = THREE.LinearMipmapLinearFilter;
+    crowdTex = { atlas: a, mask: m }; return true;
+  }).catch(() => false);
+}
+// frame: [height in metres, bob] for man, woman, child, seated old man
+const CROWD_FRAMES = [[1.38, 1], [1.34, 0.7], [1.0, 1.3], [1.05, 0.25]];
+function addCrowdSprites(root, track, o, spots) {
+  const n = spots.length, geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]); geo.instanceCount = n;
+  const at = new Float32Array(n * 3), inf = new Float32Array(n * 4), tint = new Float32Array(n * 3), p = new THREE.Vector3(), col = new THREE.Color();
+  spots.forEach(([s, d, y], i) => {
+    track.pos(s, d, p);
+    const r = Math.random(), f = r < 0.36 ? 0 : r < 0.68 ? 1 : r < 0.86 ? 2 : 3, k = 0.92 + Math.random() * 0.2;
+    at.set([p.x, y - 0.04, p.z], i * 3); inf.set([f, CROWD_FRAMES[f][0] * k, Math.random() * 6.283, CROWD_FRAMES[f][1]], i * 4);
+    col.set(o.cols[(Math.random() * o.cols.length) | 0]); tint.set([col.r, col.g, col.b], i * 3);
+  });
+  geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 3)); geo.setAttribute('aInfo', new THREE.InstancedBufferAttribute(inf, 4)); geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 3));
+  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), U = { uAtlas: { value: crowdTex.atlas }, uMask: { value: crowdTex.mask }, uTime: { value: 0 } };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec3 aAt; attribute vec4 aInfo; attribute vec3 aTint; uniform float uTime; varying vec2 vCUv; varying vec3 vCTint;\n' + sh.vertexShader
+      .replace('#include <project_vertex>', `
+      vec4 mvPosition = viewMatrix * vec4(aAt, 1.0);
+      vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), rightV = normalize(cross(upV, vec3(0.0, 0.0, 1.0)));
+      float bob = abs(sin(uTime * 3.2 + aInfo.z)) * 0.07 * aInfo.w;
+      mvPosition.xyz += rightV * position.x * aInfo.y * 0.5 + upV * (position.y * aInfo.y + bob);
+      gl_Position = projectionMatrix * mvPosition;
+      vCUv = vec2((uv.x + aInfo.x) * 0.25, uv.y); vCTint = aTint;`);
+    sh.fragmentShader = 'uniform sampler2D uAtlas; uniform sampler2D uMask; varying vec2 vCUv; varying vec3 vCTint;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+      vec4 ct = texture2D(uAtlas, vCUv); if (ct.a < 0.5) discard;
+      float cm = texture2D(uMask, vCUv).r, cl = dot(ct.rgb, vec3(0.3, 0.6, 0.1));
+      diffuseColor.rgb = mix(ct.rgb, vCTint * cl * 1.15, cm) * 1.15;`);
+  };
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.noMerge = true;
+  m.onBeforeRender = () => { U.uTime.value = performance.now() / 1000; };
+  root.add(m); root.userData.crowd = (root.userData.crowd || []).concat([m]);
+}
 function addCrowd(root, track, o) {
-  const { body, head } = M.crowdGeometry();
   const spots = [];
   for (let r = 0; r < o.rows; r++) for (let s = 0; s < track.P; s += 1.1) {
     if (o.segs && (s < o.segs[0] || s > o.segs[1])) continue;
     if (Math.random() > o.density) continue;
     spots.push([s + Math.random() * 0.4, o.d0 + r * o.step + Math.random() * 0.3, (o.base || 0) + r * o.rise]);
   }
+  if (crowdTex) return addCrowdSprites(root, track, o, spots);
+  const { body, head } = M.crowdGeometry();
   const n = spots.length;
   const mb = new THREE.InstancedMesh(body, new THREE.MeshLambertMaterial(), n), mh = new THREE.InstancedMesh(head, new THREE.MeshLambertMaterial(), n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), col = new THREE.Color();
