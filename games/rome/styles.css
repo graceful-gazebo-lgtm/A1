@@ -244,3 +244,5 @@ body.tilt .steer{opacity:.25}
 .topt.right{background:#9ff0a8;border-color:#2f8f4e}.topt.wrong{background:#ffb08a}.topt.dim{opacity:.55}
 #trainScreen.three #trainFb{top:330px}
 #trainScreen.three .train-btn{z-index:2}
+
+#teamShop{position:absolute;right:28px;bottom:64px;font-size:19px}

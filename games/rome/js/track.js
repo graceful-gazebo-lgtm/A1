@@ -292,7 +292,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
 
   // village animals
   if (arenaId === 'village') {
-    for (let i = 0; i < 7; i++) { const ch = G.prop('chicken', 1, i % 3 ? '#ffffff' : '#e0a878') || M.buildChicken(i % 3 ? '#ffffff' : '#c87a3a'); root.add(ch); anim.chickens.push(ch); keep.push(ch); }
+    for (let i = 0; i < 4; i++) { const ch = G.prop('chicken', 1.25, i % 3 ? '#ffffff' : '#e0a878') || M.buildChicken(i % 3 ? '#ffffff' : '#c87a3a'); root.add(ch); anim.chickens.push(ch); keep.push(ch); }
+    { const gt = G.prop('goat') || M.buildGoat(); root.add(gt); anim.chickens.push(gt); keep.push(gt); }   // the fifth wandering animal is a goat
     for (let i = 0; i < 2; i++) { const gt = G.prop('goat') || M.buildGoat(); gt.position.set(-20 + i * 40, 0, 4 * (i ? 1 : -1)); gt.rotation.y = i * 2; root.add(gt); anim.goats.push(gt); keep.push(gt); }
   }
 

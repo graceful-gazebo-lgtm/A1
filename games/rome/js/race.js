@@ -23,7 +23,7 @@ export async function createRace(container, cfg, hooks) {
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
   await G.preloadKit(); await preloadCrowd(); await preloadGround();
-  if (cfg.arenaId !== 'village') await G.preloadArenaRC(); else await G.preloadProps();
+  if (cfg.arenaId !== 'village') { await G.preloadArenaRC(); await G.preloadProps(['amphorae', 'laurel']); } else await G.preloadProps();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
@@ -89,9 +89,9 @@ export async function createRace(container, cfg, hooks) {
   const itemVis = [];
   for (const it of sim.items) {
     let o;
-    if (it.kind === 'wreath') o = M.buildWreath();
+    if (it.kind === 'wreath') o = G.buildWreathRC() || M.buildWreath();
     else if (it.kind === 'gate') { o = new THREE.Group(); const a = M.buildCone(), b = M.buildCone(); a.position.x = -it.w / 2; b.position.x = it.w / 2; o.add(a, b); o.userData.cones = [a, b]; }
-    else o = M.buildDebris(it.kind);
+    else o = G.prop({ hay: 'haystack', sheaves: 'sheaves', amphorae: 'amphorae' }[it.kind] || '-', it.kind === 'hay' ? 0.6 : 1) || M.buildDebris(it.kind === 'wheel' ? 'wheel' : 'basket');
     const p = track.pos(it.s, it.d); o.position.set(p.x, o.position.y, p.z); o.rotation.y = track.heading(it.s);
     if (it.kind === 'gate') { o.rotation.y = track.heading(it.s) + Math.PI / 2; }
     scene.add(o); itemVis.push({ it, o, pop: 0 });
@@ -154,7 +154,9 @@ export async function createRace(container, cfg, hooks) {
     const want = -st * (v > 2 ? 0.42 : 0.15);
     vis.hy += (want - vis.hy) * damp(9, dt);
     vis.cy += (vis.hy * 0.55 - vis.cy) * damp(3.2, dt);
-    vis.root.rotation.y = track.heading(s) + vis.cy;
+    // a spin-out after hitting an animal: one and a half quick turns, easing out
+    const sp = car && car.spin > 0 ? 1 - Math.pow(car.spin / 1.25, 2) : 1;
+    vis.root.rotation.y = track.heading(s) + vis.cy + (sp < 1 ? sp * Math.PI * 4 : 0);
     vis.pivot.rotation.y = vis.hy - vis.cy;
     for (const h of vis.horses) h.tick(dt, v);
     for (const w of vis.wheels) w.rotation.x += (v / vis.wheelR) * dt;
@@ -195,6 +197,7 @@ export async function createRace(container, cfg, hooks) {
       case 'start': sfx.hyah(); break;
       case 'bump': sfx.bump(); shake = 0.6; break;
       case 'debris': sfx.bump(); shake = 0.8; break;
+      case 'spin': if (e.car && e.car.isPlayer) { sfx.bump(); sfx.whinny(); shake = 1.0; } break;
       case 'scrape': sfx.scrape(); shake = 0.3; break;
       case 'wreath': sfx.wreath(); break;
       case 'gate': sfx.gate(); break;

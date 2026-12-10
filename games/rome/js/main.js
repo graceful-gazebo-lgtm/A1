@@ -337,7 +337,8 @@ async function runRace(ev, targets) {
   const simCfg = {
     player: { stats: st, width, burst: hasBurst(ev), level: lvl }, rivals,
     goal: ev.goal ? { kind: ev.goal.kind, total: ev.goal.total } : null,
-    hazards: { sand: ev.sand, rain: ev.rain, debris: ev.debris, wind: ev.wind, animals: ev.arena === 'village' },
+    hazards: { sand: ev.sand, rain: ev.rain, debris: ev.debris, wind: ev.wind, animals: ev.arena === 'village' && ev.type !== 'lesson',
+      clutter: !ev.debris && ['race', 'cup', 'champ'].includes(ev.type) && ev.id !== 'v2' ? ev.arena : null },
     help: ev.type === 'lesson' ? 0 : Math.min(3, S.fails[ev.id] || 0)
   };
   if (ev.type === 'trial') simCfg.ghost = { time: targets[1] };
@@ -407,6 +408,7 @@ function raceEvent(e, ev) {
     case 'start': $('goBtn').hidden = true; break;
     case 'draftOn': if (once('draft', 4000)) toast('Slipstream! Stamina refilling', 'blue'); break;
     case 'empty': if (once('empty', 5000)) toast('Out of breath! Let go of Urge for a moment.', 'bad'); break;
+    case 'spin': if (e.car && e.car.isPlayer && once('spin', 4000)) toast(e.kind === 'goat' ? 'You hit the goat! Steer around the animals.' : 'You hit a chicken! Steer around the animals.', 'bad'); break;
     case 'wreath': toast(`Wreath! ${R.sim.goal.count} / ${R.sim.goal.total}`, 'good'); break;
     case 'miss': toast('Missed one', 'bad'); break;
     case 'gate': toast(`Gate ${R.sim.goal.count} / ${R.sim.goal.total}`, 'good'); break;
@@ -827,6 +829,7 @@ function boot() {
   document.addEventListener('pointerdown', () => ac(), { once: true });
   $('hubBtn').onclick = () => { location.href = '../../'; };
   $('stableHub').onclick = () => { location.href = '../../'; };
+  $('teamShop').onclick = () => { sfx.tap(); location.href = '../../?shop=stable'; };
   // debug helpers for testing: ?event=v2 starts a race straight away
   const q = new URLSearchParams(location.search);
   if (q.get('event')) {

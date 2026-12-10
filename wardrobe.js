@@ -217,7 +217,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     box.scrollTop = keep;
   }
   return {
-    open() { look = avatarLook(); tab = 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
+    open(startTab) { look = avatarLook(); tab = TABS.some((t) => t[0] === startTab) ? startTab : 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
     look: () => look,
     render
   };

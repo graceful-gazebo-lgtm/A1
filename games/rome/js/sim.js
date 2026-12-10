@@ -77,9 +77,13 @@ export class Sim {
     if (H.debris) {
       [0.3, 0.5, 0.78, 0.92, 0.62].forEach((f, i) => this.items.push({ kind: i % 2 ? 'basket' : 'wheel', s: f * P0, d: [-2, 3.5, -4.5, 1, 4][i], loop: true, alive: true, hitCd: 0 }));
     }
+    if (H.clutter) {   // things left lying on the track: drive round them or lose speed
+      const kinds = H.clutter === 'village' ? ['hay', 'sheaves', 'amphorae'] : ['amphorae', 'basket', 'wheel'];
+      [0.24, 0.57, 0.83].forEach((f, i) => this.items.push({ kind: kinds[i], s: f * P0, d: [2.6, -3.2, 0.6][i], loop: true, alive: true, hitCd: 0 }));
+    }
     this.wind = !!H.wind;
     this.animals = [];
-    if (H.animals) for (let i = 0; i < 7; i++) this.animals.push({ s: rnd() * P0, d: (rnd() < 0.5 ? -1 : 1) * (W / 2 + 0.5 + rnd() * 2), dir: rnd() < 0.5 ? -1 : 1, wait: rnd() * 6, startled: 0, y: 0 });
+    if (H.animals) for (let i = 0; i < 5; i++) this.animals.push({ kind: i < 4 ? 'chicken' : 'goat', s: (0.12 + 0.19 * i + rnd() * 0.08) * P0, d: (rnd() < 0.5 ? -1 : 1) * (W / 2 + 0.5 + rnd() * 2), dir: rnd() < 0.5 ? -1 : 1, wait: rnd() * 6, startled: 0, y: 0 });
     this.chickenStartled = false;
     this.help = cfg.help || 0;
   }
@@ -128,6 +132,7 @@ export class Sim {
         c.urge = !!input.urge && !c.finished;
         if (input.burst && last && this.cfg.player.burst && !c.burstUsed && !c.finished) { c.burstUsed = true; c.burstT = TUNE.burstTime; this.emit('burst'); }
       } else steer = this.ai(c, dt, last);
+      if (c.spin > 0) { c.spin -= dt; steer = 0; c.urge = false; }   // spinning out after hitting an animal
       c.steerIn = c.steerIn == null ? steer : c.steerIn + (steer - c.steerIn) * Math.min(1, dt * 10);
       // ---- stamina
       const draftNow = this.draftingFor(c);
@@ -148,6 +153,7 @@ export class Sim {
       const zone = this.zoneAt(c);
       if (zone) { target *= zone.kind === 'sand' ? TUNE.sand : TUNE.puddle; if (c.isPlayer && !c.inZone) this.emit(zone.kind); }
       c.inZone = !!zone;
+      if (c.spin > 0) target = c.base * 0.3;
       if (c.finished) target = c.base * 0.55;
       const a = target > c.v ? TUNE.accelUp * (c.v < 6 ? 1.4 : 1) : TUNE.accelDown;
       c.v += Math.sign(target - c.v) * Math.min(Math.abs(target - c.v), a * dt);
@@ -300,11 +306,18 @@ export class Sim {
       if (a.startled > 0) { a.startled -= dt; a.y = Math.max(0, Math.sin((1 - a.startled) * Math.PI) * 1.2); a.d += a.dir * 6 * dt; continue; }
       a.wait -= dt;
       if (a.wait < 0) { a.d += a.dir * 1.3 * dt; if (Math.abs(a.d) > W / 2 + 3) { a.dir *= -1; a.wait = 2 + rnd() * 6; a.s = T.wrap(a.s + 20 + rnd() * 40); } }
-      // the player's chariot startles chickens it passes close to
       if (Math.abs(a.d) < W / 2 + 1) {
-        const ds = T.wrap(a.s - p.s + T.P / 2) - T.P / 2;
-        if (ds > -TUNE.back && ds < TUNE.len + 1.5 && Math.abs(a.d - p.d) < p.width / 2 + 1.6) {
-          a.startled = 1; a.dir = a.d > p.d ? 1 : -1; this.chickenStartled = true; this.emit('chicken');
+        // any chariot that runs into an animal spins out; a near miss by Avi only sends it flapping away
+        for (const c of this.cars) {
+          if (!c.started || c.finished) continue;
+          const ds = T.wrap(a.s - c.s + T.P / 2) - T.P / 2, dd = Math.abs(a.d - c.d);
+          if (ds > -0.6 && ds < TUNE.len + 0.6 && dd < c.width / 2 + 0.35 && !(c.spin > 0) && !(c.spinSafe > this.t)) {
+            c.spin = 1.25; c.spinSafe = this.t + 6; c.v *= 0.4; c.vd = 0; c.bumps++;
+            a.startled = 1; a.dir = a.d > c.d ? 1 : -1;
+            this.emit('spin', { car: c, kind: a.kind }); if (c.isPlayer) { this.chickenStartled = true; this.emit('chicken'); }
+            break;
+          }
+          if (c.isPlayer && ds > -TUNE.back && ds < TUNE.len + 1.5 && dd < c.width / 2 + 1.6) { a.startled = 1; a.dir = a.d > c.d ? 1 : -1; this.emit('chicken'); break; }
         }
       }
     }

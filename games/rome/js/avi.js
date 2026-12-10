@@ -4,6 +4,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { GLTFLoader } from '../../../vendor/GLTFLoader.js';
 import { DRACOLoader } from '../../../vendor/DRACOLoader.js';
+import * as G from './glbmodels.js';
 
 const ROOT = new URL('../../../', import.meta.url).href;
 let cache = null;
@@ -17,6 +18,7 @@ function load() {
 
 // Returns {group, tick(dt, lean, bounce, urge), cheer()} or null.
 export async function buildAviDriver(opts = {}) {
+  try { await G.preloadProps(['helmet']); } catch (e) { /* plain helmet instead */ }
   let gltf;
   try { gltf = await load(); } catch (e) { return null; }
   const sc = gltf.scene.clone ? cloneSkinned(gltf.scene) : gltf.scene;
@@ -46,9 +48,24 @@ export async function buildAviDriver(opts = {}) {
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Chest', 'Spine', 'Head', 'Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R'].forEach((n) => { B[n] = bone(n); });
   // leather helmet on the head bone (unless he wears the laurel crown)
   if (!opts.laurel && B.Head) {
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8a5a32' }));
-    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.24), new THREE.MeshLambertMaterial({ color: opts.tunic || '#c43c2c' }));
-    crest.position.y = 0.16; helm.add(crest);
+    let helm;
+    const sculpt = G && G.propGeo ? G.propGeo('helmet') : null;
+    if (sculpt) {
+      // the helmet sculpted from Julian's picture: bronze shell, crest dyed in the team colour
+      const mat = new THREE.MeshLambertMaterial({ map: sculpt.map, side: THREE.DoubleSide }), dye = new THREE.Color(opts.tunic || '#c43c2c');
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uDye = { value: dye };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vHp = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHp; uniform vec3 uDye;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\n { vec3 c_ = diffuseColor.rgb; float l_ = dot(c_, vec3(0.3, 0.6, 0.1)); float rd_ = c_.r - max(c_.g, c_.b); float red_ = max(smoothstep(0.04, 0.12, rd_) * step(0.72, vHp.y), smoothstep(0.16, 0.34, rd_) * step(0.58, vHp.y)) * step(abs(vHp.x), 0.09); vec3 bronze = vec3(1.0, 0.56, 0.13) * (0.16 + 1.5 * max(l_, 0.22)); diffuseColor.rgb = mix(bronze, uDye * (0.55 + 2.6 * l_), red_); }');
+      };
+      helm = new THREE.Group();
+      const hm = new THREE.Mesh(sculpt.geometry, mat); hm.scale.set(0.575, 0.56, 0.6); hm.position.set(0, -0.272, -0.012); helm.add(hm);
+    } else {
+      helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8a5a32' }));
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.24), new THREE.MeshLambertMaterial({ color: opts.tunic || '#c43c2c' }));
+      crest.position.y = 0.16; helm.add(crest);
+    }
     helm.userData.isHelmet = true;
     B.Head.add(helm);
     // place it on top of the skull in head-bone space, sized to his head

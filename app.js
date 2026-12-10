@@ -274,5 +274,8 @@ import { createTrophyShelf, trophyList } from './trophies.js';
   });
   $('lockNow').addEventListener('click', () => { Hub.setUnlocked(false); closeModal('parentModal'); show('lock'); });
 
-  show(Hub.isUnlocked() ? 'hub' : 'lock');
+  // a game can send Avi straight to a shop tab, e.g. ../../?shop=stable from the chariot game's team screen
+  const shopTab = new URLSearchParams(location.search).get('shop');
+  show(Hub.isUnlocked() ? (shopTab ? 'custom' : 'hub') : 'lock');
+  if (shopTab && Hub.isUnlocked() && wardrobe) { wardrobe.open(shopTab); history.replaceState(null, '', location.pathname); }
 })();

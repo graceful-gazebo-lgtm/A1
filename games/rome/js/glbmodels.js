@@ -373,7 +373,7 @@ export function rcStone(map, tint = '#ffffff') {
 
 // ---- village and warm-up props sculpted from Julian's sheets (models/rp_<name>.glb): one mesh each, base at y = 0
 const rpProps = {};
-export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate'];
+export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate', 'laurel'];
 export async function preloadProps(names = PROP_NAMES) {
   await Promise.all(names.map(async (n) => {
     if (n in rpProps) return;
@@ -385,4 +385,14 @@ export function prop(name, scale = 1, tint = '#ffffff') {
   const p = rpProps[name]; if (!p) return null;
   const m = p.mats[tint] || (p.mats[tint] = rcStone(p.map, tint));
   const o = new THREE.Mesh(p.geometry, m); o.scale.setScalar(scale); return o;
+}
+export async function buildViewAvi(q) { const { buildAviDriver } = await import('./avi.js'); const d = await buildAviDriver({ tunic: '#' + (q.get('p') || 'c43c2c') }); const o = d.group || d.root || d.holder || d.object; o.scale.multiplyScalar(+(q.get('k') || 2.2)); o.position.y = +(q.get('y') || 0); return o; }
+// the golden laurel wreath Avi collects: the sculpt stood upright across the lane, glowing a little so it reads from far away
+export function buildWreathRC() {
+  const p = rpProps.laurel; if (!p) return null;
+  const mat = p.mats.gold || (p.mats.gold = new THREE.MeshLambertMaterial({ map: p.map, color: new THREE.Color('#ffd46a').multiplyScalar(1.9), emissive: new THREE.Color('#6a4a00'), emissiveIntensity: 0.6 }));
+  const m = new THREE.Mesh(p.geometry, mat); p.geometry.computeBoundingBox(); const b = p.geometry.boundingBox;
+  if (b.max.y - b.min.y < b.max.z - b.min.z) m.rotation.x = Math.PI / 2;   // lying flat in the file: stand it up
+  m.scale.setScalar(1.5);
+  const g = new THREE.Group(); g.add(m); g.position.y = 1.6; return g;
 }
