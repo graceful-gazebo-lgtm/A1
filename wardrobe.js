@@ -97,6 +97,69 @@ function jediSVG(g) {
 }
 
 // ---------- the wardrobe controller ----------
+
+// ---------- painted boat (same compositor as Voyage of the Gods: hull + figurehead art, mast/sail/flag in code) ----------
+const BOAT_ART = 'games/greece/assets/final/';
+const FIG = { owl: 'owl', dolphin: 'dolphin', pegasus: 'pegasus', golden_ram: 'ram', rubber_duck: 'duck', grumpy_goat: 'goat', snail: 'snail', hydra_shades: 'hydra' };
+const HULL = { rowboat: { w: 0.66, mast: 2.3, mx: 0.46 }, fishing: { w: 0.78, mast: 2.5, mx: 0.45 }, bireme: { w: 0.92, mast: 2.6, mx: 0.47 }, trireme: { w: 1.0, mast: 2.7, mx: 0.47 } };
+const imgCache = {};
+function artImg(name) { if (!imgCache[name]) { const im = new Image(); im.src = BOAT_ART + name + '.webp'; imgCache[name] = im; } return imgCache[name]; }
+const ready = (im) => im && im.complete && im.naturalWidth > 0;
+function boatCanvas(boat, w) {
+  boat = boat || {};
+  const hullIm = artImg('greece_boat_hull_' + (HULL[boat.hull] ? boat.hull : 'rowboat'));
+  const figIm = artImg('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'));
+  const H = Math.round(w * 0.8), cv = document.createElement('canvas');
+  cv.width = w * 2; cv.height = H * 2; cv.style.width = '100%'; cv.className = 'boat-canvas';
+  const draw = () => {
+    if (!ready(hullIm)) return;
+    const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, w, H);
+    const hb = HULL[boat.hull] || HULL.rowboat;
+    const hw = w * 0.84 * hb.w, hh = hw * hullIm.naturalHeight / hullIm.naturalWidth;
+    const hx = (w * 0.84 - hw) / 2 + w * 0.02, hy = H - hh - 2;
+    const mx = hx + hw * hb.mx, mBase = hy + hh * 0.35, mTop = Math.max(4, mBase - hh * hb.mast), mh = mBase - mTop;
+    c.strokeStyle = '#4a3020'; c.lineWidth = Math.max(3, w * 0.02); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(mx, mBase); c.lineTo(mx, mTop); c.stroke();
+    const sw = Math.min(hw * 0.62, mh * 1.05), sTop = mTop + mh * 0.12, sh = mh * 0.62;
+    c.lineWidth = Math.max(2, w * 0.012); c.beginPath(); c.moveTo(mx - sw / 2 - 4, sTop); c.lineTo(mx + sw / 2 + 4, sTop); c.stroke();
+    c.beginPath(); c.moveTo(mx - sw / 2, sTop); c.lineTo(mx + sw / 2, sTop);
+    c.quadraticCurveTo(mx + sw / 2 + sw * 0.1, sTop + sh / 2, mx + sw / 2, sTop + sh); c.lineTo(mx - sw / 2, sTop + sh);
+    c.quadraticCurveTo(mx - sw / 2 + sw * 0.1, sTop + sh / 2, mx - sw / 2, sTop); c.closePath();
+    c.fillStyle = boat.sailColor || '#f4efe4'; c.fill();
+    const pat = sailPattern(c, boat.sailPattern, Math.max(10, sw / 6));
+    if (pat) { c.save(); c.clip(); c.fillStyle = pat; c.fillRect(mx - sw, sTop, sw * 2, sh); c.restore(); }
+    c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = Math.max(1.5, w * 0.008); c.stroke();
+    const fc = { meander: '#2a7ab0', wave: '#3fa0c0', sun: '#e0a526', trident: '#1f4a7a', owl: '#8a6d4b', laurel: '#4f8a5a' }[boat.flag] || '#2a7ab0';
+    c.fillStyle = fc; c.beginPath(); c.moveTo(mx, mTop); c.quadraticCurveTo(mx + w * 0.07, mTop + w * 0.01, mx + w * 0.13, mTop + w * 0.035); c.lineTo(mx, mTop + w * 0.07); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = 1; c.stroke();
+    c.drawImage(hullIm, hx, hy, hw, hh);
+    if (ready(figIm)) {
+      const fh = Math.min(hh * 1.25, w * 0.26), fw = fh * figIm.naturalWidth / figIm.naturalHeight;
+      const fwC = Math.min(fw, w * 0.3), fhC = fwC * figIm.naturalHeight / figIm.naturalWidth;
+      c.drawImage(figIm, hx + hw - fwC * 0.75, hy + hh * 0.45 - fhC, fwC, fhC);
+    }
+  };
+  draw();
+  [hullIm, figIm].forEach((im) => { if (!ready(im)) im.addEventListener('load', draw, { once: true }); });
+  return { cv, ok: () => !(hullIm.complete && !hullIm.naturalWidth) };
+}
+  function sailPattern(c, id, s) {
+    if (!id || id === 'plain') return null;
+    const p = document.createElement('canvas'); p.width = p.height = Math.round(s * 2);
+    const q = p.getContext('2d'); q.scale(2 * s / 20, 2 * s / 20);
+    q.strokeStyle = q.fillStyle = 'rgba(140,60,30,.85)'; q.lineWidth = 2.2;
+    if (id === 'waves') { q.beginPath(); q.moveTo(0, 10); q.quadraticCurveTo(5, 4, 10, 10); q.quadraticCurveTo(15, 16, 20, 10); q.stroke(); }
+    else if (id === 'greek_key') { q.beginPath(); q.moveTo(2, 18); q.lineTo(2, 2); q.lineTo(18, 2); q.lineTo(18, 14); q.lineTo(8, 14); q.lineTo(8, 8); q.lineTo(12, 8); q.stroke(); }
+    else if (id === 'owl_eyes') { q.beginPath(); q.arc(6, 10, 3.5, 0, 7); q.moveTo(17.5, 10); q.arc(14, 10, 3.5, 0, 7); q.stroke(); }
+    else if (id === 'stars') { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 6; q.lineTo(10 + Math.cos(a) * r, 10 + Math.sin(a) * r); } q.fill(); }
+    else if (id === 'stripes') { q.fillRect(0, 0, 20, 8); }
+    else return null;
+    const pat = c.createPattern(p, 'repeat');
+    if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().scale(0.5));
+    return pat;
+  }
+
+
 export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, msgEl, onAvatarChange }) {
   let tab = 'outfits', look = avatarLook(), armed = null, armTimer = 0;
   const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Extras'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
@@ -180,7 +243,11 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       part('hull', 'Hull'); part('figurehead', 'Figurehead');
       section('Sail color (free)', [swatches(c.sailColors, b.sailColor, (col) => Hub.setWardrobe('boat', { sailColor: col }), 'Sail color')], false);
       part('sailPattern', 'Sail pattern'); part('flag', 'Flag');
-      preview2d.innerHTML = boatSVG(Hub.boat());
+      const bc = boatCanvas(Hub.boat(), 360);
+      preview2d.innerHTML = '<div class="boat-scene"></div>';
+      const scene = preview2d.firstChild; scene.appendChild(bc.cv);
+      bc.cv.addEventListener('error', () => {}, { once: true });
+      setTimeout(() => { if (!bc.ok() && scene.isConnected) preview2d.innerHTML = boatSVG(Hub.boat()); }, 1500); // no art yet: placeholder drawing
     },
     stable() {
       const st = Hub.stable(), c = C().stable;
@@ -217,7 +284,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     box.scrollTop = keep;
   }
   return {
-    open(startTab) { look = avatarLook(); tab = TABS.some((t) => t[0] === startTab) ? startTab : 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
+    open() { look = avatarLook(); tab = 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
     look: () => look,
     render
   };
