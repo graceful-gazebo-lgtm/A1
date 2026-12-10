@@ -20,15 +20,23 @@ async function askAll(g, questions, allowedMisses, art) {
     const ans = el('div', 'quiz-a'); box.appendChild(ans);
     const fb = el('div', 'quiz-fb'); box.appendChild(fb);
     g.area.appendChild(box);
-    if (art) { const a = el('img', 'quiz-art'); a.src = 'assets/final/' + art + '.webp'; a.alt = ''; a.onerror = () => a.remove(); g.area.appendChild(a); }
+    let artEl = null;
+    if (art) { const a = el('img', 'quiz-art idle'); a.src = 'assets/final/' + art + '.webp'; a.alt = ''; a.onerror = () => a.remove(); g.area.appendChild(a); artEl = a; }
+    // characters react: happy bounce on a right answer, worried wobble on a wrong one (busts come in 5 moods)
+    const react = (mood) => {
+      if (!artEl || !/_bust_/.test(art)) return;
+      artEl.src = 'assets/final/' + art.replace(/_bust_\w+$/, '_bust_' + mood) + '.webp';
+      artEl.classList.remove('yay', 'oops'); void artEl.offsetWidth; artEl.classList.add(mood === 'happy' ? 'yay' : 'oops');
+      clearTimeout(react.t); react.t = setTimeout(() => { artEl.src = 'assets/final/' + art + '.webp'; artEl.classList.remove('yay', 'oops'); }, 1400);
+    };
     let tries = 0;
     const ok = await new Promise((res) => {
       const wrong = (btn) => {
-        tries++; sfx.bad(); if (btn) btn.classList.add('wrong');
+        tries++; sfx.bad(); react('worried'); if (btn) btn.classList.add('wrong');
         if (tries >= 2) { fb.textContent = 'The answer was ' + reveal(Q) + '.'; setTimeout(() => res(false), 2200); }
         else { fb.textContent = 'Not quite. Try again!'; g.say(Q.nudge || 'Hmm, read it one more time.'); }
       };
-      const right = (btn) => { if (tries === 0) g.firstTry++; sfx.good(); if (btn) btn.classList.add('right'); fb.textContent = Q.yay || 'Yes!'; setTimeout(() => res(true), 1100); };
+      const right = (btn) => { if (tries === 0) g.firstTry++; sfx.good(); react('happy'); if (btn) btn.classList.add('right'); fb.textContent = Q.yay || 'Yes!'; setTimeout(() => res(true), 1100); };
       if (Q.choices) {
         Q.choices.forEach((c, i) => {
           const b = el('button', 'btn quiz-choice'); b.innerHTML = c;
