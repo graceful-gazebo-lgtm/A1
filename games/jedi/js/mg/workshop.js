@@ -101,7 +101,7 @@ register('workshop', async (host, ctx) => {
   const wrap = el('div', 'ws');
   const preview = el('div', 'ws-preview');
   const panel = el('div', 'ws-panel');
-  const go = el('button', 'btn primary ws-go', 'Assemble my saber');
+  const go = el('button', 'btn primary ws-go', '\u2714 Done! Assemble my saber');
   const hint = el('div', 'ws-hint');
   wrap.appendChild(preview); wrap.appendChild(hint); wrap.appendChild(panel); g.area.appendChild(wrap); g.area.appendChild(go);
   const v3 = await view3d(preview);
@@ -112,8 +112,8 @@ register('workshop', async (host, ctx) => {
     const sec = el('div', 'ws-row');
     sec.appendChild(el('div', 'ws-label', cat.slotNames[slot]));
     const btns = el('div', 'ws-btns');
-    cat.slots[slot].forEach((r) => {
-      const mine = owned(slot, r);
+    cat.slots[slot].filter((r) => owned(slot, r)).forEach((r) => {
+      const mine = true;
       const earn = typeof r[2] === 'string' ? r[2].replace(/^earn:/, '') : '';
       const b = el('button', 'btn ws-part' + (saber[slot] === r[0] ? ' on' : '') + (mine ? '' : ' locked'), mine ? r[1] : '\u{1F512} ' + r[1] + (earn ? '' : ' \u00B7 ' + r[2] + '\u{1F48E}'));
       b.addEventListener('click', () => {

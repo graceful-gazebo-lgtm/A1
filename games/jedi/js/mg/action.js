@@ -137,9 +137,13 @@ function drills(id, opts) {
     // The orb flies to a spot on that side, glows (warn), then fires a bolt that takes `win` ms to reach Avi.
     // Blocked if the saber is held toward the bolt when it arrives. Blocking in the last 40% of its flight = perfect,
     // and the bolt bounces back into the orb.
-    const shot = async (dir, warn, win, trick) => {
+    const shot = async (dir, warn, win, trick, hops = 0, mv = 420) => {
+      for (let h = 0; h < hops; h++) { // zips to another spot first, so Avi can't guess early
+        const hd = DIRS[Math.floor(Math.random() * 3)], hs = SPOTS[hd][Math.floor(Math.random() * 3)];
+        moveOrb(hs[0], hs[1], mv); await wait(mv + 60);
+      }
       const s = SPOTS[dir][Math.floor(Math.random() * 3)];
-      moveOrb(s[0], s[1], 420); await wait(440);
+      moveOrb(s[0], s[1], mv); await wait(mv + 20);
       armedAt = performance.now(); held = null;
       if (trick) { // fake-out: glows on one side, then darts to the real one
         orbMode('charge'); sfx.tap(); await wait(warn * 0.6); orbMode('idle');
@@ -166,9 +170,10 @@ function drills(id, opts) {
     };
 
     const baseRounds = opts.rounds || [
-      { n: 5, warn: 1000, win: 1000, gap: 500 },
-      { n: 5, warn: 800, win: 850, gap: 400, double: true },
-      { n: 6, warn: 700, win: 750, gap: 350, double: true, tricks: true }
+      { n: 5, warn: 900, win: 900, gap: 450 },
+      { n: 6, warn: 700, win: 740, gap: 350, double: true },
+      { n: 6, warn: 560, win: 620, gap: 300, double: true, tricks: true, hops: 1 },
+      { n: 6, warn: 470, win: 540, gap: 250, double: true, tricks: true, hops: 2 }
     ];
     const rounds = ctx.hard ? baseRounds.map((r) => Object.assign({}, r, { warn: r.warn * 0.75, win: r.win * 0.8, gap: r.gap * 0.8 })) : baseRounds;
     const total = rounds.reduce((a, r) => a + r.n, 0);
@@ -176,7 +181,7 @@ function drills(id, opts) {
     await g.ready('Practice');
     g.status('Practice');
     for (const d of ['left', 'right', 'up']) { await shot(d, 1300, 1400); await wait(400); }
-    await g.message('Ready?', 'Now for real. Block ' + need + ' of ' + total + ' bolts. Watch out: later the ' + botName + ' fires two in a row, and then it starts playing tricks!', 'Start');
+    await g.message('Ready?', 'Now for real. Block ' + need + ' of ' + total + ' bolts. Watch out: it gets faster every shot, fires two in a row, and later zips around and plays tricks!', 'Start');
     let blocked = 0, perfect = 0, n = 0;
     const tally = () => g.status('Blocked ' + blocked + ' of ' + n + (perfect ? ' · Perfect ' + perfect : ''));
     for (let ri = 0; ri < rounds.length; ri++) {
@@ -184,13 +189,15 @@ function drills(id, opts) {
       if (ri > 0) { g.status('Round ' + (ri + 1)); await wait(700); }
       let left = r.n;
       while (left > 0) {
+        const f = Math.max(0.7, 1 - 0.05 * (r.n - left)); // speeds up inside each round too
         const d = DIRS[Math.floor(Math.random() * 3)];
-        const trick = r.tricks && Math.random() < 0.35;
-        let res = await shot(d, r.warn, r.win, trick);
+        const trick = r.tricks && Math.random() < 0.3;
+        const hops = r.hops && !trick ? (Math.random() < 0.5 ? r.hops : 1) : 0;
+        let res = await shot(d, r.warn * f, r.win * f, trick, hops, Math.round(420 * f * (r.hops ? 0.8 : 1)));
         n++; left--; if (res.ok) blocked++; if (res.perfect) perfect++; tally();
         if (r.double && left > 0 && Math.random() < 0.4) { // quick second bolt from the next side over
           const d2 = DIRS[(DIRS.indexOf(d) + 1 + Math.floor(Math.random() * 2)) % 3];
-          res = await shot(d2, r.warn * 0.6, r.win, false);
+          res = await shot(d2, r.warn * 0.6 * f, r.win * f, false);
           n++; left--; if (res.ok) blocked++; if (res.perfect) perfect++; tally();
         }
         await wait(r.gap);

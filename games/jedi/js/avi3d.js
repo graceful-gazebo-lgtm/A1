@@ -56,6 +56,7 @@ export async function createJediAvi(canvas, opts = {}) {
   const B = {};
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Shoulder.L', 'Shoulder.R', 'Chest', 'Hips'].forEach((n) => { B[n] = bone(n); });
 
+  const neck = bone('Neck'); const neckY0 = neck ? neck.position.y : 0;
   const mixer = new THREE.AnimationMixer(sc);
   const clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
   let active = null;
@@ -138,6 +139,7 @@ export async function createJediAvi(canvas, opts = {}) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (canvas.width !== Math.round(canvas.clientWidth * renderer.getPixelRatio())) resize();
     mixer.update(dt);
+    if (neck) { neck.scale.set(1, 0.7, 1); neck.position.y = neckY0 * 0.85; } // shorter neck: the raised back camera showed a long gap above the robe collar
     const cheering = now < cheerUntil;
     cur.w += ((armsOn && !cheering ? 1 : 0) - cur.w) * damp(10, dt);
     shake = Math.max(0, shake - dt * 3);

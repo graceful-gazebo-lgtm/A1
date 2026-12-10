@@ -639,3 +639,9 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .scrap.cup { background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%); }
 .scrap-area { background: linear-gradient(rgba(10,14,30,.2), rgba(10,14,30,.45)), url("assets/final/jedi_bg_prologue_yard_day.webp") center / cover; border-radius: 12px; }
 .scrap { filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }
+/* workshop: Done button always visible in the corner */
+.ws-go { position: absolute; right: 28px; bottom: 22px; z-index: 5; box-shadow: 0 0 0 4px rgba(127,212,255,.25), 0 6px 18px rgba(0,0,0,.4); animation: wsPulse 1.6s ease-in-out infinite; }
+@keyframes wsPulse { 50% { box-shadow: 0 0 0 10px rgba(127,212,255,.08), 0 6px 18px rgba(0,0,0,.4); } }
+.ws-preview.three { height: 190px; }
+.ws { align-self: flex-start; margin-left: 30px; width: 760px; }
+.ws-preview.three { width: 760px; }
