@@ -582,3 +582,16 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .duel-clash.lockmode { justify-content: flex-end; padding-bottom: 30px; background: linear-gradient(transparent 60%, rgba(8,10,20,.55)); }
 .fighter.f-me.locked { transform: translateX(-50%) translateX(50px) !important; }
 .duel-rival.locked { transform: translateX(-20px); }
+/* Market chase v2 (Dec 10): painted sand road in perspective, moving lane dashes, whole-road jump rows */
+.chase-road { display: none; }
+.chase-ground { position: absolute; left: 0; right: 0; top: 200px; bottom: 0; perspective: 260px; perspective-origin: 50% 0; overflow: hidden; }
+.chase-ground .plane { position: absolute; left: -100%; width: 300%; top: 0; height: 1400px; transform-origin: 50% 0; transform: rotateX(72deg); background: url("assets/final/jedi_tex_sand.webp") 0 0 / 520px auto repeat; }
+.chase-haze { position: absolute; left: 0; right: 0; top: 196px; height: 90px; background: linear-gradient(rgba(240,190,130,.85), rgba(240,190,130,0)); pointer-events: none; }
+.chase-stalls { z-index: 1; }
+.chase-dash { position: absolute; background: rgba(255,236,200,.55); border-radius: 3px; pointer-events: none; }
+.chase-obst { transform-origin: 50% 100%; }
+.chase-obst.low::after { display: none; }
+.chase-runner { z-index: 120; }
+.chase-quarry { z-index: 2; top: 168px; }
+.chase-decor { position: absolute; width: 160px; height: 150px; transform-origin: 50% 100%; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
+.chase-decor .ch-art { width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)) saturate(.9); }
