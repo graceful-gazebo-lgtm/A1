@@ -20,6 +20,9 @@ const ANCHORS = {
   }
 };
 const STATES = Object.keys(ANCHORS.kael);
+// Extra side-view poses (Dec 10 sheets). Loaded when present (their anchors go in ANCHORS);
+// until then each one shows the closest original pose.
+const EXTRA = { lunge: 'strike', overhead: 'strike', sweep: 'strike', lock: 'push', duck: 'idle', jumpback: 'idle', knockback: 'stagger', ready: 'idle' };
 
 let manifest = null;
 const manifestReady = fetch('assets/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((m) => { manifest = m && m.files ? new Set(m.files) : null; }).catch(() => {});
@@ -43,12 +46,18 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
     if (manifest && !STATES.every((s) => manifest.has(file(s)))) return false;
     return Promise.all(STATES.map((s) => new Promise((res) => {
       const im = new Image(); im.onload = () => { imgs[s] = im; res(true); }; im.onerror = () => res(false); im.src = 'assets/final/' + file(s);
-    }))).then((r) => { if (r.every(Boolean)) { apply(); return true; } return false; });
+    }))).then((r) => {
+      if (!r.every(Boolean)) return false;
+      apply();
+      Object.keys(EXTRA).forEach((s) => { if (ANCHORS[who][s] && (!manifest || manifest.has(file(s)))) { const im = new Image(); im.onload = () => { imgs[s] = im; }; im.src = 'assets/final/' + file(s); } });
+      return true;
+    });
   });
 
   function apply() {
-    const im = imgs[state]; if (!im) return;
-    const a = ANCHORS[who][state];
+    const st = imgs[state] ? state : (EXTRA[state] || 'idle');
+    const im = imgs[st]; if (!im) return;
+    const a = ANCHORS[who][st];
     const w = height * im.naturalWidth / im.naturalHeight;
     el.style.width = w + 'px';
     img.src = im.src;

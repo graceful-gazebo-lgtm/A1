@@ -540,3 +540,19 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .sp-enemy.has-img { width: 104px; height: 86px; }
 .sp-enemy .sp-ship { filter: saturate(.85) sepia(.12) contrast(.95) drop-shadow(0 0 6px rgba(120,150,255,.25)) drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
 .sp-boss-img { filter: saturate(.85) sepia(.12) drop-shadow(0 8px 20px rgba(0,0,0,.6)); }
+/* Duel v2 (Dec 10): low sweeps, guard shields, saber locks */
+.rv-tell.low { left: 25px; top: 330px; background: radial-gradient(ellipse, rgba(255,225,77,.85), transparent 70%); width: 150px; height: 90px; }
+.rv-guard { position: absolute; width: 120px; height: 170px; border-radius: 60px; border: 5px solid var(--rv); box-shadow: 0 0 24px var(--rv), inset 0 0 24px var(--rv); opacity: 0; transition: opacity .1s; pointer-events: none; z-index: 2; }
+.rv-guard.left { left: -70px; top: 80px; } .rv-guard.right { right: -70px; top: 80px; } .rv-guard.up { left: 40px; top: -90px; width: 120px; height: 110px; }
+.rv-guard.on { opacity: .9; }
+.duel-rival.open::after { content: ''; position: absolute; inset: -40px -120px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.08), transparent 65%); pointer-events: none; }
+.duel-rival.hit { filter: brightness(1.8); transform: translateX(30px) rotate(4deg); }
+.duel-rival.strike-low { transform: translateY(40px); }
+.fighter.hop { animation: duelHop .5s ease-out; }
+@keyframes duelHop { 0% { margin-top: 0; } 40% { margin-top: -110px; } 100% { margin-top: 0; } }
+.fighter.f-me.locked { transform: translateX(-50%) translateX(140px) !important; transition: transform .2s; }
+.duel-rival.locked { transform: translateX(-80px); }
+.rv-guard.left { left: -150px; top: 70px; } .rv-guard.right { right: -150px; top: 70px; }
+.rv-tell.low { top: 420px; left: 0; width: 200px; height: 110px; z-index: 3; }
+.rv-guard.left { left: -105px; } .rv-guard.right { right: -105px; }
+.rv-tell.low { z-index: 5; width: 260px; left: -30px; top: 430px; transition: none; background: radial-gradient(ellipse, rgba(255,225,77,.95), rgba(255,225,77,.4) 45%, transparent 70%); }
