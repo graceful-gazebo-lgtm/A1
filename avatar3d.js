@@ -102,7 +102,7 @@ const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped
 const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb' };
 const hatCache = {};
 function loadHat(id) {
-  if (!hatCache[id]) hatCache[id] = new GLTFLoader().loadAsync(BASE + GLB_HATS[id]).catch((e) => { console.warn('hat model', id, e); return null; });
+  if (!hatCache[id]) hatCache[id] = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(BASE + 'vendor/draco/')).loadAsync(BASE + GLB_HATS[id]).catch((e) => { console.warn('hat model', id, e); return null; });
   return hatCache[id].then((g) => (g ? g.scene.clone(true) : null));
 }
 
@@ -175,7 +175,11 @@ export function createAvatarView(canvas, params, opts = {}) {
         if (!b) return;
         const mats = []; b.traverse((o) => { if (o.isMesh && o.material) mats.push(o.material); });
         const tintable = mats.filter((mt) => /_(tint|robe)$/i.test(mt.name || ''));
-        (tintable.length ? tintable : (mats.length === 1 ? mats : [])).forEach((mt) => mt.color.set(current.outfitColor));
+        const col = (current.outfitColor || '').toLowerCase();
+        tintable.forEach((mt) => {
+          if (!mt.userData.base) mt.userData.base = mt.color.clone(); // default colour lives in baseColorFactor (grey shading texture)
+          if (!col || col === '#ffffff') mt.color.copy(mt.userData.base); else mt.color.set(col);
+        });
       });
       const stripe = stripeFor(current.hatColor);
       Object.values(m.hats).forEach((h) => h && h.traverse((o) => {

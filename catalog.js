@@ -6,14 +6,14 @@
 window.HUB_CATALOG = {
   // ---------- Avatar (3D hub character) ----------
   outfits: [
-    { id: 'outfit:everyday', name: 'Everyday', body: 'default', price: 0 },
+    { id: 'outfit:everyday', name: 'Everyday', body: 'default', price: 0, fixedColor: true },
     { id: 'outfit:jedi_robe', name: 'Jedi robe', body: 'jedi', earn: { game: 'jedi', flag: 'lightDone', how: 'Finish the Light side of Jedi Trials' } },
     { id: 'outfit:sith_cloak', name: 'Sith cloak', body: 'jedi', tint: '#5a5560', earn: { game: 'jedi', flag: 'darkDone', how: 'Finish the Dark side of Jedi Trials' }, placeholder: true },
     { id: 'outfit:grey_wanderer', name: 'Grey wanderer cape', body: 'jedi', tint: '#a8a8a8', fixedColor: true, earn: { game: 'jedi', flag: 'epilogue', how: 'Find the secret Jedi epilogue' }, placeholder: true },
     { id: 'outfit:sailor', name: "Greek sailor's tunic", body: 'greek', earn: { game: 'greece', flag: 'completed', how: 'Reach the feast on Olympus' } },
     { id: 'outfit:hoplite', name: 'Hoplite armor', body: 'greek', tint: '#e8c46a', earn: { game: 'greece', flag: 'hoplite', how: 'Earn 18 stars in Voyage of the Gods' }, placeholder: true },
     { id: 'outfit:explorer', name: "Explorer's outfit", body: 'explorer', earn: { game: 'egypt', flag: 'completed', how: 'Escape the Tomb of the Scribe' } },
-    { id: 'outfit:scribe', name: "Scribe's outfit", body: 'greek', tint: '#fff4dc', earn: { game: 'egypt', flag: 'scribe', how: 'Earn all 12 stars in Tomb of the Scribe' }, placeholder: true },
+    { id: 'outfit:scribe', name: "Scribe's outfit", body: 'scribe', tint: '#fff4dc', earn: { game: 'egypt', flag: 'scribe', how: 'Earn all 12 stars in Tomb of the Scribe' } },
     { id: 'outfit:charioteer', name: 'Charioteer', body: 'roman', earn: { game: 'rome', flag: 'villageCup', how: 'Win the Village Cup' } },
     { id: 'outfit:charioteer_gold', name: 'Gold charioteer', body: 'roman', tint: '#ffd76a', earn: { game: 'rome', flag: 'champion', how: 'Become Champion of Rome' } }
   ],
