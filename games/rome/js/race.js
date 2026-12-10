@@ -244,10 +244,12 @@ export async function createRace(container, cfg, hooks) {
       if (clothDrop > 0) { clothDrop += dt; A.judge.cloth.position.y = Math.max(5.4, 7.2 - clothDrop * 5); A.judge.cloth.rotation.z = clothDrop * 4; }
     }
     // the sculpted starting gates stand across the track: they fade away as Avi's team charges through, before the camera reaches the stonework
-    if (A.rcGate && A.rcGate.visible) {
-      const k = Math.min(1, Math.max(0, (sim.player.s - A.rcGate.userData.s - 1) / 5));
-      if (k > 0) { const m = A.rcGate.material; m.transparent = true; m.opacity = 1 - k; m.depthWrite = k < 0.5; }
-      if (k >= 1) { A.rcGate.visible = false; A.gates.forEach((g) => { g.visible = false; }); }
+    if (A.rcGate) {
+      // the gate fades out only while the chase camera passes through it, then comes back for the next lap
+      const P_ = track.P, rel = (((sim.player.s - A.rcGate.userData.s) % P_) + P_) % P_;
+      const k = rel < 16 ? Math.min(1, Math.max(0, (rel - 1) / 5)) : Math.min(1, Math.max(0, (24 - rel) / 8));
+      const m = A.rcGate.material; m.transparent = k > 0; m.opacity = 1 - k; m.depthWrite = k < 0.5;
+      const vis = k < 1; if (A.rcGate.visible !== vis) { A.rcGate.visible = vis; A.gates.forEach((g) => { g.visible = vis; }); }
     }
     if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; if (!g.userData.glb) g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
     if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.position.set(p.x, a.y, p.z); ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
