@@ -39,6 +39,34 @@ export function avatarParams(look) {
 
 // ---------- 2D previews (placeholder art until Julian's images arrive) ----------
 function bladeFill(b) { return b === 'rainbow' ? 'url(#rb)' : b; }
+
+// 3D lightsaber preview (saber3d.js builds every part in the catalog; the SVG only knows the first few)
+let sab3 = null, sabReq = 0;
+async function saber3dPreview(host, params) {
+  const req = ++sabReq;
+  try {
+    const [THREE, mod] = await Promise.all([import('./vendor/three.module.min.js'), import('./saber3d.js')]);
+    const g = await mod.buildSaber(params, { lit: true });
+    if (req !== sabReq || !host.isConnected) return;
+    if (!sab3) {
+      const cv = document.createElement('canvas'); cv.width = 600; cv.height = 900;
+      const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.6)); const k = new THREE.DirectionalLight(0xffffff, 2); k.position.set(2, 3, 4); sc.add(k);
+      const cam = new THREE.OrthographicCamera(-0.2, 0.2, 0.3, -0.3, 0.1, 10); cam.position.set(0, 0, 3); cam.lookAt(0, 0, 0);
+      sab3 = { cv, r, sc, cam, holder: null };
+    }
+    if (sab3.holder) sab3.sc.remove(sab3.holder);
+    // upright, tilted a little; frame the hilt plus the bottom of the blade so the parts are big
+    const holder = new THREE.Group(); g.rotation.y = 0.5; g.rotation.z = -0.12; holder.add(g); sab3.sc.add(holder); sab3.holder = holder;
+    holder.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(g.getObjectByName('Hilt') || g);
+    const lo = hb.min.y - 0.02, hi = hb.max.y + 0.22, h = hi - lo, half = h / 2;
+    sab3.cam.top = (lo + hi) / 2 + half; sab3.cam.bottom = (lo + hi) / 2 - half; sab3.cam.left = -half * 600 / 900; sab3.cam.right = half * 600 / 900; sab3.cam.updateProjectionMatrix();
+    sab3.r.render(sab3.sc, sab3.cam);
+    sab3.cv.style.cssText = 'height:100%;max-height:640px;width:auto;display:block;margin:0 auto';
+    host.innerHTML = ''; host.appendChild(sab3.cv);
+  } catch (e) { /* keep the SVG drawing */ }
+}
+
 export function saberSVG(sab) {
   const cat = C().saber, s = Object.assign({ emitter: 'classic_ring', switch: 'single_button', grip: 'ribbed_rubber', pommel: 'round_cap', accents: 'none', metal: 'silver', blade: 'blue' }, sab || {});
   const metal = (cat.metals.find((m) => m[0] === s.metal) || cat.metals[0])[2];
@@ -229,7 +257,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       section('Blade color', cat.blades.map((b) => tile({ key: 'blade:' + b[0], name: b[1], swatch: b[2] === 'rainbow' ? 'linear-gradient(90deg,#ff3b3b,#ffe14d,#3dff6e,#3fa9ff,#b36bff)' : b[2], equipped: cur.blade === b[0], onEquip: () => setS({ blade: b[0] }) })));
       Object.keys(cat.slots).forEach((slot) => section(cat.slotNames[slot], cat.slots[slot].map((r) => tile({ key: 'saber:' + slot + ':' + r[0], name: r[1], equipped: cur[slot] === r[0], onEquip: () => setS({ [slot]: r[0] }) }))));
       section('Metal', cat.metals.map((mt) => tile({ key: 'metal:' + mt[0], name: mt[1], swatch: mt[2], equipped: cur.metal === mt[0], onEquip: () => setS({ metal: mt[0] }) })));
-      preview2d.innerHTML = saberSVG(cur);
+      preview2d.innerHTML = saberSVG(cur); saber3dPreview(preview2d, cur); // 3D replaces the drawing once loaded (it knows every part)
     },
     jedi() {
       const g = Hub.jediGear(), c = C().jediGear;
