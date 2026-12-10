@@ -133,7 +133,7 @@ const HULL = { rowboat: { w: 0.66, mast: 2.3, mx: 0.46 }, fishing: { w: 0.78, ma
 const imgCache = {};
 function artImg(name) { if (!imgCache[name]) { const im = new Image(); im.src = BOAT_ART + name + '.webp'; imgCache[name] = im; } return imgCache[name]; }
 const ready = (im) => im && im.complete && im.naturalWidth > 0;
-function boatCanvas(boat, w) {
+function boatCanvas(boat, w, opts = {}) {
   boat = boat || {};
   const hullIm = artImg('greece_boat_hull_' + (HULL[boat.hull] ? boat.hull : 'rowboat'));
   const figIm = artImg('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'));
@@ -158,10 +158,10 @@ function boatCanvas(boat, w) {
     if (pat) { c.save(); c.clip(); c.fillStyle = pat; c.fillRect(mx - sw, sTop, sw * 2, sh); c.restore(); }
     c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = Math.max(1.5, w * 0.008); c.stroke();
     const fc = { meander: '#2a7ab0', wave: '#3fa0c0', sun: '#e0a526', trident: '#1f4a7a', owl: '#8a6d4b', laurel: '#4f8a5a' }[boat.flag] || '#2a7ab0';
-    c.fillStyle = fc; c.beginPath(); c.moveTo(mx, mTop); c.quadraticCurveTo(mx + w * 0.07, mTop + w * 0.01, mx + w * 0.13, mTop + w * 0.035); c.lineTo(mx, mTop + w * 0.07); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = 1; c.stroke();
+    if (!opts.plain) { c.fillStyle = fc; c.beginPath(); c.moveTo(mx, mTop); c.quadraticCurveTo(mx + w * 0.07, mTop + w * 0.01, mx + w * 0.13, mTop + w * 0.035); c.lineTo(mx, mTop + w * 0.07); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = 1; c.stroke(); }
     c.drawImage(hullIm, hx, hy, hw, hh);
-    if (ready(figIm)) {
+    if (!opts.plain && ready(figIm)) {
       const fh = Math.min(hh * 1.25, w * 0.26), fw = fh * figIm.naturalWidth / figIm.naturalHeight;
       const fwC = Math.min(fw, w * 0.3), fhC = fwC * figIm.naturalHeight / figIm.naturalWidth;
       c.drawImage(figIm, hx + hw - fwC * 0.75, hy + hh * 0.45 - fhC, fwC, fhC);
@@ -268,15 +268,17 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     },
     boat() {
       const b = Hub.boat(), c = C().boat;
-      const part = (k, title) => section(title, c[k].map((r) => tile({ key: 'boat:' + k + ':' + r[0], name: r[1], equipped: b[k] === r[0], onEquip: () => Hub.setWardrobe('boat', { [k]: r[0] }) })));
-      part('hull', 'Hull'); part('figurehead', 'Figurehead');
-      section('Sail color (free)', [swatches(c.sailColors, b.sailColor, (col) => Hub.setWardrobe('boat', { sailColor: col }), 'Sail color')], false);
-      part('sailPattern', 'Sail pattern'); part('flag', 'Flag');
-      const bc = boatCanvas(Hub.boat(), 360);
+      // Whole boats only (Julian, Dec 10): no figurehead, sail or flag choices.
+      section('Your boat', c.hull.map((r) => tile({ key: 'boat:hull:' + r[0], name: r[1], equipped: b.hull === r[0], onEquip: () => Hub.setWardrobe('boat', { hull: r[0] }) })));
+      const hull = Hub.boat().hull;
       preview2d.innerHTML = '<div class="boat-scene"></div>';
-      const scene = preview2d.firstChild; scene.appendChild(bc.cv);
-      bc.cv.addEventListener('error', () => {}, { once: true });
-      setTimeout(() => { if (!bc.ok() && scene.isConnected) preview2d.innerHTML = boatSVG(Hub.boat()); }, 1500); // no art yet: placeholder drawing
+      const scene = preview2d.firstChild;
+      const whole = new Image(); whole.className = 'boat-whole'; whole.alt = '';
+      whole.onload = () => { if (scene.isConnected) { scene.innerHTML = ''; scene.appendChild(whole); } };
+      whole.src = BOAT_ART + 'greece_boat_' + hull + '.webp'; // Julian's whole-boat picture, once it exists
+      const bc = boatCanvas({ hull, sailColor: '#f4efe4', sailPattern: 'plain' }, 360, { plain: true });
+      scene.appendChild(bc.cv);
+      setTimeout(() => { if (!bc.ok() && !whole.naturalWidth && scene.isConnected) preview2d.innerHTML = boatSVG({ hull }); }, 1500);
     },
     stable() {
       const st = Hub.stable(), c = C().stable;
@@ -313,7 +315,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     box.scrollTop = keep;
   }
   return {
-    open() { look = avatarLook(); tab = 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
+    open(startTab) { look = avatarLook(); tab = TABS.some((t) => t[0] === startTab) ? startTab : 'outfits'; armed = null; render(); onAvatarChange(avatarParams(look)); },
     look: () => look,
     render
   };
