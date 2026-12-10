@@ -20,7 +20,7 @@
       } catch (e) { /* no manifest yet: placeholders everywhere */ }
       // warm up the pieces the boat and map need
       ['rowboat', 'fishing', 'bireme', 'trireme'].forEach((h) => Art.img('greece_boat_hull_' + h));
-      Object.values(FIG).forEach((f) => Art.img('greece_boat_figurehead_' + f));
+      ['rowboat', 'fishing', 'bireme', 'trireme'].forEach((h) => Art.img('greece_boat_' + h));
       await Promise.all(Object.keys(cache).map((k) => cache[k].decode ? cache[k].decode().catch(() => {}) : null));
     },
     url(name) { return have[name] || null; },
@@ -106,50 +106,40 @@
   };
   // Painted boat (hull + figurehead art, mast/sail/flag drawn in code). Returns a canvas, or null without hull art.
   // Logical size w x w*0.8. Use canvas.width/height (2x) for drawing; CSS size is set.
+  // Avi picks one of a few whole boats (Hub.boat().hull). A complete painted boat (greece_boat_<id>) is used
+  // when it exists; until then the hull picture gets a plain mast and sail. No figureheads, sail colors or flags.
   Art.boatCanvas = function (boat, w) {
     boat = boat || {};
-    const hullIm = Art.img('greece_boat_hull_' + (HULL[boat.hull] ? boat.hull : 'rowboat'));
+    const id = HULL[boat.hull] ? boat.hull : 'rowboat';
+    const whole = Art.img('greece_boat_' + id);
+    const hullIm = whole || Art.img('greece_boat_hull_' + id);
     if (!hullIm) return null;
     const H = Math.round(w * 0.8), cv = document.createElement('canvas');
     cv.width = w * 2; cv.height = H * 2; cv.style.width = w + 'px'; cv.style.height = H + 'px';
     const draw = () => {
       const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, w, H);
-      const hb = HULL[boat.hull] || HULL.rowboat;
-      const hw = w * 0.84 * hb.w, hh = hullIm.naturalWidth ? hw * hullIm.naturalHeight / hullIm.naturalWidth : hw * 0.3;
-      const hx = (w * 0.84 - hw) / 2 + w * 0.02, hy = H - hh - 2;
-      // mast + sail behind the hull
-      const mx = hx + hw * hb.mx, mBase = hy + hh * 0.35, mTop = Math.max(4, mBase - hh * hb.mast);
-      const mh = mBase - mTop;
+      const hb = HULL[id];
+      if (whole) { // fit the whole painted boat, bottom-aligned
+        if (!Art.ready(whole)) return;
+        const s = Math.min(w * hb.w / whole.naturalWidth, H / whole.naturalHeight), dw = whole.naturalWidth * s, dh = whole.naturalHeight * s;
+        c.drawImage(whole, (w - dw) / 2, H - dh, dw, dh); return;
+      }
+      const hw = w * 0.9 * hb.w, hh = hullIm.naturalWidth ? hw * hullIm.naturalHeight / hullIm.naturalWidth : hw * 0.3;
+      const hx = (w - hw) / 2, hy = H - hh - 2;
+      const mx = hx + hw * hb.mx, mBase = hy + hh * 0.35, mTop = Math.max(4, mBase - hh * hb.mast), mh = mBase - mTop;
       c.strokeStyle = '#4a3020'; c.lineWidth = Math.max(3, w * 0.02); c.lineCap = 'round';
       c.beginPath(); c.moveTo(mx, mBase); c.lineTo(mx, mTop); c.stroke();
-      const sw = Math.min(hw * 0.62, mh * 1.05), sTop = mTop + mh * 0.12, sh = mh * 0.62;
-      c.lineWidth = Math.max(2, w * 0.012); c.beginPath(); c.moveTo(mx - sw / 2 - 4, sTop); c.lineTo(mx + sw / 2 + 4, sTop); c.stroke(); // yard
-      c.beginPath();
-      c.moveTo(mx - sw / 2, sTop); c.lineTo(mx + sw / 2, sTop);
-      c.quadraticCurveTo(mx + sw / 2 + sw * 0.1, sTop + sh / 2, mx + sw / 2, sTop + sh);
-      c.lineTo(mx - sw / 2, sTop + sh);
-      c.quadraticCurveTo(mx - sw / 2 + sw * 0.1, sTop + sh / 2, mx - sw / 2, sTop);
-      c.closePath();
-      c.fillStyle = boat.sailColor || '#f4efe4'; c.fill();
-      const pat = sailPattern(c, boat.sailPattern, Math.max(10, sw / 6));
-      if (pat) { c.save(); c.clip(); c.fillStyle = pat; c.fillRect(mx - sw, sTop, sw * 2, sh); c.restore(); }
-      c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = Math.max(1.5, w * 0.008); c.stroke();
-      // flag
-      const fc = { meander: '#2a7ab0', wave: '#3fa0c0', sun: '#e0a526', trident: '#1f4a7a', owl: '#8a6d4b', laurel: '#4f8a5a' }[boat.flag] || '#2a7ab0';
-      c.fillStyle = fc; c.beginPath(); c.moveTo(mx, mTop); c.quadraticCurveTo(mx + w * 0.07, mTop + w * 0.01, mx + w * 0.13, mTop + w * 0.035); c.lineTo(mx, mTop + w * 0.07); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = 1; c.stroke();
-      // hull
+      const sw = Math.min(hw * 0.55, mh * 0.95), sTop = mTop + mh * 0.08, sh = mh * 0.6;
+      c.lineWidth = Math.max(2, w * 0.012); c.beginPath(); c.moveTo(mx - sw / 2 - 4, sTop); c.lineTo(mx + sw / 2 + 4, sTop); c.stroke();
+      c.beginPath(); c.moveTo(mx - sw / 2, sTop); c.lineTo(mx + sw / 2, sTop);
+      c.quadraticCurveTo(mx + sw / 2 + sw * 0.12, sTop + sh / 2, mx + sw / 2, sTop + sh); c.lineTo(mx - sw / 2, sTop + sh);
+      c.quadraticCurveTo(mx - sw / 2 + sw * 0.12, sTop + sh / 2, mx - sw / 2, sTop); c.closePath();
+      const g = c.createLinearGradient(mx - sw / 2, 0, mx + sw / 2, 0); g.addColorStop(0, '#d9c9a3'); g.addColorStop(0.6, '#efe2c2'); g.addColorStop(1, '#c9b48a');
+      c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(40,24,12,.85)'; c.lineWidth = Math.max(1.5, w * 0.008); c.stroke();
       c.drawImage(hullIm, hx, hy, hw, hh);
-      // figurehead on the bow
-      const fIm = Art.img('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'));
-      if (Art.ready(fIm)) {
-        const fh = Math.min(hh * 1.25, w * 0.26), fw = fh * fIm.naturalWidth / fIm.naturalHeight;
-        const fwC = Math.min(fw, w * 0.3), fhC = fwC * fIm.naturalHeight / fIm.naturalWidth;
-        c.drawImage(fIm, hx + hw - fwC * 0.75, hy + hh * 0.45 - fhC, fwC, fhC);
-      }
     };
-    const pend = [hullIm, Art.img('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'))].filter((im) => im && !Art.ready(im));
-    draw(); pend.forEach((im) => im.addEventListener('load', draw, { once: true }));
+    if (!Art.ready(hullIm)) hullIm.addEventListener('load', draw, { once: true });
+    draw();
     return cv;
   };
   function sailPattern(c, id, s) {
