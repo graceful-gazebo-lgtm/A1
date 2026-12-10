@@ -7,10 +7,11 @@ import { sfx } from '../sfx.js';
 import { createJediAvi } from '../avi3d.js';
 
 export const LEVELS = {
-  ground: [
-    { par: 1, map: ['S.~.G', '.B~..', '..~..'] },
-    { par: 3, map: ['S..~.~..', '.B.~.~..', '...~B~.G'] },
-    { par: 7, map: ['S...~~.G', '.B..~~..', '..B.~~..'] }
+  ground: [ // Dec 10 (Julian: too easy): harder sets, pars from a BFS solver (/tmp/bridge/gen.js)
+    { par: 7, map: ['S.~#..', '##~.BG', '..~...', '.B~.B.'] },
+    { par: 10, map: ['SB~~~#G', '##~~~B.', '.#~~~B.', '.#~~~B.'] },
+    { par: 14, map: ['S.#..~.G', '.##.#~.#', '..B#.~#.', '...#.~..', '.B...~..'] },
+    { par: 17, map: ['#B.~~~~.', '.#.~~~~.', '.B.~~~~.', 'SBB~~~~#', '#B.~~~~G'] }
   ],
   drift: [
     { par: 3, map: ['#########', '#.#.~.#.#', '#B..~#.B#', '#S..~..G#', '#########'] },
