@@ -532,3 +532,11 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .drill-orb.is3d img, .drill-orb.is3d .charge { display: none; }
 .drill-orb.is3d.spin img { display: none; }
 .drill-orb .orb-3d { filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+/* Convoy battle: painted Oberix space behind the cockpit window (Dec 10) */
+.space { background: #070914 url("assets/final/jedi_bg_oberix_space.webp") center 30% / cover no-repeat; }
+.space .planet { display: none; }
+.space .stars { opacity: .35; }
+.sp-convoy { display: none; }
+.sp-enemy.has-img { width: 104px; height: 86px; }
+.sp-enemy .sp-ship { filter: saturate(.85) sepia(.12) contrast(.95) drop-shadow(0 0 6px rgba(120,150,255,.25)) drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+.sp-boss-img { filter: saturate(.85) sepia(.12) drop-shadow(0 8px 20px rgba(0,0,0,.6)); }
