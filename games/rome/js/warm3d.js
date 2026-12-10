@@ -41,10 +41,13 @@ export async function createWarmView(canvas, cfg) {
   scene.add(new THREE.HemisphereLight('#fff4e0', '#9a8058', 1.7)); const sun = new THREE.DirectionalLight('#fff0d0', 2.1); sun.position.set(-30, 50, -20); scene.add(sun);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false })); scene.add(sky);
   // ground: grass, a sandy lane that scrolls, chalk lane lines
-  const grass = grassTexture(); grass.repeat.set(60, 60);
+  // Julian's painted ground textures (the old speckled ones stay as the fallback)
+  const painted = async (f) => { try { const t = await new THREE.TextureLoader().loadAsync(new URL('../assets/' + f, import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; } catch (e) { return null; } };
+  const pg = await painted('tex_grass.jpg'), pd = await painted('tex_dirt.jpg');
+  const grass = pg || grassTexture(); grass.repeat.set(pg ? 90 : 60, pg ? 90 : 60);
   const gm = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ map: grass })); gm.rotation.x = -Math.PI / 2; scene.add(gm);
-  const sand = sandTexture(); sand.repeat.set(3, 60);
-  const lane = new THREE.Mesh(new THREE.PlaneGeometry(LANE * 3 + 1.6, 300), new THREE.MeshLambertMaterial({ map: sand })); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.02, 110); scene.add(lane);
+  const sand = pd || sandTexture(), sandRep = pd ? 42 : 60; sand.repeat.set(pd ? 1.5 : 3, sandRep);
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(LANE * 3 + 1.6, 300), new THREE.MeshLambertMaterial({ map: sand, color: pd ? new THREE.Color('#dcae72').multiplyScalar(1.5) : 0xffffff })); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.02, 110); scene.add(lane);
   const dashes = [];
   for (const sx of [-0.5, 0.5]) for (let i = 0; i < 26; i++) { const d = M.mesh(new THREE.BoxGeometry(0.16, 0.02, 2.2), '#fff8e8', sx * LANE, 0.04, i * 6); scene.add(d); dashes.push(d); }
   // things that drift past: fence posts and rails, trees, hay
@@ -101,7 +104,7 @@ export async function createWarmView(canvas, cfg) {
       horses.forEach((h, i) => { h.tick && h.tick(dt, speed * 1.3); });
       (chariot.userData.wheels || []).forEach((w) => { w.rotation.x += speed / (chariot.userData.wheelR || 0.5) * dt; });
       if (driver) driver.tick(dt, -lean, time * 9, st.rush);
-      sand.offset.y = -(dist / 5) % 1;
+      sand.offset.y = -(dist / (300 / sandRep)) % 1;
       dashes.forEach((d, i) => { d.position.z = (((i % 26) * 6 - dist) % 156 + 156) % 156 - 6; });
       movers.forEach((o) => { const s = o.userData.span; o.position.z = (((o.userData.z0 ?? (o.userData.z0 = o.position.z)) - dist) % s + s) % s - 12; if (o.isSprite) o.position.y = Math.abs(Math.sin(time * 5 + o.userData.bob)) * 0.12; });
       // gates: come from far away to the horses' noses, then sweep past during the feedback

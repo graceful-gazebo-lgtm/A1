@@ -66,8 +66,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
 
   // ground
   const groundCol = { village: '#8aa860', alexandria: '#e2cc98', antioch: '#5a5848', rome: '#c8b07a' }[arenaId];
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 40), new THREE.MeshLambertMaterial({ map: noiseTexture(groundCol, [shadeHex(groundCol, 1.12), shadeHex(groundCol, 0.85)], 900, 256, 4) }));
-  ground.material.map.repeat.set(60, 60); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; root.add(ground);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(800, 40), (arenaId === 'village' ? paintedGround('grass', '#f2f6e4', 110, 110) : paintedGround('dirt', groundCol, 90, 90)) || new THREE.MeshLambertMaterial({ map: noiseTexture(groundCol, [shadeHex(groundCol, 1.12), shadeHex(groundCol, 0.85)], 900, 256, 4) }));
+  if (!groundTex) ground.material.map.repeat.set(60, 60); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; root.add(ground);
 
   // track surface ribbon
   const sandCol = { village: '#c8a070', alexandria: '#e8d4a0', antioch: '#9a8a70', rome: '#dcc28a' }[arenaId];
@@ -85,7 +85,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
     return new THREE.Mesh(g, mat);
   };
-  root.add(ribbon(-W / 2 - 1.5, W / 2 + 1, 0.0, new THREE.MeshLambertMaterial({ map: trackTex })));
+  root.add(ribbon(-W / 2 - 1.5, W / 2 + 1, 0.0, paintedGround('dirt', sandCol, 1, 1) || new THREE.MeshLambertMaterial({ map: trackTex })));
   // white start / finish line across the track
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(W + 2, 0.7), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
   { const p = track.pos(track.startS, 0); sl.position.set(p.x, 0.03, p.z); sl.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + track.heading(track.startS)); root.add(sl); }
@@ -422,6 +422,19 @@ function ribbonWall(track, d0, y0, y1, d1, material) {
 // sprites that turn to face the camera. Their off-white clothes take a per-person colour through crowd_mask.png.
 // Falls back to the old peg figures if the pictures fail to load.
 let crowdTex = null;
+let groundTex = null;
+export function preloadGround() {
+  if (groundTex) return Promise.resolve(true);
+  const ld = new THREE.TextureLoader(), base = new URL('../assets/', import.meta.url).href;
+  return Promise.all(['tex_dirt.jpg', 'tex_grass.jpg'].map((f) => ld.loadAsync(base + f))).then(([d, g]) => { groundTex = { dirt: d, grass: g }; return true; }).catch(() => false);
+}
+// Julian's painted ground: the dirt is neutral grey so each arena tints it with its own sand colour
+function paintedGround(kind, col, rx, ry) {
+  if (!groundTex) return null;
+  const t = groundTex[kind].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(rx, ry); t.needsUpdate = true;
+  const c = new THREE.Color(col); if (kind === 'dirt') c.multiplyScalar(1.5);
+  return new THREE.MeshLambertMaterial({ map: t, color: c });
+}
 export function preloadCrowd() {
   if (crowdTex) return Promise.resolve(true);
   const ld = new THREE.TextureLoader(), base = new URL('../assets/', import.meta.url).href;

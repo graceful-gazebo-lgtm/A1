@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as M from './models.js';
 import * as G from './glbmodels.js';
-import { buildArena, preloadCrowd } from './track.js';
+import { buildArena, preloadCrowd, preloadGround } from './track.js';
 import { Sim, TUNE } from './sim.js';
 import { buildAviDriver } from './avi.js';
 import { sfx, startRaceLoops, stopRaceLoops, raceLoops, crowdSwell } from './sfx.js';
@@ -22,7 +22,7 @@ export async function createRace(container, cfg, hooks) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
-  await G.preloadKit(); await preloadCrowd();
+  await G.preloadKit(); await preloadCrowd(); await preloadGround();
   if (cfg.arenaId !== 'village') await G.preloadArenaRC();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
