@@ -67,9 +67,7 @@
         unlockAll: !!s.unlockAll,
         timers: s.timers || 'normal',
         breakMinutes: s.breakMinutes || 0,
-        contentUnlocked: s.contentUnlocked || {},
-        sound: s.sound !== false, music: s.music !== false,               // parent mode: sound effects / music on
-        sfxVol: typeof s.sfxVol === 'number' ? s.sfxVol : 0.9, musicVol: typeof s.musicVol === 'number' ? s.musicVol : 0.6
+        contentUnlocked: s.contentUnlocked || {}
       };
     },
     setSetting(k, v) { Hub.update((s) => { s.settings = s.settings || {}; s.settings[k] = v; }); },
@@ -95,6 +93,40 @@
         if (s.progress) delete s.progress[game];
         Object.keys(s.trophies || {}).forEach((k) => { if (k.startsWith(game + '.')) delete s.trophies[k]; });
       });
+    },
+
+    // ----- Tester mode (parent mode): unlock everything, then restore the real save -----
+    isTester() { return !!load().tester && !!localStorage.getItem(KEY + '.realSave'); },
+    testerOn() {
+      const c = CAT(); if (!c) return false;
+      if (!localStorage.getItem(KEY + '.realSave')) localStorage.setItem(KEY + '.realSave', JSON.stringify(load()));
+      Hub.update((s) => {
+        const keys = [];
+        ['outfits', 'hats', 'accessories', 'titles'].forEach((k) => c[k].forEach((it) => keys.push(it.id)));
+        Object.entries(c.saber.slots).forEach(([slot, rows]) => rows.forEach((r) => keys.push('saber:' + slot + ':' + r[0])));
+        c.saber.metals.forEach((r) => keys.push('metal:' + r[0])); c.saber.blades.forEach((r) => keys.push('blade:' + r[0]));
+        c.jediGear.robes.forEach((r) => keys.push('robe:' + r[0])); c.jediGear.sidekick.forEach((r) => keys.push('sidekick:' + r[0]));
+        Object.entries(c.boat).forEach(([part, rows]) => Array.isArray(rows) && Array.isArray(rows[0]) && rows.forEach((r) => keys.push('boat:' + part + ':' + r[0])));
+        [['horse', 'horses'], ['emblem', 'emblems'], ['plume', 'plumes'], ['blanket', 'blankets']].forEach(([k, l]) => c.stable[l].forEach((r) => keys.push('stable:' + k + ':' + r[0])));
+        s.unlocks = s.unlocks || {}; keys.forEach((k) => { s.unlocks[k] = { game: 'tester', at: Date.now() }; });
+        s.trophies = s.trophies || {};
+        Object.entries(c.trophies).forEach(([g, list]) => list.forEach(([id, title, desc]) => { s.trophies[g + '.' + id] = s.trophies[g + '.' + id] || { game: g, title, desc, at: Date.now() }; }));
+        s.settings = s.settings || {}; s.settings.unlockAll = true;
+        s.settings.contentUnlocked = { jedi: true, greece: true, egypt: true, rome: true };
+        s.gems = Math.max(s.gems || 0, 9999);
+        s.progress = s.progress || {}; s.progress.jedi = s.progress.jedi || {};
+        if (!s.progress.jedi.saber) s.progress.jedi.saber = { emitter: 'classic_ring', switch: 'single_button', grip: 'wrapped_leather', pommel: 'round_cap', accents: 'gold_bands', metal: 'silver', blade: 'blue', name: 'Test saber' };
+        s.tester = true;
+      });
+      return true;
+    },
+    testerOff() {
+      const real = localStorage.getItem(KEY + '.realSave');
+      if (!real) { Hub.update((s) => { delete s.tester; }); return false; }
+      const now = load(), back = JSON.parse(real);
+      back.unlocked = now.unlocked; // stay signed in on this iPad
+      save(back); localStorage.removeItem(KEY + '.realSave');
+      return true;
     },
 
     // ----- Gems -----

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Tester links</title>
+<style>
+  body{margin:0;background:#14182b;color:#eef0ff;font:16px Inter,system-ui,sans-serif;padding:28px 36px 60px;-webkit-text-size-adjust:100%}
+  h1{font:700 30px "Space Grotesk",system-ui,sans-serif;margin:0 0 6px}
+  h2{font:700 21px "Space Grotesk",system-ui,sans-serif;margin:26px 0 10px}
+  p{color:#b4b9dc;margin:4px 0 12px;max-width:820px;line-height:1.4}
+  .grid{display:flex;flex-wrap:wrap;gap:10px}
+  a.b{display:inline-flex;flex-direction:column;justify-content:center;min-height:52px;padding:8px 16px;border-radius:14px;background:#232946;border:2px solid #2b3157;color:#eef0ff;text-decoration:none;font-weight:600}
+  a.b small{color:#9aa0c8;font-weight:500;font-size:13px}
+  a.b.main{background:#7fd4ff;border-color:#7fd4ff;color:#14182b}
+  .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .state{padding:6px 12px;border-radius:12px;font-weight:700}
+  .on{background:#ffd166;color:#14182b}.off{background:#2b3157}
+  button{height:48px;padding:0 18px;border-radius:14px;border:2px solid #2b3157;background:#232946;color:#eef0ff;font:600 16px Inter,sans-serif}
+</style>
+</head>
+<body>
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="hub.js"></script>
+<script>Hub.requireUnlock('./');</script>
+<div class="bar">
+  <h1>Tester links</h1>
+  <span id="state" class="state"></span>
+  <button id="toggle"></button>
+  <a class="b main" href="./">Back to the hub</a>
+</div>
+<p>Tester mode unlocks every game, level, outfit, hat, saber part, boat part and trophy, and gives 9,999 Gems. Turn it off here or in parent mode before Christmas: that puts Avi's real save back exactly as it was before tester mode.</p>
+
+<h2>Wardrobe and trophies</h2>
+<div class="grid">
+  <a class="b" href="./">Hub: tap Wardrobe to try every outfit, hat, saber, robe, boat and stable item</a>
+  <a class="b" href="./">Hub: tap Trophies to see every trophy</a>
+</div>
+
+<h2>Jedi Trials</h2>
+<p>With tester mode on, chapter select and the Trial Hall are fully open. Play any trial from the Trial Hall on the game's title screen.</p>
+<div class="grid">
+  <a class="b" href="games/jedi/">Open Jedi Trials<small>chapter select + Trial Hall open</small></a>
+  <a class="b" href="games/jedi/?autowin">Story speed run<small>every mini-game counts as won</small></a>
+</div>
+
+<h2>Voyage of the Gods</h2>
+<p>With tester mode on, every island is open on the map. Tap any island to play its mini-game.</p>
+<div class="grid"><a class="b" href="games/greece/">Open Voyage of the Gods<small>all 9 islands open</small></a></div>
+
+<h2>Tomb of the Scribe</h2>
+<p>With tester mode on, all four chambers are open from the chamber list.</p>
+<div class="grid"><a class="b" href="games/egypt/">Open Tomb of the Scribe<small>all chambers open</small></a></div>
+
+<h2>Circus Maximus: jump straight into a race</h2>
+<div id="rome"></div>
+
+<script>
+  const R = [
+    ['Village Games', [['v1', 'First Reins (lesson)'], ['v2', 'Village Dash'], ['v3', "Lucius's Old Record"], ['v4', 'Village Cup']]],
+    ['Alexandria', [['a1', 'Slipstream (lesson)'], ['a2', 'Harbour Race'], ['a3', 'Harbour Weave'], ['a4', 'Lighthouse Cup']]],
+    ['Antioch', [['n1', 'Inside Line (lesson)'], ['n2', 'Lantern Race'], ['n3', 'Grudge in the Rain'], ['n4', 'Antioch Cup']]],
+    ['Rome', [['r1', 'Last-Lap Burst (lesson)'], ['r2', 'Championship race 1'], ['r3', 'Championship race 2'], ['r4', "The Emperor's Cup"]]],
+    ['Secret', [['legend', 'The Legend Race']]]
+  ];
+  const box = document.getElementById('rome');
+  box.innerHTML = '<div class="grid"><a class="b" href="games/rome/">Open Circus Maximus<small>all circuits open</small></a></div>';
+  R.forEach(([circuit, evs]) => {
+    const h = document.createElement('p'); h.textContent = circuit; h.style.margin = '14px 0 6px'; h.style.fontWeight = '700'; h.style.color = '#eef0ff'; box.appendChild(h);
+    const g = document.createElement('div'); g.className = 'grid';
+    evs.forEach(([id, name]) => { const a = document.createElement('a'); a.className = 'b'; a.href = 'games/rome/?event=' + id + '&go=1'; a.textContent = name; g.appendChild(a); });
+    box.appendChild(g);
+  });
+  function paint() {
+    const on = Hub.isTester();
+    const st = document.getElementById('state'); st.textContent = on ? 'Tester mode ON' : 'Tester mode off'; st.className = 'state ' + (on ? 'on' : 'off');
+    document.getElementById('toggle').textContent = on ? "Turn off and restore Avi's save" : 'Turn on tester mode';
+  }
+  document.getElementById('toggle').addEventListener('click', () => { Hub.isTester() ? Hub.testerOff() : Hub.testerOn(); paint(); });
+  paint();
+</script>
+</body>
+</html>

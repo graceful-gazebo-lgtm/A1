@@ -52,6 +52,7 @@ import { createTrophyShelf, trophyList } from './trophies.js';
     $('playerName').textContent = set.playerName;
     const tid = Hub.title(), t = tid && (HUB_CATALOG.titles.find((x) => x.id === tid) || {}).name; $('playerTitle').textContent = t || ''; $('playerTitle').hidden = !t;
     paintGems();
+    $('testerChip').hidden = !Hub.isTester();
     document.title = set.playerName + "'s Adventure Hub";
     document.querySelectorAll('#hub h1, #lock h1').forEach((h) => { h.textContent = set.playerName + "'s Adventure Hub"; });
     const slots = document.querySelectorAll('#grid .slot');
@@ -244,9 +245,15 @@ import { createTrophyShelf, trophyList } from './trophies.js';
       checkRow(cbox, g.title, !!set.contentUnlocked[g.id], (on) => { const c = Hub.settings().contentUnlocked; c[g.id] = on; Hub.setSetting('contentUnlocked', c); });
       const o = document.createElement('option'); o.value = g.id; o.textContent = g.title; rw.appendChild(o);
     });
-    paintParentGems();
+    paintParentGems(); paintTester();
     openModal('parentModal');
   }
+  function paintTester() { $('testerToggle').textContent = Hub.isTester() ? 'Turn off and restore Avi\'s save' : 'Turn on tester mode'; $('testerToggle').classList.toggle('warn', Hub.isTester()); }
+  $('testerToggle').addEventListener('click', () => {
+    if (Hub.isTester()) { Hub.testerOff(); $('parentMsg').textContent = 'Tester mode off. Avi\'s real save is back.'; }
+    else { Hub.testerOn(); $('parentMsg').textContent = 'Tester mode on. Everything is unlocked.'; }
+    closeModal('parentModal'); openParent(); paintTester();
+  });
   $('setTimers').addEventListener('change', () => Hub.setSetting('timers', $('setTimers').value));
   $('setBreak').addEventListener('change', () => Hub.setSetting('breakMinutes', Number($('setBreak').value)));
   $('testBreak').addEventListener('click', () => { closeModal('parentModal'); Hub.showBreak(); });
@@ -274,8 +281,5 @@ import { createTrophyShelf, trophyList } from './trophies.js';
   });
   $('lockNow').addEventListener('click', () => { Hub.setUnlocked(false); closeModal('parentModal'); show('lock'); });
 
-  // a game can send Avi straight to a shop tab, e.g. ../../?shop=stable from the chariot game's team screen
-  const shopTab = new URLSearchParams(location.search).get('shop');
-  show(Hub.isUnlocked() ? (shopTab ? 'custom' : 'hub') : 'lock');
-  if (shopTab && Hub.isUnlocked() && wardrobe) { wardrobe.open(shopTab); history.replaceState(null, '', location.pathname); }
+  show(Hub.isUnlocked() ? 'hub' : 'lock');
 })();
