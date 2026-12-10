@@ -3,9 +3,9 @@
 // The horses always run; the driver steers, urges (uses stamina) and, from Rome on, has a last-lap burst.
 
 export const TUNE = {
-  urge: 1.22, burst: 1.34, trot: 0.68, sand: 0.8, puddle: 0.84, draft: 1.035,
-  accelUp: 3.0, accelDown: 5.0, drain: 1.0, refill: 0.45, draftRefill: 0.9,
-  trotTime: 2.0, burstTime: 4.0, perfectStart: 0.55, autoStart: 1.0,
+  urge: 1.22, burst: 1.34, trot: 0.62, sand: 0.8, puddle: 0.84, draft: 1.035,
+  accelUp: 3.0, accelDown: 5.0, drain: 1.2, refill: 0.45, draftRefill: 0.9,
+  trotTime: 2.8, burstTime: 4.0, perfectStart: 0.55, autoStart: 1.0,
   len: 4.6, back: 0.9 // a team takes up from s-back to s+len (horses in front of the axle)
 };
 
@@ -133,7 +133,7 @@ export class Sim {
       const draftNow = this.draftingFor(c);
       if (draftNow !== c.drafting) { c.drafting = draftNow; if (c.isPlayer) this.emit(draftNow ? 'draftOn' : 'draftOff'); }
       if (c.drafting) { c.draftT += dt; if (c.isPlayer && this.goal.kind === 'draft' && c.draftingBehind && c.draftingBehind.id === 'lucius') this.goal.draft += dt; }
-      if (c.trot > 0) { c.trot -= dt; if (c.trot <= 0) c.stamina = c.staMax * 0.2; }
+      if (c.trot > 0) { c.trot -= dt; if (c.trot <= 0) c.stamina = c.staMax * 0.12; }
       else if (c.urge && c.burstT <= 0) {
         c.stamina -= TUNE.drain * dt;
         if (c.stamina <= 0) { c.stamina = 0; c.trot = TUNE.trotTime; if (c.isPlayer) this.emit('empty'); }

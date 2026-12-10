@@ -232,3 +232,15 @@ body.tilt .steer{opacity:.25}
 .tip.warm{background:#2a4a6a}
 .train-btn.up{right:28px;bottom:250px;height:130px;font-size:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2f8f4e}
 .train-btn.up small{font:700 18px Inter}
+
+/* 3D warm-up */
+#train3d{position:absolute;inset:0;width:100%;height:100%}
+#trainScreen.three .topbar{z-index:2;background:linear-gradient(180deg,rgba(26,18,12,.7),rgba(26,18,12,0))}
+#trainScreen.three #trainQ{left:120px;right:120px;top:84px;z-index:2;font-size:25px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#trainOpts{position:absolute;left:0;right:0;top:186px;height:0;z-index:2}
+.topt{position:absolute;transform:translateX(-50%);width:292px;min-height:92px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;border:4px solid var(--c);background:#fff6e6;color:#2a1c12;font:700 22px Inter,sans-serif;line-height:1.2;text-align:left;cursor:pointer;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,.35);transition:transform .12s,background .12s}
+.topt b{flex:none;width:46px;height:46px;border-radius:50%;background:var(--c);color:#fff;font:900 26px Cinzel,Georgia,serif;display:flex;align-items:center;justify-content:center}
+.topt.sel{background:#ffe9a8;transform:translateX(-50%) scale(1.07);box-shadow:0 0 0 5px #ffd24a,0 8px 20px rgba(0,0,0,.4)}
+.topt.right{background:#9ff0a8;border-color:#2f8f4e}.topt.wrong{background:#ffb08a}.topt.dim{opacity:.55}
+#trainScreen.three #trainFb{top:330px}
+#trainScreen.three .train-btn{z-index:2}

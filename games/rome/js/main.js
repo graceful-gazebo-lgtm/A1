@@ -634,18 +634,31 @@ function training(ev) {
   show('trainScreen'); playMusic('stable');
   $('trainIntro').hidden = false; $('trainEnd').hidden = true; $('trainQ').hidden = true; $('trainFb').hidden = true;
   $('trainIntroText').innerHTML = (ev ? `Before <b>${esc(ev.title)}</b>, Lucius wants to check your brain is warmed up too!<br>` : '') +
-    'A question appears at the top. Three signs come down the lanes slowly. Steer into the sign with the right answer (or tap it), then press ▲ Lock in to answer right away. Get 4 of 5 right.' +
+    'A question and three answers, A, B and C, appear at the top. Steer into the lane of the right answer (or tap the answer), then drive through its banner. Press ▲ Lock in to answer right away. Get 4 of 5 right.' +
     (ev ? '' : '<br><i>Pass and your horses get extra stamina in the next race.</i>');
   $('trainBack').onclick = () => { stopTraining(); sfx.tap(); ev ? preRace(ev) : stable(); };
   $('trainGo').onclick = () => { sfx.tap(); $('trainIntro').hidden = true; runTraining(ev); };
 }
 let trainKd = null;
 function stopTraining() { if (trainLoop) { cancelAnimationFrame(trainLoop); trainLoop = null; } if (trainKd) { window.removeEventListener('keydown', trainKd); trainKd = null; } }
-function runTraining(ev) {
+let warmView = null, warmBusy = false;
+async function runTraining(ev) {
+  if (warmBusy) return; warmBusy = true;
+  if (!warmView) {
+    try {
+      const { createWarmView } = await import('./warm3d.js');
+      const sb = Hub.stable(), fc = D.faction(S.faction).color;
+      warmView = await createWarmView($('train3d'), { team: team(false).map((id) => D.HORSES[id]), level: sb.chariotLevel || 1, paint: sb.paint || fc, plume: COLOURS[sb.plume], blanket: COLOURS[sb.blanket], tunic: fc, laurel: !!S.champion });
+    } catch (e) { console.warn('[rome] 3D warm-up not available', e); warmView = { ok: false }; }
+  }
+  warmBusy = false;
+  if ($('trainScreen').hidden) return;
+  const use3d = warmView.ok;
+  $('train3d').hidden = !use3d; $('trainCanvas').hidden = use3d; $('trainOpts').hidden = !use3d; $('trainScreen').classList.toggle('three', use3d);
   const cv = $('trainCanvas'), x = cv.getContext('2d'), W = cv.width, Hh = cv.height;
   const lanes = [W * 0.27, W * 0.5, W * 0.73];
   const qs = warmupSet({ facts: new Set(S.factsSeen), scenes: new Set(Object.keys(S.seen)), words: new Set(S.wordsSeen || []) });
-  let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'read', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1, rush = false;
+  let lane = 1, px = lanes[1], qi = 0, score = 0, phase = 'move', pt = 0, sy = -80, travel = 6, last = performance.now(), hop = 0, chosen = -1, rush = false;
   const lock = () => { if (phase === 'feedback') return; if (phase === 'read') { phase = 'move'; pt = 0; } rush = true; sfx.tap(); };
   $('trainUp').onpointerdown = (e) => { e.preventDefault(); lock(); };
   const move = (d) => { if (phase === 'feedback') return; lane = Math.max(0, Math.min(2, lane + d)); sfx.tap(); };
@@ -657,8 +670,13 @@ function runTraining(ev) {
   window.addEventListener('keydown', kd);
   const coat = D.HORSES[team(false)[0]].coat;
   const showQ = () => {
-    const q = qs[qi]; phase = 'read'; pt = 0; sy = -80; chosen = -1;
-    travel = 10 + q.q.length / 12; rush = false;
+    const q = qs[qi]; phase = 'move'; pt = 0; sy = -80; chosen = -1;
+    travel = 12.5 + q.q.length / 12; rush = false;   // same total time as before, but the choices are on screen from the first moment
+    if (use3d) {
+      const xs = [0.21, 0.5, 0.79];
+      $('trainOpts').innerHTML = q.options.map((o, i) => `<button class="topt" data-i="${i}" style="left:${(xs[i] * 100).toFixed(1)}%;--c:${['#c43c2c', '#2f6fb0', '#2f8f4e'][i]}"><b>${'ABC'[i]}</b><span>${esc(o)}</span></button>`).join('');
+      $('trainOpts').querySelectorAll('.topt').forEach((b) => { b.onpointerdown = (e) => { e.preventDefault(); if (phase !== 'feedback') { const i = +b.dataset.i; if (lane === i) lock(); else { lane = i; sfx.tap(); } } }; });
+    }
     $('trainQ').hidden = false; $('trainFb').hidden = true;
     $('trainQ').innerHTML = `<span class="qn">${qi + 1} / ${qs.length}</span> ${esc(q.q)}`;
   };
@@ -669,9 +687,8 @@ function runTraining(ev) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const q = qs[qi];
     pt += dt;
-    if (phase === 'read' && pt > 2.5) { phase = 'move'; pt = 0; }
     if (phase === 'move' && rush) pt = Math.min(travel, pt + dt * travel / 0.35);
-    if (phase === 'move') { sy = -80 + (hy - 60 + 80) * Math.min(1, pt / travel); if (pt >= travel) {
+    if (phase === 'move') { sy = pt < 0.35 ? -80 + 180 * (pt / 0.35) : 100 + (hy - 60 - 100) * Math.min(1, (pt - 0.35) / (travel - 0.35)); if (pt >= travel) {
       chosen = lane; phase = 'feedback'; pt = 0;
       const ok = chosen === q.answer;
       if (ok) { score++; sfx.good(); hop = 0.5; } else sfx.bad();
@@ -680,12 +697,18 @@ function runTraining(ev) {
     } }
     if (phase === 'feedback' && pt > (chosen === q.answer ? 2.2 : 3.8)) {
       qi++;
-      if (qi >= qs.length) { window.removeEventListener('keydown', kd); trainKd = null; cv.onpointerdown = null; trainLoop = null; endTraining(ev, score, qs.length); return; }
+      if (qi >= qs.length) { window.removeEventListener('keydown', kd); trainKd = null; cv.onpointerdown = null; trainLoop = null; $('trainOpts').hidden = true; endTraining(ev, score, qs.length); return; }
       showQ();
     }
     px += (lanes[lane] - px) * Math.min(1, dt * 14);
     hop = Math.max(0, hop - dt);
-    // track
+    $('trainHud').textContent = `✔ ${score} / ${qs.length}`;
+    if (use3d) {
+      warmView.render(dt, { lane, t: phase === 'move' ? Math.min(1, pt / travel) : 1, phase, answer: q.answer, chosen, rush, ft: phase === 'feedback' ? pt : 0 });
+      $('trainOpts').querySelectorAll('.topt').forEach((b, i) => { b.className = 'topt' + (phase === 'feedback' ? (i === q.answer ? ' right' : i === chosen ? ' wrong' : ' dim') : i === lane ? ' sel' : ''); });
+      trainLoop = requestAnimationFrame(frame); return;
+    }
+    // track (flat fallback when 3D is not available)
     x.fillStyle = '#c9a46a'; x.fillRect(0, 0, W, Hh);
     x.fillStyle = '#7fae5a'; x.fillRect(0, 0, W * 0.12, Hh); x.fillRect(W * 0.88, 0, W * 0.12, Hh);
     x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 4; x.setLineDash([30, 30]); x.lineDashOffset = -(now / 1000 * (phase === 'move' ? 200 : 60)) % 60;
@@ -813,5 +836,5 @@ function boot() {
   }
   title();
 }
-window.__rome = { get S() { return S; }, get R() { return R; }, D };
+window.__rome = { get S() { return S; }, get R() { return R; }, D, training };
 boot();
