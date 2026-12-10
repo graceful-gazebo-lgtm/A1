@@ -595,3 +595,9 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .chase-quarry { z-index: 2; top: 168px; }
 .chase-decor { position: absolute; width: 160px; height: 150px; transform-origin: 50% 100%; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
 .chase-decor .ch-art { width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)) saturate(.9); }
+/* workshop: every part listed, scroll sideways; locked ones preview only */
+.ws-btns { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: thin; min-width: 0; flex: 1; }
+.ws-row { min-width: 0; }
+.ws-part { flex: none; white-space: nowrap; }
+.ws-part.locked { opacity: 0.6; border-style: dashed; font-size: 15px; }
+.ws-hint { min-height: 22px; text-align: center; color: var(--accent); font-size: 16px; }

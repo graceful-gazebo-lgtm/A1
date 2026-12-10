@@ -41,11 +41,11 @@ window.HUB_CATALOG = {
   // ---------- Jedi Trials ----------
   saber: {
     slots: {
-      emitter: [['classic_ring', 'Classic ring', 0], ['flared_shroud', 'Flared shroud', 0], ['curved_claw', 'Curved claw', 30], ['vented_emitter', 'Vented emitter', 'earn:Win Duel 1 in Chapter 3']],
-      switch: [['single_button', 'Single button', 0], ['double_slider', 'Double slider', 0], ['glowing_dial', 'Glowing dial', 25]],
-      grip: [['ribbed_rubber', 'Ribbed rubber', 0], ['wrapped_leather', 'Wrapped leather', 0], ['carved_wood', 'Carved wood', 25], ['ridged_metal', 'Ridged metal', 35]],
-      pommel: [['round_cap', 'Round cap', 0], ['spike', 'Spike', 0], ['ring', 'Ring', 25], ['flat_disc', 'Flat disc', 25]],
-      accents: [['none', 'None', 0], ['gold_bands', 'Gold bands', 0], ['belt_clip', 'Belt clip', 20], ['glowing_stripes', 'Glowing stripes', 30], ['dangling_charm', 'Dangling charm', 40]]
+      emitter: [['classic_ring', 'Classic ring', 0], ['flared_shroud', 'Flared shroud', 0], ['curved_claw', 'Curved claw', 30], ['vented_emitter', 'Vented emitter', 'earn:Win Duel 1 in Chapter 3'], ['slanted_cut', 'Slanted cut', 0], ['double_ring', 'Double ring', 20], ['tapered_nozzle', 'Tapered nozzle', 20], ['crown_prongs', 'Crown prongs', 25], ['crystal_window', 'Crystal window', 30], ['side_vents', 'Side vents', 35]],
+      switch: [['single_button', 'Single button', 0], ['double_slider', 'Double slider', 0], ['glowing_dial', 'Glowing dial', 25], ['toggle_lever', 'Toggle lever', 0], ['three_buttons', 'Three buttons', 20], ['gear_wheel', 'Gear wheel', 25], ['activation_strip', 'Glowing strip', 30]],
+      grip: [['ribbed_rubber', 'Ribbed rubber', 0], ['wrapped_leather', 'Wrapped leather', 0], ['carved_wood', 'Carved wood', 25], ['ridged_metal', 'Ridged metal', 35], ['t_tracks', 'T-tracks', 0], ['diamond_knurl', 'Diamond knurl', 20], ['braided_cord', 'Braided cord', 25], ['ivory_rings', 'Ivory and bronze', 30], ['crystal_window', 'Crystal windows', 35]],
+      pommel: [['round_cap', 'Round cap', 0], ['spike', 'Spike', 0], ['ring', 'Ring', 25], ['flat_disc', 'Flat disc', 25], ['stepped_cap', 'Stepped cap', 0], ['wing_guard', 'Wing guard', 25], ['lantern_cage', 'Lantern cage', 30], ['faceted_gem', 'Faceted gem', 35]],
+      accents: [['none', 'None', 0], ['gold_bands', 'Gold bands', 0], ['belt_clip', 'Belt clip', 20], ['glowing_stripes', 'Glowing stripes', 30], ['dangling_charm', 'Dangling charm', 40], ['leather_strap', 'Leather strap', 0], ['copper_wire', 'Copper wire', 20], ['crystal_studs', 'Crystal studs', 30], ['glow_rings', 'Glow rings', 30]]
     },
     slotNames: { emitter: 'Emitter', switch: 'Switch', grip: 'Grip', pommel: 'Pommel', accents: 'Accents' },
     metals: [['silver', 'Silver', '#c9ced6'], ['brass', 'Brass', '#c8a24a'], ['black', 'Black', '#3a3c44'], ['white', 'White', '#f2f2f2'], ['copper', 'Copper', '#c27a4a'], ['gold', 'Gold', '#e8c04a']],

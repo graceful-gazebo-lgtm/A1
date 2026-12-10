@@ -102,7 +102,8 @@ register('workshop', async (host, ctx) => {
   const preview = el('div', 'ws-preview');
   const panel = el('div', 'ws-panel');
   const go = el('button', 'btn primary ws-go', 'Assemble my saber');
-  wrap.appendChild(preview); wrap.appendChild(panel); g.area.appendChild(wrap); g.area.appendChild(go);
+  const hint = el('div', 'ws-hint');
+  wrap.appendChild(preview); wrap.appendChild(hint); wrap.appendChild(panel); g.area.appendChild(wrap); g.area.appendChild(go);
   const v3 = await view3d(preview);
   const draw = () => { if (v3) v3.set(saber); else preview.innerHTML = saberSVG(saber); };
   preview.classList.add(v3 ? 'three' : 'unlit');
@@ -111,9 +112,14 @@ register('workshop', async (host, ctx) => {
     const sec = el('div', 'ws-row');
     sec.appendChild(el('div', 'ws-label', cat.slotNames[slot]));
     const btns = el('div', 'ws-btns');
-    cat.slots[slot].filter((r) => owned(slot, r)).forEach((r) => {
-      const b = el('button', 'btn ws-part' + (saber[slot] === r[0] ? ' on' : ''), r[1]);
-      b.addEventListener('click', () => { saber[slot] = r[0]; btns.querySelectorAll('.ws-part').forEach((x) => x.classList.remove('on')); b.classList.add('on'); sfx.tap(); draw(); });
+    cat.slots[slot].forEach((r) => {
+      const mine = owned(slot, r);
+      const earn = typeof r[2] === 'string' ? r[2].replace(/^earn:/, '') : '';
+      const b = el('button', 'btn ws-part' + (saber[slot] === r[0] ? ' on' : '') + (mine ? '' : ' locked'), mine ? r[1] : '\u{1F512} ' + r[1] + (earn ? '' : ' \u00B7 ' + r[2] + '\u{1F48E}'));
+      b.addEventListener('click', () => {
+        if (!mine) { hint.textContent = earn ? r[1] + ': ' + earn + ' to unlock it.' : r[1] + ' is in the hub shop for ' + r[2] + ' Gems. Earn Gems on your quest!'; if (v3) v3.set(Object.assign({}, saber, { [slot]: r[0] })); sfx.tap(); return; }
+        hint.textContent = ''; saber[slot] = r[0]; btns.querySelectorAll('.ws-part').forEach((x) => x.classList.remove('on')); b.classList.add('on'); sfx.tap(); draw();
+      });
       btns.appendChild(b);
     });
     sec.appendChild(btns); panel.appendChild(sec);
@@ -133,7 +139,7 @@ register('workshop', async (host, ctx) => {
   await new Promise((res) => go.addEventListener('click', res, { once: true }));
 
   // Assemble: parts float together (simple 2D animation until the 3D workshop lands)
-  panel.remove(); go.remove();
+  panel.remove(); go.remove(); hint.remove(); draw();
   if (v3) v3.assemble(); else preview.classList.add('assemble');
   sfx.whoosh();
   await wait(1400);
