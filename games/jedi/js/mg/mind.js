@@ -84,9 +84,116 @@ function meditation(id, cfg) {
     return 'win';
   });
 }
-meditation('calm_mind', { title: 'Calm Mind', doneText: 'Your heart slows down. Now, how will you answer?' });
-meditation('focus_fire', { title: 'Focus the Fire', doneText: 'Power hums inside you. Now, how will you answer?' });
-meditation('mirror_cave', { title: 'The Mirror Cave', how: 'The cave is dark and strange. Hold to breathe in, let go to breathe out. 3 slow breaths before you look into the mirror.', doneTitle: 'The mirror glows', doneText: 'Something is moving inside the crystal...' });
+// ---------- Force Lift: one slow breath, then levitate an object through moving gaps and set it down gently ----------
+// Hold anywhere to lift, let go to let it sink. Bump a pillar and you lose a focus point; land too hard and it thuds.
+const LIFT_LEVELS = [
+  { vx: 110, gates: [{ x: 330, gy: 190, h: 210 }, { x: 640, gy: 330, h: 210 }], land: 190 },
+  { vx: 125, gates: [{ x: 300, gy: 250, h: 190, amp: 70, w: 1.1 }, { x: 520, gy: 200, h: 190, amp: 80, w: 1.3, ph: 2 }, { x: 740, gy: 300, h: 190, amp: 70, w: 1.0, ph: 4 }], land: 170 },
+  { vx: 140, gates: [{ x: 280, gy: 260, h: 170, amp: 100, w: 1.5 }, { x: 470, gy: 220, h: 165, amp: 110, w: 1.3, ph: 1.6 }, { x: 650, gy: 280, h: 160, amp: 110, w: 1.7, ph: 3.4 }, { x: 800, gy: 240, h: 165, amp: 80, w: 1.2, ph: 5 }], land: 150 },
+];
+function forceLift(id, cfg) {
+  register(id, async (host, ctx) => {
+    const dark = ctx.side === 'dark';
+    const g = shell(host, { title: cfg.title, how: cfg.how, side: ctx.side });
+    g.area.classList.add('lift-area', cfg.bg || (dark ? 'dark' : 'light'));
+    const W = 1080, H = 560, R = 38, PADX = 940, PADW = 120, PADH = 46;
+    const crystal = (window.Hub && Hub.progress('jedi').crystal) || ctx.story.variablesState['crystal'] || (dark ? 'red' : 'blue');
+    const objSrc = cfg.obj === 'crystal' ? 'assets/final/jedi_crystal_' + crystal + '.webp' : 'assets/final/jedi_prop_stone.webp';
+    const field = el('div', 'lift-field' + (dark ? ' dark' : ''));
+    field.innerHTML = '<div class="lift-breath"><div class="breath-guide"></div><p class="breath-word">Hold to breathe in</p></div>' +
+      '<div class="lift-pad"></div><div class="lift-focus"></div><img class="lift-obj" alt="" draggable="false">' +
+      '<div class="lift-glow"></div><p class="lift-tip"></p>';
+    g.area.appendChild(field);
+    const obj = field.querySelector('.lift-obj'), glow = field.querySelector('.lift-glow'), tip = field.querySelector('.lift-tip');
+    const focusEl = field.querySelector('.lift-focus'), pad = field.querySelector('.lift-pad'), breath = field.querySelector('.lift-breath');
+    obj.src = objSrc; if (cfg.obj === 'crystal') obj.classList.add('crystal');
+    pad.style.cssText = 'left:' + (PADX - PADW / 2) + 'px;width:' + PADW + 'px;height:' + PADH + 'px';
+    let holding = false;
+    field.addEventListener('pointerdown', (e) => { holding = true; e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => field.addEventListener(t, () => { holding = false; }));
+    g.hints(['Short taps hold it still. Holding the whole time makes it zoom up!', 'Watch the gap, not the stone. Get to the right height early.', 'To land softly, tap gently as it sinks onto the stand.']);
+    await g.ready();
+
+    // One slow breath first (no wrong answer).
+    const guide = breath.querySelector('.breath-guide'), word = breath.querySelector('.breath-word');
+    for (const phase of ['in', 'out']) {
+      word.textContent = phase === 'in' ? 'Breathe in... (hold)' : 'Breathe out... (let go)';
+      guide.className = 'breath-guide ' + phase; tone(phase === 'in' ? 330 : 262, 2.6, 'sine', 0.06);
+      await wait(2800);
+    }
+    breath.remove();
+
+    const hardK = ctx.hard ? 1.2 : 1;
+    let easy = 0; // eases after repeated misses
+    for (let lv = 0; lv < LIFT_LEVELS.length; lv++) {
+      const L = LIFT_LEVELS[lv];
+      g.status('Lift ' + (lv + 1) + ' of ' + LIFT_LEVELS.length);
+      field.querySelectorAll('.lift-gate').forEach((n) => n.remove());
+      const gates = L.gates.map((gt) => {
+        const top = el('div', 'lift-gate top'), bot = el('div', 'lift-gate bot');
+        top.style.left = bot.style.left = (gt.x - 30) + 'px'; field.appendChild(top); field.appendChild(bot);
+        return Object.assign({ top, bot, amp: 0, w: 1, ph: 0 }, gt, { h: gt.h + easy * 35 });
+      });
+      let done = false;
+      while (!done) {
+        let focus = 3, x = 70, y = 0, vy = 0, t = 0, mode = 'fly', last = performance.now(), bumpT = 0;
+        const vx = L.vx * hardK * (easy ? 0.8 : 1);
+        const drawFocus = () => { focusEl.innerHTML = '<span>Focus</span>' + [0, 1, 2].map((i) => '<i class="' + (i < focus ? 'on' : '') + '"></i>').join(''); };
+        drawFocus();
+        tip.textContent = lv === 0 ? 'Hold to lift it. Let go and it sinks.' : '';
+        const gapY = (gt) => gt.gy + gt.amp * Math.sin(t * gt.w * hardK + gt.ph);
+        const result = await new Promise((res) => {
+          const step = (now) => {
+            const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+            // vertical physics: steady pull down, the Force pushes up while holding
+            vy += (holding ? 1450 : -900) * dt; vy *= Math.pow(0.35, dt); vy = Math.max(-480, Math.min(420, vy));
+            y += vy * dt;
+            if (y > H - 2 * R - 10) { y = H - 2 * R - 10; vy = Math.min(vy, 0); }
+            const floor = x > PADX - PADW / 2 - R * 0.6 ? PADH : 0;
+            if (mode === 'fly') {
+              const nx = x + vx * dt;
+              // too low to clear the stand: wait for a lift
+              if (nx + R * 0.7 > PADX - PADW / 2 && y < PADH + 4) { tip.textContent = 'Lift it up onto the stand!'; }
+              else x = nx;
+              if (x >= PADX) { x = PADX; mode = 'land'; tip.textContent = 'Now set it down gently...'; }
+            }
+            if (y < floor) {
+              if (mode === 'land' && floor) {
+                if (vy < -L.land * (easy ? 1.3 : 1)) { y = floor; vy = 260; focus--; drawFocus(); sfx.bad(); tip.textContent = 'Thud! Softer...'; field.classList.add('shake'); setTimeout(() => field.classList.remove('shake'), 300); if (focus <= 0) return res(false); }
+                else { y = floor; return res(true); }
+              } else { y = floor; vy = Math.max(vy, 0); }
+            }
+            // pillars
+            for (const gt of gates) {
+              const gy = gapY(gt), lo = gy - gt.h / 2, hi = gy + gt.h / 2;
+              gt.bot.style.height = Math.max(0, lo) + 'px'; gt.top.style.height = Math.max(0, H - hi) + 'px';
+              const cy = y + R;
+              if (now > bumpT && Math.abs(x - gt.x) < 30 + R * 0.8 && (cy - R * 0.8 < lo || cy + R * 0.8 > hi)) {
+                focus--; drawFocus(); sfx.bad(); bumpT = now + 900; x = gt.x - 30 - R - 20; vy = 0;
+                field.classList.add('shake'); setTimeout(() => field.classList.remove('shake'), 300);
+                if (focus <= 0) return res(false);
+              }
+            }
+            obj.style.transform = 'translate(' + (x - R) + 'px,' + (H - y - 2 * R) + 'px) rotate(' + (Math.sin(t * 2) * 4 + vy * 0.01) + 'deg)';
+            glow.style.transform = 'translate(' + (x - R * 1.4) + 'px,' + (H - y - 2 * R * 1.2) + 'px)';
+            glow.classList.toggle('on', holding);
+            field.dataset.x = Math.round(x); field.dataset.y = Math.round(y); field.dataset.vy = Math.round(vy); field.dataset.mode = mode;
+            const nxt = gates.find((gt) => gt.x + 30 > x - R);
+            field.dataset.target = mode === 'land' || !nxt ? PADH + 70 : Math.round(gapY(nxt) - R);
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+        if (result) { sfx.good(); done = true; tip.textContent = ['Steady!', 'Smooth as a feather.', 'A true Force master!'][lv]; await wait(1000); }
+        else { easy = Math.min(2, easy + 1); await g.message('Your focus slipped', 'Breathe, and try that lift again. Small taps keep it steady.', 'Try again'); }
+      }
+    }
+    return g.finish(true, cfg.doneText);
+  });
+}
+forceLift('calm_mind', { title: 'Calm Mind', how: 'Take one slow breath. Then use the Force: hold anywhere to lift the stone, let go to let it sink. Float it through the gaps and set it down gently on the stand.', doneText: 'Your mind is calm and your Force is steady. Now, how will you answer?' });
+forceLift('focus_fire', { title: 'Focus the Fire', how: 'Breathe in your power. Then hold anywhere to lift the stone, let go to let it sink. Guide it through the gaps and set it down without a crash.', doneText: 'Power hums inside you, under control. Now, how will you answer?' });
+forceLift('mirror_cave', { title: 'The Mirror Cave', obj: 'crystal', bg: 'cave', how: 'The cave is dark and strange. Breathe once, then float your crystal through the shifting rocks to the mirror stand. Hold to lift, let go to sink.', doneText: 'The mirror glows. Something is moving inside the crystal...' });
 
 // ---------- Music crystals (Dec 10): each crystal is a real note, C D E F G A B C, like piano keys ----------
 // Round kinds: 'echo' = watch and listen, then play it back; 'ear' = listen only (the first note glows);

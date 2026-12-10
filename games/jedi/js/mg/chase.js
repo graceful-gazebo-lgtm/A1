@@ -43,8 +43,8 @@ register('market_chase', async (host, ctx) => {
   function jump() { if (jumping) return; jumping = true; runner.classList.add('jump'); sfx.whoosh(); setTimeout(() => { jumping = false; runner.classList.remove('jump'); }, 650); }
 
   // Perspective: things at distance z (1 = where Avi runs) are drawn at y = HZ + 380 / z, shrinking with distance.
-  const HZ = 200, VX = 540;
-  const proj = (laneW, z) => ({ x: VX + laneW * 240 / z, y: HZ + 380 / z, s: 1 / z });
+  const HZ = 250, VX = 540; // matches the painted street's vanishing point
+  const proj = (laneW, z) => ({ x: VX + laneW * 240 / z, y: HZ + 330 / z, s: 1 / z });
   // obstacle art (J-75): tall ones (dodge to another lane), low ones (jump). Some rows block every lane.
   const TALL = [[art('jedi_prop_cart', '🛒'), 'cart'], [art('jedi_prop_awning', '⛺'), 'awning']];
   const LOW = [[art('jedi_prop_crates', '📦'), 'crate'], [art('jedi_prop_dunebeast', '🦎'), 'lizard']];
@@ -110,7 +110,6 @@ register('market_chase', async (host, ctx) => {
     const speed = (racing || practicing) && !paused ? 7 : 0; // world units per second
     scroll += speed * dt; plane.style.backgroundPositionY = (scroll * 120) + 'px';
     dashGap += speed * dt; if (dashGap >= 1.2) { dashGap -= 1.2; spawnDash(12); }
-    decorGap += speed * dt; if (decorGap >= 1.6) { decorGap -= 1.6; spawnDecor(12); }
     for (let i = decor.length - 1; i >= 0; i--) {
       const d = decor[i]; d.z -= speed * dt;
       if (d.z < 0.5) { d.el.remove(); decor.splice(i, 1); continue; }

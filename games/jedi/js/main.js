@@ -507,11 +507,11 @@ function endChapter(n, after) {
 // ---------- Trial Hall (decision 17) and chapter select (decision 58) ----------
 const TRIAL_NAMES = {
   catch_scrap: 'Catch the Scrap', saber_drills: 'Saber Drills', blaster_deflect: 'Deflect the Bolts', bridge_stones: 'Force Blocks', crystal_call: 'Singing Crystals',
-  calm_mind: 'Calm Mind', focus_fire: 'Focus the Fire', riddles_tolla: "Tolla's Riddles", scroll_index: 'Scroll Index', bargain_brixx: "Brixx's Bargain", guard_trick: 'The Mind Trick',
+  calm_mind: 'Calm Mind', focus_fire: 'Focus the Fire', mirror_cave: 'The Mirror Cave', riddles_tolla: "Tolla's Riddles", scroll_index: 'Scroll Index', bargain_brixx: "Brixx's Bargain", guard_trick: 'The Mind Trick',
   hyperspace: 'Hyperspace Jump', logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "Guardian's Questions",
   duel_1: 'Duel 1', duel_2: 'Duel 2', duel_3: 'Final Duel', market_chase: 'Market Chase', starship: 'Convoy Battle', sentinels_1: 'Crystal Sentinels', sentinels_2: 'Sentinel Squad'
 };
-const NO_REPLAY = ['crystal_pick', 'workshop', 'mirror_cave', 'calm_mind', 'focus_fire'];
+const NO_REPLAY = ['crystal_pick', 'workshop'];
 function openHall(s) {
   side = s; setSide(s); show('hall');
   $('hall').querySelector('.hall-title').textContent = s === 'dark' ? 'The Dark Training Pit' : 'The Trial Hall';

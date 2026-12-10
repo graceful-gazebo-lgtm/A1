@@ -45,6 +45,7 @@
   "jedi_bg_chase_far.webp",
   "jedi_bg_chase_mid.webp",
   "jedi_bg_chase_near.webp",
+  "jedi_bg_chase_street.webp",
   "jedi_bg_cockpit_dark.webp",
   "jedi_bg_cockpit_light.webp",
   "jedi_bg_crystalcave_entry.webp",
@@ -307,6 +308,7 @@
   "jedi_ship_enemy_a.webp",
   "jedi_ship_enemy_b.webp",
   "jedi_ship_rival_kael.webp",
-  "jedi_ship_rival_sera.webp"
+  "jedi_ship_rival_sera.webp",
+  "jedi_tex_sand.webp"
  ]
 }

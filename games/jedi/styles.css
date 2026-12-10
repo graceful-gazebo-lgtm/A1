@@ -601,3 +601,35 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .ws-part { flex: none; white-space: nowrap; }
 .ws-part.locked { opacity: 0.6; border-style: dashed; font-size: 15px; }
 .ws-hint { min-height: 22px; text-align: center; color: var(--accent); font-size: 16px; }
+/* Force Lift (calm_mind / focus_fire / mirror_cave) */
+.lift-area { background: linear-gradient(rgba(10,14,30,.25), rgba(10,14,30,.5)), url("assets/final/jedi_bg_trialhall_light.webp") center / cover; border-radius: 12px; }
+.lift-area.dark { background-image: linear-gradient(rgba(20,8,10,.3), rgba(20,8,10,.55)), url("assets/final/jedi_bg_trialhall_dark.webp"); }
+.lift-area.cave { background-image: linear-gradient(rgba(8,10,24,.35), rgba(8,10,24,.6)), url("assets/final/jedi_bg_asteroid_mirror.webp"); }
+.lift-field { position: relative; width: 1080px; height: 560px; overflow: hidden; border-radius: 14px; border-bottom: 6px solid rgba(255,255,255,.18); cursor: pointer; }
+.lift-field.shake { animation: liftshake .3s; }
+@keyframes liftshake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.lift-obj { position: absolute; left: 0; top: 0; width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); pointer-events: none; will-change: transform; }
+.lift-obj.crystal { filter: drop-shadow(0 0 14px rgba(160,220,255,.9)); }
+.lift-glow { position: absolute; left: 0; top: 0; width: 106px; height: 106px; border-radius: 50%; background: radial-gradient(circle, rgba(140,210,255,.55), rgba(140,210,255,0) 70%); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.lift-field.dark .lift-glow { background: radial-gradient(circle, rgba(255,90,70,.55), rgba(255,90,70,0) 70%); }
+.lift-glow.on { opacity: 1; }
+.lift-gate { position: absolute; width: 60px; border-radius: 10px; background: linear-gradient(90deg, #5d5448, #8f8371 45%, #4a4238); box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 0 18px rgba(0,0,0,.4); pointer-events: none; }
+.lift-gate.top { top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.lift-gate.bot { bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.lift-area.cave .lift-gate { background: linear-gradient(90deg, #2b3550, #55688f 45%, #222a40); }
+.lift-pad { position: absolute; bottom: 0; border-radius: 10px 10px 0 0; background: linear-gradient(#cfd8e6, #7d8aa0); box-shadow: 0 -4px 18px rgba(140,210,255,.7); }
+.lift-field.dark .lift-pad { box-shadow: 0 -4px 18px rgba(255,90,70,.7); }
+.lift-focus { position: absolute; left: 16px; top: 12px; display: flex; gap: 8px; align-items: center; color: #fff; font-weight: 700; font-size: 18px; text-shadow: 0 1px 3px #000; }
+.lift-focus i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9fd6ff; }
+.lift-focus i.on { background: #9fd6ff; box-shadow: 0 0 10px #9fd6ff; }
+.lift-tip { position: absolute; left: 0; right: 0; top: 10px; margin: 0; text-align: center; color: #fff; font-size: 22px; font-weight: 700; text-shadow: 0 2px 4px #000; pointer-events: none; }
+.lift-breath { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: rgba(8,10,24,.45); z-index: 3; pointer-events: none; }
+.lift-breath .breath-word { color: #fff; font-size: 26px; text-shadow: 0 2px 4px #000; }
+/* Market chase v3 (Dec 10): Julian's painted street; vanishing point (843,378) of 1586x992 mapped to (540,250) */
+.chase { background: url("assets/final/jedi_bg_chase_street.webp") -75px -26px / 1158px 724px no-repeat; }
+.chase-sky, .chase-stalls, .chase-ground, .chase-haze { display: none; }
+.chase-dash { background: rgba(110,60,25,.22); }
+.chase-quarry { top: 205px; }
+.lift-tip { z-index: 4; left: 50%; right: auto; transform: translateX(-50%); top: 12px; padding: 6px 16px; border-radius: 20px; background: rgba(8,10,24,.6); white-space: nowrap; }
+.lift-tip:empty { display: none; }
+.lift-focus { z-index: 4; padding: 4px 10px; border-radius: 16px; background: rgba(8,10,24,.5); }
