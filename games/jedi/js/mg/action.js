@@ -3,6 +3,7 @@ import { register } from '../minigames.js';
 import { shell, wait, el, stagePoint } from './shell.js';
 import { sfx } from '../sfx.js';
 import { createJediAvi } from '../avi3d.js';
+import { createOrb } from '../orb3d.js';
 
 // ---------- Catch the Scrap: tap falling tools to stop them with the Force ----------
 register('catch_scrap', async (host, ctx) => {
@@ -59,7 +60,7 @@ function drills(id, opts) {
     });
     const ring = el('div', 'drill-ring');
     ring.innerHTML = '<div class="drill-avi"><div class="drill-saber"></div></div>' +
-      '<div class="drill-orb"><img src="assets/final/jedi_enemy_' + (dark ? 'drone' : 'remote') + '.webp" alt="" onerror="this.replaceWith(\'◎\')"><i class="charge"></i></div>' +
+      '<div class="drill-orb"><img src="assets/final/jedi_enemy_' + (dark ? 'drone' : 'remote') + '.webp" alt="" onerror="this.replaceWith(\'◎\')"><canvas class="orb-3d"></canvas><i class="charge"></i></div>' +
       DIRS.map((d) => '<button class="drill-pad ' + d + '" data-d="' + d + '"></button>').join('') +
       '<div class="drill-pop" hidden></div>';
     g.area.classList.add('drill-area', dark ? 'dark' : 'light');
@@ -74,8 +75,12 @@ function drills(id, opts) {
       avi = a; ring.classList.add('has3d');
     });
 
+    // 3D orb (light side: Julian's training orb); the 2D picture stays if WebGL can't start
+    let orb3 = null;
+    if (!dark) createOrb(orb.querySelector('.orb-3d'), {}).then((o) => { if (o && orb.isConnected) { orb3 = o; orb.classList.add('is3d'); orb3.face(380 - orbX, 470 - orbY); } });
+    const orbMode = (m) => { orb.classList.toggle('glow', m === 'charge'); orb.classList.toggle('fire', m === 'fire'); if (orb3) orb3.glow(m); };
     let orbX = 380, orbY = 40, relaxT = 0, held = null, heldAt = 0, alive = true, inFlight = false;
-    const moveOrb = (x, y, ms) => { orbX = x; orbY = y; orb.style.transition = 'left ' + ms + 'ms ease-in-out, top ' + ms + 'ms ease-in-out'; orb.style.left = (x - 55) + 'px'; orb.style.top = (y - 55) + 'px'; };
+    const moveOrb = (x, y, ms) => { orbX = x; orbY = y; orb.style.transition = 'left ' + ms + 'ms ease-in-out, top ' + ms + 'ms ease-in-out'; orb.style.left = (x - 55) + 'px'; orb.style.top = (y - 55) + 'px'; if (orb3) orb3.face(380 - x, 470 - y); };
     moveOrb(380, 40, 0);
     const block = (d) => {
       saber.className = 'drill-saber ' + d; held = d; heldAt = performance.now();
@@ -118,16 +123,16 @@ function drills(id, opts) {
       const s = SPOTS[dir][Math.floor(Math.random() * 3)];
       moveOrb(s[0], s[1], 420); await wait(440);
       if (trick) { // fake-out: glows on one side, then darts to the real one
-        orb.classList.add('glow'); sfx.tap(); await wait(warn * 0.6); orb.classList.remove('glow');
+        orbMode('charge'); sfx.tap(); await wait(warn * 0.6); orbMode('idle');
         const others = DIRS.filter((d) => d !== dir); const real = others[Math.floor(Math.random() * 2)]; dir = real;
         const s2 = SPOTS[dir][Math.floor(Math.random() * 3)]; moveOrb(s2[0], s2[1], 300); await wait(320);
       }
-      orb.classList.add('glow'); sfx.tap(); await wait(warn); orb.classList.remove('glow');
-      orb.classList.add('fire'); sfx.zap();
+      orbMode('charge'); sfx.tap(); await wait(warn);
+      orbMode('fire'); sfx.zap();
       const firedAt = performance.now(); inFlight = true; clearTimeout(relaxT);
       const [ax, ay] = AIM[dir];
       await flyBolt(orbX, orbY, ax, ay, win);
-      orb.classList.remove('fire'); inFlight = false; relax(450);
+      orbMode('idle'); inFlight = false; relax(450);
       const ok = held === dir && heldAt >= firedAt - warn * 0.5;
       if (!ok) { sfx.bad(); ring.classList.add('hit-bad'); if (avi) avi.hit(false); showPop('Ouch!', 'bad'); setTimeout(() => ring.classList.remove('hit-bad'), 250); return { ok: false }; }
       const perfect = heldAt >= firedAt + win * 0.6;
@@ -135,7 +140,7 @@ function drills(id, opts) {
       if (perfect) {
         showPop('Perfect!', 'good');
         await flyBolt(ax, ay, orbX, orbY, 260, 'back');
-        orb.classList.add('spin'); sfx.zap(); setTimeout(() => orb.classList.remove('spin'), 700);
+        orb.classList.add('spin'); if (orb3) orb3.spin(); sfx.zap(); setTimeout(() => orb.classList.remove('spin'), 700);
       } else showPop('Blocked', 'ok');
       return { ok: true, perfect };
     };

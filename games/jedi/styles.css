@@ -527,3 +527,8 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 @keyframes popUp { from { transform: translate(-50%, -20%) scale(.7); opacity: 0; } 30% { opacity: 1; } }
 .drill-area { background: linear-gradient(rgba(10,14,30,.35), rgba(10,14,30,.55)), url("assets/final/jedi_bg_trialhall_light.webp") center / cover; border-radius: 12px; }
 .drill-area.dark { background-image: linear-gradient(rgba(20,8,10,.35), rgba(20,8,10,.55)), url("assets/final/jedi_bg_trialhall_dark.webp"); }
+.drill-orb .orb-3d { position: absolute; left: -15px; top: -25px; width: 140px; height: 160px; display: none; }
+.drill-orb.is3d .orb-3d { display: block; }
+.drill-orb.is3d img, .drill-orb.is3d .charge { display: none; }
+.drill-orb.is3d.spin img { display: none; }
+.drill-orb .orb-3d { filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
