@@ -81,14 +81,14 @@ function duel(id, base) {
       if (feint) setTimeout(() => { const others = pool.filter((x) => x !== dir); dir = others[Math.floor(Math.random() * others.length)]; tell(dir); sfx.tap(); }, warn * 0.55);
       setTimeout(() => {
         rivalEl.classList.add('strike-' + dir);
-        rv.set(ATTACK_POSE[dir], { mirror: dir === 'right' });
+        rv.set(ATTACK_POSE[dir]);
         let done = false;
         pending = (d) => { if (done) return; done = true; finish(d === dir); };
         const finish = (ok) => {
           pending = null; tell('none'); rivalEl.classList.remove('strike-left', 'strike-up', 'strike-right', 'strike-low');
           if (ok) { sfx.block(); arena.classList.add('flash-ok'); force++; }
           else if (shieldOn) { shieldOn = false; arena.classList.remove('shielded'); sfx.block(); arena.classList.add('flash-ok'); g.say('Your Force Shield caught it!'); }
-          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; me.set('stagger', { ms: 500 }); }
+          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; me.set('knockback', { ms: 500 }); }
           setTimeout(() => arena.classList.remove('flash-ok', 'flash-bad'), 220);
           drawHud(); resolve(ok);
         };

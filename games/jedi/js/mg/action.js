@@ -61,7 +61,6 @@ function drills(id, opts) {
     const ring = el('div', 'drill-ring');
     ring.innerHTML = '<div class="drill-avi"><div class="drill-saber"></div></div>' +
       '<div class="drill-orb"><img src="assets/final/jedi_enemy_' + (dark ? 'drone' : 'remote') + '.webp" alt="" onerror="this.replaceWith(\'◎\')"><canvas class="orb-3d"></canvas><i class="charge"></i></div>' +
-      DIRS.map((d) => '<button class="drill-pad ' + d + '" data-d="' + d + '"></button>').join('') +
       '<div class="drill-pop" hidden></div>';
     g.area.classList.add('drill-area', dark ? 'dark' : 'light');
     g.area.appendChild(ring);
@@ -79,22 +78,24 @@ function drills(id, opts) {
     let orb3 = null;
     if (!dark) createOrb(orb.querySelector('.orb-3d'), {}).then((o) => { if (o && orb.isConnected) { orb3 = o; orb.classList.add('is3d'); orb3.face(380 - orbX, 470 - orbY); } });
     const orbMode = (m) => { orb.classList.toggle('glow', m === 'charge'); orb.classList.toggle('fire', m === 'fire'); if (orb3) orb3.glow(m); };
-    let orbX = 380, orbY = 40, relaxT = 0, held = null, heldAt = 0, alive = true, inFlight = false;
+    let orbX = 380, orbY = 40, relaxT = 0, held = null, heldAt = 0, alive = true, inFlight = false, armedAt = 0;
     const moveOrb = (x, y, ms) => { orbX = x; orbY = y; orb.style.transition = 'left ' + ms + 'ms ease-in-out, top ' + ms + 'ms ease-in-out'; orb.style.left = (x - 55) + 'px'; orb.style.top = (y - 55) + 'px'; if (orb3) orb3.face(380 - x, 470 - y); };
     moveOrb(380, 40, 0);
     const block = (d) => {
       saber.className = 'drill-saber ' + d; held = d; heldAt = performance.now();
       if (avi) avi.pose(d);
-      clearTimeout(relaxT); if (!inFlight) relax(700);
+      clearTimeout(relaxT); if (!inFlight && !armedAt) relax(700); // hold the saber up while a shot is coming
       sfx.whoosh();
     };
     // The saber stays where it was swung while a bolt is flying, then drops back to guard
     function relax(ms) { clearTimeout(relaxT); relaxT = setTimeout(() => { if (avi) avi.pose('guard'); saber.className = 'drill-saber'; held = null; }, ms); }
-    ring.querySelectorAll('.drill-pad').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); block(b.dataset.d); }));
+    // A tap blocks toward wherever you tapped, measured from Avi (so tapping the orb or the bolt always works)
+    const AVI = [380, 330];
+    const tapDir = (x, y) => { const dx = x - AVI[0], dy = y - AVI[1]; if (dy < 0 && Math.abs(dx) < -dy * 0.6) return 'up'; return dx < 0 ? 'left' : 'right'; };
     let sx = 0, sy = 0;
-    ring.addEventListener('pointerdown', (e) => { const p = stagePoint(e, g.area); sx = p.x; sy = p.y; });
+    ring.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = stagePoint(e, ring); sx = p.x; sy = p.y; block(tapDir(p.x, p.y)); });
     ring.addEventListener('pointerup', (e) => {
-      const p = stagePoint(e, g.area), dx = p.x - sx, dy = p.y - sy;
+      const p = stagePoint(e, ring), dx = p.x - sx, dy = p.y - sy;
       if (Math.hypot(dx, dy) < 40) return;
       block(Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx < 0 ? 'left' : 'right') : 'up');
     });
@@ -122,6 +123,7 @@ function drills(id, opts) {
     const shot = async (dir, warn, win, trick) => {
       const s = SPOTS[dir][Math.floor(Math.random() * 3)];
       moveOrb(s[0], s[1], 420); await wait(440);
+      armedAt = performance.now(); held = null;
       if (trick) { // fake-out: glows on one side, then darts to the real one
         orbMode('charge'); sfx.tap(); await wait(warn * 0.6); orbMode('idle');
         const others = DIRS.filter((d) => d !== dir); const real = others[Math.floor(Math.random() * 2)]; dir = real;
@@ -132,8 +134,9 @@ function drills(id, opts) {
       const firedAt = performance.now(); inFlight = true; clearTimeout(relaxT);
       const [ax, ay] = AIM[dir];
       await flyBolt(orbX, orbY, ax, ay, win);
-      orbMode('idle'); inFlight = false; relax(450);
-      const ok = held === dir && heldAt >= firedAt - warn * 0.5;
+      orbMode('idle'); inFlight = false;
+      const ok = held === dir && heldAt >= armedAt;
+      armedAt = 0; relax(450);
       if (!ok) { sfx.bad(); ring.classList.add('hit-bad'); if (avi) avi.hit(false); showPop('Ouch!', 'bad'); setTimeout(() => ring.classList.remove('hit-bad'), 250); return { ok: false }; }
       const perfect = heldAt >= firedAt + win * 0.6;
       sfx.block(); ring.classList.add('hit-ok'); setTimeout(() => ring.classList.remove('hit-ok'), 250);
