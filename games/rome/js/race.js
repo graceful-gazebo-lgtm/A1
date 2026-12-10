@@ -22,6 +22,7 @@ export async function createRace(container, cfg, hooks) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
+  await G.preloadKit();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
@@ -236,7 +237,7 @@ export async function createRace(container, cfg, hooks) {
       if (phase === 'ready') { A.judge.cloth.position.y = 7.2 + Math.sin(t * 6) * 0.05; }
       if (clothDrop > 0) { clothDrop += dt; A.judge.cloth.position.y = Math.max(5.4, 7.2 - clothDrop * 5); A.judge.cloth.rotation.z = clothDrop * 4; }
     }
-    if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
+    if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; if (!g.userData.glb) g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
     if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.position.set(p.x, a.y, p.z); ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
     if (rain) { rain.position.copy(camera.position); const pa = rain.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { let y = pa.getY(i) - 26 * dt; if (y < -6) y += 30; pa.setY(i, y); pa.setY(i + 1, y + 0.9); } pa.needsUpdate = true; }
 
@@ -303,7 +304,7 @@ export async function createRace(container, cfg, hooks) {
   hooks.onReady && hooks.onReady();
 
   return {
-    sim,
+    sim, _arena: arena,
     input,
     setInput(k, v) { input[k] = v; },
     pause(on) { paused = on; if (!on) last = performance.now(); },

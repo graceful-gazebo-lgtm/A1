@@ -158,6 +158,7 @@ export class Sim {
       let dd = c.vd * dt;
       if (T.isCurve(c.s)) dd += (c.v * c.v / T.R) * 0.016 * (1.3 - 0.1 * c.han) * dt; // gentle outward drift; steering help keeps it small
       if (this.wind && T.at(c.s).seg === 2) dd += 0.9 * dt;
+      if (c.s - TUNE.back < T.startS - 2.1) { dd = 0; c.vd = 0; } // still inside the starting stall: go straight out
       c.d += dd;
       // walls: the inner curb by the spina and the outer wall
       const minD = -W / 2 + 0.2 + c.width / 2, maxD = W / 2 - 0.1 - c.width / 2;

@@ -178,3 +178,36 @@ export async function buildViewDriver(q) {
   for (let i = 0; i < names.length; i++) { const d = await buildDriverGLB(D[names[i]], ['#2f8f4e', '#e8e4dc', '#c43c2c', '#2f6fb0', '#fff'][i % 5]); d.position.x = (i - (names.length - 1) / 2) * 0.7; g.add(d); }
   return g;
 }
+
+// ---------------------------------------------------------------- stadium kit (models/arena.glb)
+// Pieces: Pier, Arch (one lane wide, 3.5 m), Door (leaf, hinge at x=0), Meta, Statue. Built across X, facing +Z.
+// buildKit bakes each piece's material colour (or a tint by material name) into vertex colours and merges
+// everything into ONE mesh, so a whole row of arches is a single draw call.
+let kit = null;
+export async function preloadKit() { try { kit = await load('arena'); } catch (e) { kit = null; } return !!kit; }
+export function kitReady() { return !!kit; }
+const kitMat = () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); paintify(m, { grain: [1.3, 1.3, 1.3], amt: 0.16, rim: 0.1 }); return m; };
+export function buildKit(parts) {
+  const pos = [], nrm = [], col = [];
+  const tmp = new THREE.Matrix4(), c = new THREE.Color();
+  for (const p of parts) {
+    const src = kit.scene.getObjectByName(p.name); if (!src) continue;
+    src.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(src.matrixWorld).invert();
+    src.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+      g.applyMatrix4(tmp.multiplyMatrices(p.m, tmp.clone().multiplyMatrices(inv, o.matrixWorld)));
+      const mn = o.material.name, base = (p.tint && p.tint[mn]) ? c.set(p.tint[mn]) : c.copy(o.material.color);
+      const P = g.attributes.position, N = g.attributes.normal, V = g.attributes.color;
+      for (let i = 0; i < P.count; i++) {
+        pos.push(P.getX(i), P.getY(i), P.getZ(i)); nrm.push(N.getX(i), N.getY(i), N.getZ(i));
+        const k = V ? V.getX(i) : 1; col.push(base.r * k, base.g * k, base.b * k);
+      }
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, kitMat()); m.userData.noMerge = true; return m;
+}
+export const kitMatrix = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz));

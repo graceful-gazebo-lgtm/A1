@@ -1,6 +1,7 @@
 // Arena builder for the Roman circus (sky, track, spina, stands, crowd, props).
 import * as THREE from '../../../vendor/three.module.min.js';
 import * as M from './models.js';
+import * as G from './glbmodels.js';
 import { Track } from './path.js';
 export { Track };
 
@@ -115,13 +116,17 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   if (arenaId === 'village') {
     root.add(M.mesh(new THREE.BoxGeometry(spLen, 0.6, spW), '#8a7a5a', 0, 0.3, 0));
   } else {
-    root.add(M.mesh(new THREE.BoxGeometry(spLen, 1.6, spW), stone, 0, 0.8, 0));
-    root.add(M.mesh(new THREE.BoxGeometry(spLen - 4, 0.12, spW - 3), arenaId === 'antioch' ? '#2a4a7a' : '#4a9ac8', 0, 1.62, 0));
+    { const bt = blockTexture(stone); bt.repeat.set(spLen / 6, 0.8); const sp = new THREE.Mesh(new THREE.BoxGeometry(spLen, 1.6, spW), new THREE.MeshLambertMaterial({ map: bt })); sp.position.y = 0.8; sp.userData.noMerge = true; root.add(sp); }
+    root.add(M.mesh(new THREE.BoxGeometry(spLen + 0.5, 0.22, spW + 0.5), shadeHex(stone, 0.88), 0, 1.55, 0));
+    root.add(M.mesh(new THREE.BoxGeometry(spLen + 0.6, 0.3, spW + 0.6), shadeHex(stone, 0.8), 0, 0.15, 0));
+    root.add(M.mesh(new THREE.BoxGeometry(spLen - 4, 0.12, spW - 3), arenaId === 'antioch' ? '#2a4a7a' : '#4a9ac8', 0, 1.7, 0));
   }
   // metae (turning posts) at each end
   for (const sx of [-1, 1]) {
+    const mx = sx * (L / 2 + innerR - 3);
+    if (arenaId !== 'village' && G.kitReady()) { root.add(G.buildKit([{ name: 'Meta', m: G.kitMatrix(mx, 0, 0), tint: { Stone: stone } }])); continue; }
     const m = arenaId === 'village' ? villagePost() : M.buildMeta();
-    m.position.set(sx * (L / 2 + innerR - 3), 0, 0); root.add(m);
+    m.position.set(mx, 0, 0); root.add(m);
   }
   // spina decorations
   if (arenaId === 'rome' || arenaId === 'antioch' || arenaId === 'alexandria') {
@@ -129,7 +134,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     const eggs = M.buildLapCounter('egg'); eggs.position.set(-L * 0.3, 1.6, 0); root.add(eggs);
     const dol = M.buildLapCounter('dolphin'); dol.position.set(L * 0.3, 1.6, 0); root.add(dol);
     anim.counters.push(eggs, dol); keep.push(...eggs.userData.items, ...dol.userData.items);
-    for (const x of [-L * 0.15, L * 0.15]) { const st = statue(); st.position.set(x, 1.6, 0); root.add(st); }
+    if (G.kitReady()) root.add(G.buildKit([-L * 0.15, L * 0.15].map((x) => ({ name: 'Statue', m: G.kitMatrix(x, 1.6, 0, Math.PI / 2) }))));
+    else for (const x of [-L * 0.15, L * 0.15]) { const st = statue(); st.position.set(x, 1.6, 0); root.add(st); }
   }
   if (arenaId === 'village') {
     const eggs = M.buildLapCounter('egg'); eggs.position.set(0, 0.6, 0); eggs.scale.setScalar(0.8); root.add(eggs); anim.counters.push(eggs); keep.push(...eggs.userData.items);
@@ -155,6 +161,8 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   } else {
     const wallCol = arenaId === 'rome' ? '#c8b896' : stone;
     root.add(fenceRibbon(track, outerD + 0.4, 1.4, 0.6, wallCol));
+    { const pw = texWall(track, outerD + 0.08, 0, 1.42, podiumTexture(wallCol), 9, THREE.DoubleSide); root.add(pw); }
+    root.add(ribbonBlock(track, outerD - 0.04, outerD + 0.8, 1.56, shadeHex(wallCol, 1.04), 1.4));
     const tiers = arenaId === 'rome' ? 6 : arenaId === 'antioch' ? 5 : 4;
     for (let i = 0; i < tiers; i++) root.add(ribbonBlock(track, outerD + 1.4 + i * 1.6, outerD + 1.4 + (i + 1) * 1.6, 1.0 + i * 0.8, i % 2 ? shadeHex(wallCol, 0.92) : wallCol));
     addCrowd(root, track, { d0: outerD + 2.1, rows: tiers, step: 1.6, rise: 0.8, base: 1.0, density: arenaId === 'rome' ? 0.9 : arenaId === 'antioch' ? 0.8 : 0.55, cols: crowdCols });
@@ -164,7 +172,10 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     back.material.map.repeat.set(Math.round(track.P / 14), 1); back.userData.noMerge = true; root.add(back);
     // arches along the top
     const topY = 1.0 + tiers * 0.8 + (arenaId === 'rome' ? 9 : 6);
-    for (let s = 0; s < track.P; s += 9) { const p = track.pos(s, backD + 6.4); root.add(M.mesh(new THREE.BoxGeometry(1.2, 4, 1.2), wallCol, p.x, topY + 2, p.z)); }
+    // an arcade along the top (sky shows through the arches) and striped awnings over the upper rows
+    root.add(texWall(track, backD + 6.4, topY, topY + 4.2, arcadeTexture(wallCol), 7, THREE.DoubleSide, true));
+    { const aw = ribbonWall(track, backD + 6.2, topY + 4.4, topY + 2.4, backD + 0.5, new THREE.MeshLambertMaterial({ map: awningTexture(), side: THREE.DoubleSide, alphaTest: 0.5 })); aw.material.map.repeat.set(Math.round(track.P / 8), 1); aw.userData.noMerge = true; root.add(aw); }
+    for (let s = 0; s < track.P; s += 16) { const p = track.pos(s, backD + 0.7); root.add(M.mesh(new THREE.CylinderGeometry(0.12, 0.14, topY - 4 + 2.6 - (1.0 + tiers * 0.8) + 4, 6), '#7a5230', p.x, (topY + 2.4 + 1.0 + tiers * 0.8) / 2, p.z)); }
     root.add(ribbonBlock(track, backD + 5.6, backD + 7.2, topY + 4.8, shadeHex(wallCol, 0.95), topY + 4));
     // banners in the four faction colours
     for (let s = 6, i = 0; s < track.P; s += 22, i++) { const b = M.buildBanner(['#c43c2c', '#2f6fb0', '#2f8f4e', '#f4efe6'][i % 4]); const p = track.pos(s, outerD + 0.5); b.position.set(p.x, 1.4, p.z); b.rotation.y = track.heading(s); root.add(b); anim.flags.push(b.userData.flag); keep.push(b.userData.flag); }
@@ -203,6 +214,23 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   {
     const gs = track.startS - 2.6, h = track.heading(gs);
     const lanes = 4, lw = W / lanes;
+    if (G.kitReady()) {
+      // arched stone stalls from the Blender kit, one per lane, with red lattice doors that swing open forward
+      const ry = h, parts = [], village = arenaId === 'village';
+      const tint = village ? { Stone: '#b08a5a', Trim: '#8a6a44', Paint: '#c43c2c' } : { Stone: stone, Trim: shadeHex(stone, 0.86) };
+      const fac = ['#c43c2c', '#2f6fb0', '#2f8f4e', '#f4efe6'];
+      for (let i = 0; i <= lanes; i++) { const p = track.pos(gs, -W / 2 + i * lw); parts.push({ name: 'Pier', m: G.kitMatrix(p.x, 0, p.z, ry), tint }); }
+      for (let i = 0; i < lanes; i++) { const p = track.pos(gs, -W / 2 + (i + 0.5) * lw); parts.push({ name: 'Arch', m: G.kitMatrix(p.x, 0, p.z, ry, lw / 3.5, 1, 1), tint: Object.assign({}, tint, { Paint: fac[i] }) }); }
+      root.add(G.buildKit(parts));
+      const leaf = (lw - 0.8) / 2 / 1.33;
+      for (let i = 0; i < lanes; i++) for (const side of [0, 1]) {
+        const d = -W / 2 + i * lw + (side ? lw - 0.4 : 0.4), p = track.pos(gs, d);
+        const piv = new THREE.Group(); piv.position.set(p.x, 0, p.z); piv.rotation.y = ry;
+        const door = G.buildKit([{ name: 'Door', m: G.kitMatrix(0, 0, 0, side ? Math.PI : 0, leaf, 1, 1), tint: village ? { DoorPaint: '#a0703a' } : null }]);
+        const hold = new THREE.Group(); hold.add(door); piv.add(hold);
+        piv.userData.side = side; piv.userData.glb = true; root.add(piv); anim.gates.push(piv); keep.push(piv);
+      }
+    } else {
     const frame = new THREE.Group();
     for (let i = 0; i <= lanes; i++) {
       const d = -W / 2 + i * lw, p = track.pos(gs, d);
@@ -215,6 +243,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
       const piv = new THREE.Group(); piv.position.set(p.x, 0, p.z); piv.rotation.y = h + Math.PI / 2;
       const door = M.mesh(new THREE.BoxGeometry(lw / 2 - 0.1, 2.6, 0.12), arenaId === 'village' ? '#a0703a' : '#8a3a2a', (side ? -1 : 1) * (lw / 4), 1.4, 0);
       piv.add(door); piv.userData.side = side; root.add(piv); anim.gates.push(piv); keep.push(piv);
+    }
     }
     // judge's box with the white cloth (mappa)
     const jp = track.pos(track.startS, outerD + 2.5);
@@ -234,6 +263,69 @@ export function buildArena(scene, track, arenaId, opts = {}) {
 
   M.collapseTree(root, keep);
   return { root, anim, sun, hemi, sky, time: t };
+}
+
+
+// ---------- hand-painted canvas textures for the stadium (soft colour, rounded shapes, no hard noise)
+const canvasTex = (w, h, draw, rep = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+const blot = (x, cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col.replace(')', `,${a})`).replace('rgb', 'rgba')); g.addColorStop(1, col.replace(')', ',0)').replace('rgb', 'rgba')); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); };
+const rgb = (hex, k = 1) => { const c = new THREE.Color(hex).convertLinearToSRGB(); return `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`; };
+function blockTexture(stone) {
+  return canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = rgb(stone); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) blot(x, Math.random() * w, Math.random() * h, 10 + Math.random() * 26, rgb(stone, Math.random() < 0.5 ? 0.9 : 1.06), 0.35);
+    x.strokeStyle = rgb(stone, 0.78); x.lineWidth = 2.5; x.lineCap = 'round';
+    for (let r = 0; r < 4; r++) { const y = r * 32; x.beginPath(); x.moveTo(0, y + 1); x.lineTo(w, y + 1); x.stroke(); for (let k = 0; k < 4; k++) { const bx = k * 64 + (r % 2) * 32; x.beginPath(); x.moveTo(bx, y + 2); x.lineTo(bx, y + 31); x.stroke(); } }
+    x.strokeStyle = rgb(stone, 1.12); x.lineWidth = 1.5; for (let r = 0; r < 4; r++) { x.beginPath(); x.moveTo(0, r * 32 + 4); x.lineTo(w, r * 32 + 4); x.stroke(); }
+  });
+}
+function podiumTexture(stone) {
+  // the low wall in front of the crowd: plinth, framed painted panels, a red band and a rounded coping
+  return canvasTex(512, 128, (x, w, h) => {
+    x.fillStyle = rgb(stone); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 50; i++) blot(x, Math.random() * w, Math.random() * h, 14 + Math.random() * 30, rgb(stone, Math.random() < 0.5 ? 0.92 : 1.05), 0.35);
+    x.fillStyle = rgb(stone, 0.8); x.fillRect(0, 104, w, 24);
+    x.fillStyle = '#b8402e'; x.fillRect(0, 14, w, 12); x.fillStyle = rgb(stone, 1.1); x.fillRect(0, 0, w, 10);
+    for (let k = 0; k < 4; k++) {
+      const px = k * 128 + 14; x.fillStyle = 'rgba(70,40,20,0.12)'; x.fillRect(px + 3, 37, 100, 60);
+      x.fillStyle = rgb(stone, 1.06); x.fillRect(px, 34, 100, 60); x.strokeStyle = '#c8923e'; x.lineWidth = 3; x.strokeRect(px + 5, 39, 90, 50);
+      x.strokeStyle = '#5a8a3a'; x.lineWidth = 5; x.beginPath(); x.moveTo(px + 14, 50); x.quadraticCurveTo(px + 50, 84, px + 86, 50); x.stroke();
+      x.fillStyle = '#6aa040'; for (let j = 0; j < 7; j++) { const t = j / 6, lx = px + 14 + t * 72, ly = 50 + Math.sin(t * Math.PI) * 17; x.beginPath(); x.ellipse(lx, ly, 6, 3, t * 2 - 1, 0, 7); x.fill(); }
+      x.fillStyle = '#c43c2c'; x.beginPath(); x.arc(px + 50, 67, 4, 0, 7); x.fill();
+    }
+  });
+}
+function awningTexture() {
+  return canvasTex(256, 64, (x, w, h) => {
+    for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? '#f4ead6' : '#c8463a'; x.fillRect(k * 32, 0, 32, h); }
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,20,10,0.25)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    // scalloped hem: cut half-circles out of the bottom edge
+    x.globalCompositeOperation = 'destination-out'; for (let k = 0; k <= 16; k++) { x.beginPath(); x.arc(k * 16, h + 3, 8, 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over';
+  });
+}
+function arcadeTexture(stone) {
+  // a row of round arches with the sky showing through (alpha cut-outs)
+  return canvasTex(256, 128, (x, w, h) => {
+    x.fillStyle = rgb(stone); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) blot(x, Math.random() * w, Math.random() * h, 14 + Math.random() * 20, rgb(stone, Math.random() < 0.5 ? 0.9 : 1.05), 0.35);
+    x.fillStyle = rgb(stone, 0.82); x.fillRect(0, 0, w, 10); x.fillRect(0, h - 12, w, 12);
+    for (let k = 0; k < 2; k++) { const cx = k * 128 + 64; x.strokeStyle = rgb(stone, 0.8); x.lineWidth = 8; x.beginPath(); x.arc(cx, 60, 38, Math.PI, 0); x.lineTo(cx + 38, 112); x.moveTo(cx - 38, 112); x.lineTo(cx - 38, 60); x.stroke(); }
+    x.globalCompositeOperation = 'destination-out';
+    for (let k = 0; k < 2; k++) { const cx = k * 128 + 64; x.beginPath(); x.arc(cx, 60, 34, Math.PI, 0); x.lineTo(cx + 34, 116); x.lineTo(cx - 34, 116); x.closePath(); x.fill(); }
+    x.globalCompositeOperation = 'source-over';
+  });
+}
+// a vertical wall face along the track at offset d with a texture repeated every `rep` metres (faces the track)
+function texWall(track, d, y0, y1, tex, rep, side = THREE.FrontSide, alpha = false) {
+  const n = Math.ceil(track.P / 2), pos = [], uv = [], idx = [], v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const s = i * track.P / n; track.pos(s, d, v);
+    pos.push(v.x, y0, v.z, v.x, y1, v.z); uv.push(s / rep, 0, s / rep, 1);
+    if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, side, alphaTest: alpha ? 0.5 : 0, transparent: false }));
+  m.userData.noMerge = true; return m;
 }
 
 function shadeHex(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }
