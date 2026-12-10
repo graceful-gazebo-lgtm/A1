@@ -56,7 +56,10 @@
     // Paints a scene background onto an element.
     bg(el, id) {
       const u = Art.url('greece_bg_island_' + id) || Art.url('greece_bg_' + id);
-      if (u) { el.style.background = '#000 url(' + u + ') center/' + (id === 'seamap' ? '100% 100%' : 'cover') + ' no-repeat'; return; }
+      if (u) {
+        if (id === 'seamap') { el.style.background = '#000 url(' + u + ') center/100% 100% no-repeat'; el.classList.remove('kb'); return; }
+        el.style.background = '#000 url(' + u + ') no-repeat'; el.style.backgroundSize = 'auto 108%'; el.classList.add('kb'); return;
+      }
       const [sky, ground, acc] = BG[id] || BG.sea;
       el.style.background =
         'radial-gradient(ellipse 60% 30% at 70% 22%, ' + acc + '55, transparent 70%),' +

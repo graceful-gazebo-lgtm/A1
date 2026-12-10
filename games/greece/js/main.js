@@ -18,7 +18,11 @@
 
   // ---------- screens ----------
   function show(id) {
-    document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
+    document.querySelectorAll('.screen').forEach((s) => {
+      const on = s.id === id;
+      if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
+      s.hidden = !on;
+    });
     const t = $('toast'); if (t) t.hidden = true;
   }
   function save() { S.updated = Date.now(); api.saveSlot(slotN, S); }
@@ -251,6 +255,7 @@
     back.onclick = () => (r.newCard ? cardPopup(r.newCard, () => map()) : r.feastNow ? story(G.ENDING, 'olympus', () => map()) : map());
     row.append(back, next); box.append(row);
     audio.sfx('star');
+    if (G.fx && r.firstWin) G.fx.confetti();
   }
 
   // ---------- story pages ----------
@@ -394,6 +399,7 @@
     api.requireUnlock();
     fit();
     await art.init();
+    if (G.fx) G.fx.init();
     document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('hub:break', (e) => { G.paused = !!(e.detail && e.detail.on); });
     $('mapPause').onclick = pause;
