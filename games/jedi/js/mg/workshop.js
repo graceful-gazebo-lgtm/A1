@@ -64,10 +64,12 @@ register('crystal_pick', async (host, ctx) => {
   const info = el('div', 'pick-info', '&nbsp;');
   const choose = el('button', 'btn primary pick-go', 'Choose this crystal'); choose.disabled = true;
   g.area.appendChild(row); g.area.appendChild(info); g.area.appendChild(choose);
+  g.area.classList.add('music-area'); g.area.style.setProperty('--mbg', 'url("assets/final/jedi_bg_crystalcave_heart.webp")');
   let current = null;
   const WORDS = { blue: 'Calm and brave, like the sky over Thessa.', green: 'Wise and gentle, like a quiet forest.', yellow: 'Bright and watchful, like a guardian at dawn.', purple: 'Rare and mysterious, full of surprises.', orange: 'Warm and bold, like a desert sunset.', red: 'Fierce and powerful, like a fire in a storm.' };
   KYBER.forEach(([id, col, freq]) => {
-    const b = el('button', 'crystal'); b.style.setProperty('--c', col);
+    const b = el('button', 'crystal has-img'); b.style.setProperty('--c', col);
+    b.innerHTML = '<img src="assets/final/jedi_crystal_' + id + '.webp" alt="' + id + ' crystal" draggable="false" onerror="this.parentNode.classList.remove(\'has-img\'); this.remove()">';
     b.addEventListener('click', () => {
       row.querySelectorAll('.crystal').forEach((x) => x.classList.remove('lit'));
       b.classList.add('lit'); current = id; choose.disabled = false;

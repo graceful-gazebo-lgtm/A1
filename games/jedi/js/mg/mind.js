@@ -119,7 +119,8 @@ function music(id, cfg) {
     const row = el('div', 'crystals music-keys');
     const gems = NOTES.slice(0, n).map((c, i) => {
       const b = el('button', 'crystal'); b.style.setProperty('--c', c[2]); b.style.setProperty('--h', ((n - 1 - i) * 12) + 'px'); b.dataset.i = i;
-      b.innerHTML = '<span class="note">' + c[0] + (i === 7 ? '<sup>\u2191</sup>' : '') + '</span>'; row.appendChild(b); return b;
+      b.classList.add('has-img');
+      b.innerHTML = '<img src="assets/final/jedi_crystal_' + ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'][i] + '.webp" alt="" draggable="false" onerror="this.parentNode.classList.remove(\'has-img\'); this.remove()"><span class="note">' + c[0] + (i === 7 ? '<sup>\u2191</sup>' : '') + '</span>'; row.appendChild(b); return b;
     });
     wrap.appendChild(row); g.area.appendChild(wrap);
     if (cfg.bg) { g.area.classList.add('music-area'); g.area.style.setProperty('--mbg', 'url("assets/final/jedi_bg_' + (typeof cfg.bg === 'function' ? cfg.bg(ctx) : cfg.bg) + '.webp")'); }
