@@ -509,3 +509,21 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 #prop.hilts img { max-width: 300px; max-height: 52px; }
 @keyframes propIn { from { opacity: 0; transform: translate(-50%, -40%) scale(.8); } }
 .char .sk-acc { position: absolute; height: auto; width: auto; object-fit: initial; -webkit-mask-image: none; mask-image: none; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+/* Saber drills: flying training orb + bolts (Dec 10) */
+.drill-orb { position: absolute; width: 110px; height: 110px; z-index: 4; pointer-events: none; animation: orbBob 1.6s ease-in-out infinite alternate; }
+.drill-orb img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); transition: filter .12s, transform .12s; }
+.drill-orb .charge { position: absolute; inset: 22px; border-radius: 50%; opacity: 0; box-shadow: 0 0 30px 14px #ffe14d; transition: opacity .15s; }
+.drill-orb.glow .charge { opacity: .8; animation: orbPulse .25s ease-in-out infinite alternate; }
+.drill-orb.glow img { transform: scale(1.1); }
+.drill-orb.fire .charge { opacity: 1; box-shadow: 0 0 40px 18px #ff4b4b; }
+.drill-orb.spin img { animation: orbSpin .7s ease-out; filter: drop-shadow(0 0 18px #fff) brightness(1.4); }
+@keyframes orbBob { from { margin-top: -6px; } to { margin-top: 6px; } }
+@keyframes orbPulse { from { transform: scale(.9); } to { transform: scale(1.1); } }
+@keyframes orbSpin { from { transform: rotate(0) scale(1.1); } to { transform: rotate(720deg) scale(1); } }
+.drill-bolt { position: absolute; left: 0; top: 0; width: 60px; height: 8px; border-radius: 4px; background: #fff; box-shadow: 0 0 8px 4px #ff3b3b, 0 0 22px 8px rgba(255,59,59,.6); z-index: 5; pointer-events: none; }
+.drill-bolt.back { box-shadow: 0 0 8px 4px #ffe14d, 0 0 22px 8px rgba(255,225,77,.6); }
+.drill-pop { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 800 34px/1 var(--ui, sans-serif); color: #fff; text-shadow: 0 3px 10px rgba(0,0,0,.7); z-index: 6; pointer-events: none; animation: popUp .65s ease-out; }
+.drill-pop.good { color: #ffe14d; } .drill-pop.bad { color: #ff7a7a; }
+@keyframes popUp { from { transform: translate(-50%, -20%) scale(.7); opacity: 0; } 30% { opacity: 1; } }
+.drill-area { background: linear-gradient(rgba(10,14,30,.35), rgba(10,14,30,.55)), url("assets/final/jedi_bg_trialhall_light.webp") center / cover; border-radius: 12px; }
+.drill-area.dark { background-image: linear-gradient(rgba(20,8,10,.35), rgba(20,8,10,.55)), url("assets/final/jedi_bg_trialhall_dark.webp"); }
