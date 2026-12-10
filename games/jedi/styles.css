@@ -556,3 +556,14 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .rv-tell.low { top: 420px; left: 0; width: 200px; height: 110px; z-index: 3; }
 .rv-guard.left { left: -105px; } .rv-guard.right { right: -105px; }
 .rv-tell.low { z-index: 5; width: 260px; left: -30px; top: 430px; transition: none; background: radial-gradient(ellipse, rgba(255,225,77,.95), rgba(255,225,77,.4) 45%, transparent 70%); }
+/* Music crystals (Dec 10) */
+.music { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.music-keys { gap: 18px; height: 300px; }
+.music-keys .crystal { width: 92px; height: 200px; position: relative; opacity: .6; }
+.music-keys .crystal:nth-child(even) { height: 200px; }
+.music-keys .crystal:nth-child(n) { height: calc(170px + var(--h, 0px)); }
+.music-keys .crystal .note { position: absolute; left: 0; right: 0; bottom: 14px; font: 800 30px "Space Grotesk", sans-serif; color: rgba(0,0,0,.6); text-align: center; pointer-events: none; }
+.music-scroll { padding: 14px 34px; border-radius: 14px; background: #f1e6cf; color: #3a2a18; font: 700 40px "Space Grotesk", sans-serif; letter-spacing: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.music-scroll b { display: inline-block; min-width: 40px; text-align: center; }
+.music-area { background: linear-gradient(rgba(8,10,24,.55), rgba(8,10,24,.7)), var(--mbg) center / cover; border-radius: 12px; }
+.music-keys .crystal { opacity: .78; }
