@@ -31,7 +31,7 @@ export function avatarParams(look) {
     outfit: o.body,
     outfitColor: o.fixedColor ? o.tint : (look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff')),
     hat: h.model, hatColor: h.id === 'hat:cap' ? '#ffffff' : look.hatColor,
-    acc: Object.assign({}, look.acc),
+    acc: {},
     saber: Hub.saber(),
     capeColor: rome.factionColor || Hub.stable().paint || '#c43c2c'
   };
@@ -162,7 +162,7 @@ function boatCanvas(boat, w) {
 
 export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, msgEl, onAvatarChange }) {
   let tab = 'outfits', look = avatarLook(), armed = null, armTimer = 0;
-  const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Extras'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
+  const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Title'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
 
   function say(text) { msgEl.textContent = text; clearTimeout(say.t); say.t = setTimeout(() => { msgEl.textContent = ''; }, 3500); }
   function paintGems() { gemsEl.innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; }
@@ -218,7 +218,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       if (look.hat !== 'hat:cap') section('Hat color', [swatches(C().tints.slice(0, 6), look.hatColor, (c) => setLook({ hatColor: c }), 'Hat color')], false);
     },
     extras() {
-      section('Wear with any outfit', C().accessories.map((a) => tile({ key: a.id, name: a.name, sub: a.slot === 'saber' && !Hub.saber() ? 'Build it in Jedi Trials first' : '', equipped: !!look.acc[a.slot], onEquip: () => setLook({ acc: Object.assign({}, look.acc, { [a.slot]: !look.acc[a.slot] }) }) })));
+      // 'Wear with any outfit' accessories removed (Julian, Dec 10: they looked bad on every outfit)
       section('Title on your badge', [tile({ name: 'No title', equipped: !look.title, onEquip: () => setLook({ title: null }) })].concat(C().titles.map((t) => tile({ key: t.id, name: t.name, equipped: look.title === t.id, onEquip: () => setLook({ title: t.id }) }))));
     },
     saber() {
