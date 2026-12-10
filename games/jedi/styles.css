@@ -633,3 +633,9 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .lift-tip { z-index: 4; left: 50%; right: auto; transform: translateX(-50%); top: 12px; padding: 6px 16px; border-radius: 20px; background: rgba(8,10,24,.6); white-space: nowrap; }
 .lift-tip:empty { display: none; }
 .lift-focus { z-index: 4; padding: 4px 10px; border-radius: 16px; background: rgba(8,10,24,.5); }
+/* Catch the Scrap v2: heavy parts need 2 taps, teacups must be left alone */
+.scrap.heavy { width: 104px; height: 104px; font-size: 68px; background: radial-gradient(circle, rgba(255,200,120,.3), transparent 70%); }
+.scrap.heavy.budge { filter: drop-shadow(0 0 12px #7FD4FF); animation-play-state: running; outline: 3px dashed rgba(127,212,255,.8); outline-offset: -6px; }
+.scrap.cup { background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%); }
+.scrap-area { background: linear-gradient(rgba(10,14,30,.2), rgba(10,14,30,.45)), url("assets/final/jedi_bg_prologue_yard_day.webp") center / cover; border-radius: 12px; }
+.scrap { filter: drop-shadow(0 4px 4px rgba(0,0,0,.5)); }

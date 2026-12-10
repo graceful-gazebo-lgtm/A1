@@ -7,37 +7,54 @@ import { createOrb } from '../orb3d.js';
 
 // ---------- Catch the Scrap: tap falling tools to stop them with the Force ----------
 register('catch_scrap', async (host, ctx) => {
-  const g = shell(host, { title: 'Catch the Scrap', how: 'Tools are falling! Tap each one to stop it in midair with the Force. Catch 7 of 10.', side: ctx.side });
+  const g = shell(host, { title: 'Catch the Scrap', how: 'Junk is falling from the scrap pile! Tap each piece to stop it in midair with the Force. Big heavy parts need TWO taps. It gets faster and faster. But do NOT touch the teacups, they break! Catch 22 of 30.', side: ctx.side });
   g.area.classList.add('scrap-area');
   const kid = el('img', 'scrap-kid'); kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; kid.alt = ''; kid.onerror = () => kid.remove();
   g.area.appendChild(kid);
   let kidT = 0;
   const kidCatch = () => { kid.src = 'assets/final/jedi_char_avikid_pose_catch.webp'; clearTimeout(kidT); kidT = setTimeout(() => { kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; }, 700); };
+  g.hints(['Tap where the piece IS, not where it was. Aim a little below it when they get fast.', 'Wheels and toolboxes need two quick taps.', 'Teacups are a trick: let them fall.']);
   await g.ready();
-  const ICONS = ['🔧', '🔩', '⚙️', '🪛', '🔋', '🛞', '🧰', '🔧', '⚙️', '🔩'];
-  let caught = 0, missed = 0, done = 0;
-  g.status('Caught 0 of 10');
+  const LIGHT = ['🔧', '🔩', '⚙️', '🪛', '🔋', '🔩', '⚙️', '🔧'], HEAVY = ['🛞', '🧰'];
+  const TOTAL = 30, NEED = 22, sp = ctx.hard ? 0.85 : 1;
+  // Build the drop list: 30 pieces (every 5th is heavy), plus 4 teacups mixed in after the first few.
+  const drops = [];
+  for (let i = 0; i < TOTAL; i++) drops.push({ ic: i % 5 === 4 ? HEAVY[(i / 5 | 0) % 2] : LIGHT[i % LIGHT.length], heavy: i % 5 === 4, n: i });
+  [7, 14, 21, 27].forEach((k, j) => drops.splice(k + j, 0, { ic: '☕', cup: true, n: k }));
+  let caught = 0, missed = 0, done = 0, broke = 0, t = 0;
+  const stat = () => g.status('Caught ' + caught + ' · ' + (TOTAL - caught - missed) + ' to go' + (broke ? ' · cups broken ' + broke : ''));
+  stat();
+  let resolved = false;
   await new Promise((resolve) => {
-    ICONS.forEach((ic, i) => setTimeout(() => {
-      const it = el('button', 'scrap', ic);
-      const x = 80 + Math.random() * 980; it.style.left = x + 'px';
-      const dur = 3400 - i * 120;
-      it.style.animationDuration = dur + 'ms';
-      g.area.appendChild(it);
-      let over = false;
-      const end = (got) => {
-        if (over) return; over = true; done++;
-        if (got) { caught++; sfx.good(); kidCatch(); it.classList.add('held'); it.style.top = getComputedStyle(it).top; it.style.animation = 'none'; setTimeout(() => it.remove(), 700); }
-        else { missed++; sfx.bad(); it.remove(); }
-        g.status('Caught ' + caught + ' of 10');
-        if (done === ICONS.length) resolve();
-      };
-      it.addEventListener('pointerdown', () => end(true));
-      it.addEventListener('animationend', () => end(false));
-    }, i * 1100));
+    drops.forEach((d, idx) => {
+      const k = d.n; // difficulty grows with piece number
+      t += (d.cup ? 300 : Math.max(430, 1100 - k * 23)) * sp;
+      setTimeout(() => {
+        const it = el('button', 'scrap' + (d.heavy ? ' heavy' : '') + (d.cup ? ' cup' : ''), d.ic);
+        it.style.left = (80 + Math.random() * 980) + 'px';
+        it.style.animationDuration = Math.round(Math.max(1500, 3400 - k * 63) * (d.heavy ? 1.1 : 1) * sp) + 'ms';
+        g.area.appendChild(it);
+        let over = false, taps = 0;
+        const end = (got) => {
+          if (over) return; over = true;
+          if (!d.cup) done++;
+          if (d.cup) { if (got) { broke++; caught = Math.max(0, caught - 1); sfx.bad(); it.textContent = '💥'; it.style.top = getComputedStyle(it).top; it.style.animation = 'none'; g.say('Crash! Leave the teacups alone.'); setTimeout(() => it.remove(), 600); } else it.remove(); }
+          else if (got) { caught++; sfx.good(); kidCatch(); it.classList.add('held'); it.style.top = getComputedStyle(it).top; it.style.animation = 'none'; setTimeout(() => it.remove(), 700); }
+          else { missed++; sfx.bad(); it.remove(); }
+          stat();
+          if (done === TOTAL && !resolved) { resolved = true; setTimeout(resolve, 400); }
+        };
+        it.addEventListener('pointerdown', () => {
+          if (d.heavy && ++taps < 2) { it.classList.add('budge'); sfx.tap(); return; }
+          end(true);
+        });
+        it.addEventListener('animationend', () => end(false));
+      }, t);
+    });
   });
   await wait(500);
-  return g.finish(caught >= 7, 'You caught ' + caught + ' tools without touching them!', 'You caught ' + caught + '. The Force is still waking up in you.');
+  const ok = caught >= NEED;
+  return g.finish(ok, 'You caught ' + caught + ' of 30' + (broke ? '' : ' and never touched a teacup') + '!', 'You caught ' + caught + ' of 30. You need 22. The Force is still waking up in you, try again!');
 });
 
 // ---------- Saber Drills: a training orb flies around Avi and shoots laser bolts; block them ----------
