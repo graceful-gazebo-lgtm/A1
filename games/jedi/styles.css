@@ -567,3 +567,4 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .music-scroll b { display: inline-block; min-width: 40px; text-align: center; }
 .music-area { background: linear-gradient(rgba(8,10,24,.55), rgba(8,10,24,.7)), var(--mbg) center / cover; border-radius: 12px; }
 .music-keys .crystal { opacity: .78; }
+.music-keys .crystal.start { opacity: 1; animation: pulse .5s ease-in-out 3; }

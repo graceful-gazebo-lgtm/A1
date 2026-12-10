@@ -94,12 +94,19 @@ meditation('mirror_cave', { title: 'The Mirror Cave', how: 'The cave is dark and
 const NOTES = [['C', 261.63, '#ff5c5c'], ['D', 293.66, '#ff8a1f'], ['E', 329.63, '#ffe14d'], ['F', 349.23, '#3dff6e'], ['G', 392.0, '#3fe0d0'], ['A', 440.0, '#3fa9ff'], ['B', 493.88, '#b36bff'], ['C', 523.25, '#ff6bd5']];
 // Short public-domain tunes for reading rounds (indexes into NOTES)
 const TUNES = [
-  [2, 1, 0, 1, 2, 2, 2],          // Mary had a little lamb
-  [2, 1, 0, 2, 1, 0],             // Hot cross buns
-  [2, 2, 3, 4, 4, 3, 2, 1],       // Ode to Joy
-  [0, 0, 4, 4, 5, 5, 4],          // Twinkle twinkle
-  [0, 1, 2, 3, 4, 5, 6, 7]        // the C major scale
+  [2, 1, 0, 1, 2, 2, 2],                               // Mary had a little lamb
+  [2, 1, 0, 2, 1, 0],                                  // Hot cross buns
+  [2, 2, 3, 4, 4, 3, 2, 1],                            // Ode to Joy
+  [0, 0, 4, 4, 5, 5, 4],                               // Twinkle twinkle
+  [0, 1, 2, 3, 4, 5, 6, 7],                            // the C major scale
+  [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4],             // Mary had a little lamb (whole line)
+  [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1],       // Ode to Joy (whole line)
+  [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0],          // Twinkle twinkle (whole verse)
+  [0, 1, 2, 0, 0, 1, 2, 0, 2, 3, 4, 2, 3, 4],          // Frere Jacques
+  [4, 5, 4, 3, 2, 3, 4, 1, 2, 3, 2, 3, 4],             // London Bridge
+  [7, 6, 5, 4, 3, 2, 1, 0]                             // the scale going down
 ];
+const TUNE_NAMES = ['Mary Had a Little Lamb', 'Hot Cross Buns', 'Ode to Joy', 'Twinkle Twinkle Little Star', 'the C major scale', 'Mary Had a Little Lamb', 'Ode to Joy', 'Twinkle Twinkle Little Star', 'Fr\u00e8re Jacques', 'London Bridge', 'the C major scale, going down'];
 function chime(i, dur = 0.7) { // warm bell: triangle note + soft octave
   tone(NOTES[i][1], dur, 'triangle', 0.22); tone(NOTES[i][1] * 2, dur * 0.6, 'sine', 0.06);
 }
@@ -124,16 +131,24 @@ function music(id, cfg) {
     // Free play first: try every crystal
     g.status('Warm up: play every crystal once');
     await new Promise((res) => { const seen = new Set(); input = (i) => { seen.add(i); if (seen.size === n) { input = null; setTimeout(res, 400); } }; });
-    let fails = 0;
+    let fails = 0; const usedTunes = [];
     const rounds = cfg.rounds.map((r) => Object.assign({}, r, { len: r.len && r.len + (ctx.hard ? 1 : 0) }));
     for (let ri = 0; ri < rounds.length; ri++) {
       const r = rounds[ri];
       let seq;
-      if (r.kind === 'read') { const pool = TUNES.filter((t) => t.every((i) => i < n)); seq = pool[Math.floor(Math.random() * pool.length)]; }
+      let shift = 0;
+      if (r.kind === 'read') { const pool = TUNES.filter((t) => t.every((i) => i < n) && t.length >= (r.min || 0) && t.length <= (r.max || 99) && !usedTunes.includes(t)); seq = pool[Math.floor(Math.random() * pool.length)]; usedTunes.push(seq); }
+      else if (r.kind === 'transpose') {
+        // a tune that stays inside a 4-note range, then played again starting somewhere else
+        const base = Array.from({ length: r.len }, () => Math.floor(Math.random() * 4));
+        const lo = Math.min(...base), hi = Math.max(...base);
+        const shifts = []; for (let d = -lo; d + hi < n; d++) if (d !== 0) shifts.push(d);
+        seq = base; shift = shifts[Math.floor(Math.random() * shifts.length)];
+      }
       else seq = Array.from({ length: r.len }, () => Math.floor(Math.random() * n));
-      const want = r.kind === 'reverse' ? seq.slice().reverse() : seq;
+      const want = r.kind === 'reverse' ? seq.slice().reverse() : r.kind === 'transpose' ? seq.map((i) => i + shift) : seq;
       wrap.dataset.want = want.join(','); // for the test bot
-      g.status('Tune ' + (ri + 1) + ' of ' + rounds.length + ': ' + { echo: 'listen and watch', ear: 'listen only', read: 'read the scroll', reverse: 'play it backwards' }[r.kind]);
+      g.status('Tune ' + (ri + 1) + ' of ' + rounds.length + ': ' + { echo: 'listen and watch', ear: 'listen only', read: 'read the scroll', reverse: 'play it backwards', transpose: 'move it to a new note' }[r.kind]);
       if (r.intro) await g.message(r.intro[0], r.intro[1], 'Ready');
       await wait(500);
       let ok = false;
@@ -144,6 +159,11 @@ function music(id, cfg) {
           if (help) for (const i of want) await flash(i, 420);
         } else if (r.kind === 'ear') {
           for (let k = 0; k < seq.length; k++) await flash(seq[k], 560, k === 0 || help);
+        } else if (r.kind === 'transpose') {
+          for (const i of seq) await flash(i);
+          await wait(300); g.say('Now play the same tune, but start on ' + NOTES[want[0]][0] + (want[0] === 7 ? ' (the high one)' : '') + '.');
+          gems[want[0]].classList.add('start'); setTimeout(() => gems[want[0]] && gems[want[0]].classList.remove('start'), 1800);
+          if (help) { await wait(600); for (const i of want) await flash(i, 420); }
         } else for (const i of seq) await flash(i);
         ok = await new Promise((res) => {
           let k = 0; wrap.dataset.turn = '1';
@@ -157,26 +177,35 @@ function music(id, cfg) {
       }
       scroll.hidden = true;
       if (!ok && fails >= cfg.maxFails) return g.finish(false, '', cfg.loseText);
-      if (ok && r.kind === 'read') g.say('You played ' + (TUNES.indexOf(seq) === 4 ? 'the whole C major scale!' : 'a real tune! Do you know its name?'));
+      if (ok && r.kind === 'read') g.say('You played ' + TUNE_NAMES[TUNES.indexOf(seq)] + '!');
       await wait(700);
     }
     return g.finish(true, cfg.winText);
   });
 }
 music('crystal_call', {
-  title: 'The Singing Crystals', keys: 5, maxFails: 5, bg: 'crystalcave_heart',
-  how: 'Each crystal sings a real note, C D E F G, like the keys of a piano. Listen to the tune, then play it back. In the last round the notes are written on an old scroll: read them and play the tune yourself!',
-  rounds: [{ kind: 'echo', len: 3 }, { kind: 'echo', len: 4 }, { kind: 'read', intro: ['Read the scroll', 'An old scroll shows the crystal song in letters. Play the notes in order. No lights this time!'] }],
+  title: 'The Singing Crystals', keys: 8, maxFails: 6, bg: 'crystalcave_heart',
+  how: 'Each crystal sings a real note, C D E F G A B C, like the keys of a piano. Listen to each tune, then play it back. The tunes get longer, then you play one by ear alone, and in the last rounds you read the notes from an old scroll and play real songs!',
+  rounds: [
+    { kind: 'echo', len: 4 },
+    { kind: 'echo', len: 5 },
+    { kind: 'ear', len: 4, intro: ['Listen only', 'Only the FIRST note lights up. Use your ears for the rest. Does each note go up or down?'] },
+    { kind: 'read', max: 8, intro: ['Read the scroll', 'An old scroll shows a crystal song in letters. Play the notes in order. No lights this time!'] },
+    { kind: 'echo', len: 6 },
+    { kind: 'read', min: 9, intro: ['A longer song', 'This scroll has a whole song on it. Take your time.'] }
+  ],
   winText: 'The whole cave hums back at you.', loseText: 'The crystals go quiet. Listen closely and try again.'
 });
 music('echo_lock', {
-  title: 'The Echo Lock', keys: 8, maxFails: 6, bg: 'asteroid_innerdoor',
-  how: 'Eight crystals, a whole octave: C D E F G A B C. Echo the lock’s tunes. Then it gets harder: listen without lights, and finally play a tune backwards, from the last note to the first.',
+  title: 'The Echo Lock', keys: 8, maxFails: 7, bg: 'asteroid_innerdoor',
+  how: 'The ancient lock sings tunes and you echo them. It gets harder each time: longer tunes, tunes with no lights, long songs carved in letters, a tune played backwards, and finally the same tune moved up or down to start on a new note, like a real musician.',
   rounds: [
-    { kind: 'echo', len: 5 },
-    { kind: 'ear', len: 3, intro: ['Listen only', 'This time only the FIRST note lights up. Use your ears for the rest. Tip: does the next note go up or down?'] },
-    { kind: 'read', intro: ['Read the lock', 'Letters are carved in the lock. Play them in order.'] },
-    { kind: 'reverse', len: 4, intro: ['See it from the other side', 'Watch and listen, then play the tune BACKWARDS: last note first.'] }
+    { kind: 'echo', len: 6 },
+    { kind: 'ear', len: 4, intro: ['Listen only', 'Only the FIRST note lights up. Use your ears for the rest.'] },
+    { kind: 'ear', len: 5 },
+    { kind: 'read', min: 9, intro: ['Read the lock', 'A long song is carved into the lock. Play every note in order.'] },
+    { kind: 'reverse', len: 5, intro: ['See it from the other side', 'Watch and listen, then play the tune BACKWARDS: last note first.'] },
+    { kind: 'transpose', len: 4, intro: ['Move the tune', 'Listen to the tune. Then play the SAME tune starting on a different crystal. Same ups and downs, new starting note!'] }
   ],
   winText: 'The lock clicks open with a deep, happy note.', loseText: 'The lock hums a sad low note. Try again.'
 });
