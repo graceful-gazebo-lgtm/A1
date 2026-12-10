@@ -47,7 +47,7 @@ export async function createWarmView(canvas, cfg) {
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(LANE * 3 + 1.6, 300), new THREE.MeshLambertMaterial({ map: sand })); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.02, 110); scene.add(lane);
   const dashes = [];
   for (const sx of [-0.5, 0.5]) for (let i = 0; i < 26; i++) { const d = M.mesh(new THREE.BoxGeometry(0.16, 0.02, 2.2), '#fff8e8', sx * LANE, 0.04, i * 6); scene.add(d); dashes.push(d); }
-  // things that drift past: fence posts and rails, trees, hay, cheering villagers
+  // things that drift past: fence posts and rails, trees, hay
   const movers = [];
   const add = (o, x, z, span) => { o.position.set(x, o.position.y, z); o.userData.span = span; scene.add(o); movers.push(o); };
   for (const sx of [-1, 1]) {
@@ -57,15 +57,6 @@ export async function createWarmView(canvas, cfg) {
     for (let i = 0; i < 7; i++) add(M.buildTree(i % 3 === 2 ? 'cypress' : 'olive'), sx * (11 + (i * 7) % 9), i * 26 + (sx > 0 ? 9 : 0), 182);
     for (let i = 0; i < 4; i++) { const h = M.buildHay(); h.rotation.y = i; add(h, sx * (7.4 + (i % 2)), i * 41 + 12 + (sx > 0 ? 20 : 0), 164); }
   }
-  // villagers (Julian's spectator paintings) along the fence
-  try {
-    const ld = new THREE.TextureLoader(), at = await ld.loadAsync(new URL('../assets/crowd_atlas.png', import.meta.url).href); at.colorSpace = THREE.SRGBColorSpace;
-    for (let i = 0; i < 14; i++) {
-      const f = i % 4, t = at.clone(); t.repeat.set(0.25, 1); t.offset.set(f * 0.25, 0); t.needsUpdate = true;
-      const h = [1.5, 1.45, 1.1, 1.15][f], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: 0.5 })); sp.scale.set(h / 2, h, 1); sp.center.set(0.5, 0); sp.position.y = 0; sp.userData.bob = i;
-      add(sp, (i % 2 ? 1 : -1) * (LANE * 1.5 + 2.2 + (i % 3) * 0.5), i * 13 + 5, 182);
-    }
-  } catch (e) { /* no villagers */ }
   for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.225, hill = M.mesh(new THREE.SphereGeometry(70 + (i % 3) * 25, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), i % 2 ? '#7a9a50' : '#8aa860', Math.sin(a) * 330, -18, Math.cos(a) * 330); hill.scale.y = 0.4; scene.add(hill); }
 
   // ---- the team
