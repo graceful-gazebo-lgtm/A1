@@ -71,27 +71,54 @@ function paintify(mat, p) {
 
 // ---------------------------------------------------------------- horse
 // h: {coat, mane, small, big, blaze}; opts: {blanket, plume} colours. Returns a Group (faces +Z) with tick(dt, speed).
+// Recolours the AI-sculpted bay horse texture: the orange coat takes the coat colour, the dark mane, tail and
+// lower legs take the mane colour, and the painted shading and hair strokes of the texture are kept.
+function horseMaterial(map, coat, mane, ghost) {
+  const m = new THREE.MeshLambertMaterial({ map });
+  if (ghost) { m.transparent = true; m.opacity = 0.4; m.depthWrite = false; m.emissive = C('#5fb8ff'); m.emissiveIntensity = 0.5; }
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCoat = { value: coat }; sh.uniforms.uMane = { value: mane };
+    sh.fragmentShader = 'uniform vec3 uCoat; uniform vec3 uMane;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 t = diffuseColor.rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1));
+        float red = (t.r - t.b) / (t.r + 0.001);
+        float k = smoothstep(0.035, 0.09, lum) * smoothstep(0.55, 0.8, red);
+        float white = smoothstep(0.3, 0.5, lum) * (1.0 - smoothstep(0.3, 0.6, red));
+        vec3 co = uCoat * clamp(lum / 0.17, 0.35, 1.7);
+        float keep = max(smoothstep(0.012, 0.004, lum), (1.0 - smoothstep(0.15, 0.4, red)) * (1.0 - white));
+        vec3 ma = mix(uMane * clamp(lum / 0.03, 0.3, 2.2), t, keep);
+        diffuseColor.rgb = mix(mix(ma, co, k), t, white); }`).replace('#include <opaque_fragment>', `
+      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(1.0, 0.9, 0.72) * rim * 0.22;
+      #include <opaque_fragment>`);
+  };
+  return m;
+}
 export async function buildHorseGLB(h, opts = {}) {
-  const gltf = await load('horse');
+  let gltf, sculpt = true;
+  try { gltf = await load('horse2'); } catch (e) { gltf = await load('horse'); sculpt = false; }
   const g = new THREE.Group();
   const model = cloneSkinned(gltf.scene); g.add(model);
   const coat = C(h.coat || '#8a5a32'), mane = C(h.mane || '#2a1a10');
+  if (sculpt) {
+    model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = horseMaterial(o.material.map, coat, mane, opts.ghost); } });
+  } else {
   const muzzle = coat.clone().lerp(C('#e8d4b8'), 0.35);
-  // bays and dark-maned browns get black lower legs ("points"), like real bay horses
   const hsl = {}; coat.getHSL(hsl); const ml = mane.getHSL({}).l;
   const pts = (ml < 0.12 && hsl.l > 0.12 && hsl.l < 0.45 && hsl.h < 0.12) ? new THREE.Color(mane.r / coat.r, mane.g / coat.g, mane.b / coat.b).multiplyScalar(1.6) : null;
   lambertize(model, (n) => n === 'Coat' ? coat : n === 'Mane' ? mane : n === 'Muzzle' ? muzzle : null, Object.assign({}, opts, {
     paint: (n) => n === 'Coat' ? { grain: [7, 9, 3.5], amt: 0.16, rim: 0.28, points: pts, blaze: !!h.blaze } : n === 'Mane' ? { grain: [30, 3, 30], amt: 0.35, rim: 0.2 } : n === 'Eye' || n === 'Hoof' ? { amt: 0.03, rim: 0.08 } : { amt: 0.08, rim: 0.2 } }));
+  }
   const B = {}; model.traverse((o) => { if (o.isBone) B[o.name] = o; });
   const rest = {}; for (const k in B) rest[k] = B[k].quaternion.clone();
   const s = h.small ? 0.84 : h.big ? 1.08 : 1; g.scale.setScalar(s);
   // tack and markings ride on the bones
   // the white blaze is painted on in the shader (see paintify), so it follows the face exactly
-  if (opts.blanket && B.Body) attachAt(B.Body, blanketMesh(opts.blanket), new THREE.Vector3(0, 1.24, 0.0), model);
+  if (opts.blanket && B.Body) { const bl = blanketMesh(opts.blanket); if (sculpt) bl.scale.set(0.8, 0.82, 0.9); attachAt(B.Body, bl, new THREE.Vector3(0, sculpt ? 1.23 : 1.24, sculpt ? 0.08 : 0.0), model); }
   if (opts.plume && B.Head) {
     const pl = new THREE.Group(), pm = new THREE.MeshLambertMaterial({ color: opts.plume });
     for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), pm); f.scale.set(0.8, 1.6, 0.8); f.position.set((i - 1.5) * 0.03, 0.1 + (i % 2) * 0.03, i * 0.03); f.rotation.x = -0.3 - i * 0.12; pl.add(f); }
-    attachAt(B.Head, pl, new THREE.Vector3(0, 2.18, -0.98), model);
+    if (sculpt) pl.scale.setScalar(0.6);
+    attachAt(B.Head, pl, sculpt ? new THREE.Vector3(0, 2.1, -0.7) : new THREE.Vector3(0, 2.18, -0.98), model);
   }
   let ph = Math.random();
   const q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -134,7 +161,51 @@ function attachAt(bone, mesh, p, model) {
 // ---------------------------------------------------------------- chariots
 // level 1 = the village farm cart; 2-5 = racing chariot with trim that gets fancier (wood, bronze, silver, gold).
 const TRIM = { 2: '#9a6a3a', 3: '#c8923e', 4: '#c4c8d0', 5: '#f2c84a' };
-export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'none', emblemTex = null) {
+// Chariots sculpted from Julian's concept art (models/rc_*.glb): one fused, textured body plus WheelL/WheelR and a
+// "Floor" empty where the driver stands. The painted panels are re-coloured in the shader (any strongly coloured,
+// non-wood, non-gold texel takes the team paint), so one model serves every faction.
+function chariotMaterial(map, paint, tint, gold) {
+  const m = new THREE.MeshLambertMaterial({ map });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPaint = { value: paint }; sh.uniforms.uTint = { value: tint ? 1 : 0 }; sh.uniforms.uGold = { value: gold ? 1 : 0 };
+    sh.fragmentShader = 'uniform vec3 uPaint; uniform float uTint; uniform float uGold;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c0 = diffuseColor.rgb; vec3 c = pow(c0, vec3(0.4545)); float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn;   // hue test in sRGB: red paint and brown wood sit further apart there
+        float s = mx > 0.0 ? d / mx : 0.0, h = 0.0;
+        if (d > 0.0001) { if (mx == c.r) h = mod((c.g - c.b) / d, 6.0); else if (mx == c.g) h = (c.b - c.r) / d + 2.0; else h = (c.r - c.g) / d + 4.0; h /= 6.0; }
+        float wood = smoothstep(0.03, 0.05, h) * (1.0 - smoothstep(0.17, 0.22, h));
+        float cool = smoothstep(0.25, 0.35, h) * (1.0 - smoothstep(0.8, 0.9, h));
+        float k = uTint * smoothstep(mix(0.35, 0.12, cool), mix(0.5, 0.22, cool), s) * (1.0 - wood) * smoothstep(0.08, 0.16, mx); c = c0; mx = max(c.r, max(c.g, c.b));
+        vec3 lit = c * 1.25 + vec3(0.06, 0.035, 0.0) * wood * s;   // lift the wood and gold a little: the source was lit for PBR
+        float pale = uGold * (1.0 - smoothstep(0.3, 0.42, s)) * smoothstep(0.04, 0.1, s) * smoothstep(0.12, 0.3, mx);
+        lit = mix(lit, vec3(1.0, 0.72, 0.26) * clamp(mx * 1.9, 0.3, 1.2), pale * 0.85);
+        diffuseColor.rgb = mix(lit, uPaint * clamp(mx * 2.2, 0.25, 1.25), k); }`).replace('#include <opaque_fragment>', `
+      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(1.0, 0.9, 0.72) * rim * 0.16;
+      #include <opaque_fragment>`);
+  };
+  return m;
+}
+const RC_SCALE = 0.82;
+async function buildChariotRC(level, paint, emblemTex, rival) {
+  // rivals drive the painted level-3 chariot in their faction colour (Brutus the gold-trimmed level 4);
+  // the sculpt made from the turnaround sheet came out with a closed back, so it is not used
+  const lv = level === 1 ? 1 : rival === 2 ? 4 : rival ? 3 : level, name = lv === 1 ? 'rc_cart' : 'rc_lvl' + lv;
+  const gltf = await load(name);
+  const g = new THREE.Group();
+  const model = gltf.scene.clone(true); model.scale.setScalar(RC_SCALE); g.add(model);
+  let mat = null; const wheels = [];
+  model.traverse((o) => {
+    if (o.isMesh) { o.frustumCulled = false; mat = mat || chariotMaterial(o.material.map, C(paint), lv > 1, lv === 4); o.material = mat; }
+    if (/^Wheel[LR]$/.test(o.name)) wheels.push(o);
+  });
+  if (wheels.length !== 2) throw new Error('rc wheels');
+  const fl = model.getObjectByName('Floor');
+  const R = wheels[0].position.y * RC_SCALE;
+  g.userData.wheelR = R; g.userData.floorY = (fl ? fl.position.y : R + 0.08) * RC_SCALE + 0.01; g.userData.wheels = wheels; g.userData.glb = true; g.userData.rc = true; g.userData.driverZ = lv === 1 ? -0.05 : 0.12;
+  return g;
+}
+export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'none', emblemTex = null, rival = false) {
+  try { return await buildChariotRC(level, paint, emblemTex, rival); } catch (e) { console.warn('[rome] rc chariot fallback', e); }
   const gltf = await load(level === 1 ? 'cart' : 'chariot');
   const g = new THREE.Group();
   const model = gltf.scene.clone(true); g.add(model);
@@ -153,12 +224,75 @@ export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'no
   g.userData.wheelR = R; g.userData.floorY = level === 1 ? 0.615 : 0.68; g.userData.wheels = wheels; g.userData.glb = true;
   return g;
 }
-export async function buildViewChariot(q) { return buildChariotGLB(+(q.get('lvl') || 3), '#2f6fb0', 'none'); }
+export async function buildViewChariot(q) { return buildChariotGLB(+(q.get('lvl') || 3), q.get('p') ? '#' + q.get('p') : '#2f6fb0', 'none', null, +(q.get('rival') || 0)); }
 
 // ---------------------------------------------------------------- rival drivers
 // def: a RIVALS entry {skin, hair, hairStyle, laurel, ghost}; colour = tunic. Same shape as models.buildDriver:
 // a Group (faces +Z, feet at 0) with userData.arms = [left, right] shoulder pivots.
+// Drivers sculpted from Julian's concept art (models/rc_brutus|rc_boy|rc_girl.glb): one textured skinned mesh with
+// arm bones. The tunic takes the faction colour in the shader (Brutus: his green cloth; the others: their white cloth).
+function driverMaterial(map, tunic, skin, mode, H, ghost, bodyIdx) {
+  const m = new THREE.MeshLambertMaterial({ map });
+  if (ghost) { m.transparent = true; m.opacity = 0.4; m.depthWrite = false; m.emissive = C('#5fb8ff'); m.emissiveIntensity = 0.5; }
+  const ratio = skin.clone(); const base = C('#f0b98c'); ratio.r /= base.r; ratio.g /= base.g; ratio.b /= base.b;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTunic = { value: tunic }; sh.uniforms.uSkin = { value: ratio }; sh.uniforms.uMode = { value: mode }; sh.uniforms.uH = { value: H }; sh.uniforms.uBody = { value: bodyIdx };
+    sh.vertexShader = 'varying float vRcY; varying float vArm; uniform float uBody;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vRcY = position.y; vArm = 0.0;
+      #ifdef USE_SKINNING
+      vArm = dot(skinWeight, vec4(notEqual(skinIndex, vec4(uBody))));
+      #endif`);
+    sh.fragmentShader = 'uniform vec3 uTunic; uniform vec3 uSkin; uniform float uMode; uniform float uH; varying float vRcY; varying float vArm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn;
+        float s = mx > 0.0 ? d / mx : 0.0, h = 0.0;
+        if (d > 0.0001) { if (mx == c.r) h = mod((c.g - c.b) / d, 6.0); else if (mx == c.g) h = (c.b - c.r) / d + 2.0; else h = (c.r - c.g) / d + 4.0; h /= 6.0; }
+        float yy = vRcY / uH, arm = smoothstep(0.3, 0.7, vArm);
+        float sleeve = arm * smoothstep(0.58, 0.62, yy) * (1.0 - smoothstep(0.45, 0.6, s));   // the cap sleeve sits on the arm
+        float band = smoothstep(0.2, 0.23, yy) * (1.0 - smoothstep(0.71, 0.75, yy)) * max(1.0 - arm, sleeve);
+        float soft = 1.0 - smoothstep(0.8, 0.88, s);                 // not leather, not gold
+        float green = smoothstep(0.17, 0.2, h) * (1.0 - smoothstep(0.45, 0.5, h)) * smoothstep(0.2, 0.35, s);
+        float k = band * mix(soft * smoothstep(0.05, 0.12, mx), green, uMode);
+        float lum = dot(c, vec3(0.3, 0.6, 0.1));
+        vec3 cloth = uTunic * mix(clamp(lum * 1.5, 0.22, 1.12), clamp(mx * 2.6, 0.3, 1.2), uMode);
+        float skinlike = smoothstep(0.45, 0.55, s) * (1.0 - smoothstep(0.84, 0.9, s)) * smoothstep(0.2, 0.32, mx) * (1.0 - smoothstep(0.11, 0.14, h));
+        float sk = skinlike * max(arm, max(smoothstep(0.76, 0.79, yy), 1.0 - smoothstep(0.2, 0.23, yy)));
+        c *= mix(vec3(1.0), uSkin, sk * 0.0);   // skin tones are left as sculpted: a colour mask on the face came out patchy
+        diffuseColor.rgb = mix(c, cloth, k); }`).replace('#include <opaque_fragment>', `
+      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(1.0, 0.9, 0.72) * rim * 0.18;
+      #include <opaque_fragment>`);
+  };
+  return m;
+}
+const GIRLS = /Grumpia|Pompilia/;
+async function buildDriverRC(def, colour) {
+  const ghost = !!def.ghost, isBrutus = /Brutus/.test(def.short || ''), name = isBrutus ? 'rc_brutus' : GIRLS.test(def.short || '') ? 'rc_girl' : 'rc_boy';
+  const gltf = await load(name);
+  const g = new THREE.Group();
+  const model = cloneSkinned(gltf.scene); g.add(model);
+  let H = 1.46;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false; o.geometry.computeBoundingBox(); H = o.geometry.boundingBox.max.y;
+    const bi = o.skeleton ? o.skeleton.bones.findIndex((b) => b.name === 'Body') : 0;
+    o.material = driverMaterial(o.material.map, C(ghost ? '#dff2ff' : colour), C(ghost ? '#f0b98c' : def.skin || '#f0b98c'), isBrutus ? 1 : 0, H, ghost, bi);
+  });
+  g.updateMatrixWorld(true);
+  const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), d = new THREE.Quaternion();
+  const arms = ['L', 'R'].map((s) => {
+    const u = model.getObjectByName('UpperArm' + s), l = model.getObjectByName('LowerArm' + s);
+    if (!u || !l) throw new Error('rc driver bones');
+    return { u, l, qu: u.quaternion.clone(), ql: l.quaternion.clone(), pw: u.parent.getWorldQuaternion(new THREE.Quaternion()), uw: u.getWorldQuaternion(new THREE.Quaternion()) };
+  });
+  // swing arm i forward by `a` radians at the shoulder (same sign as the old model: negative = forward and up) and bend the elbow
+  const turn = (bone, rest, frame, ang) => { d.setFromAxisAngle(X, ang); q.copy(frame).invert().multiply(d).multiply(frame).multiply(rest); bone.quaternion.copy(q); };
+  g.userData.poseArm = (i, a, elbow = -0.55) => { const A = arms[i]; turn(A.u, A.qu, A.pw, a * 0.8); turn(A.l, A.ql, A.uw, elbow); };
+  g.userData.poseArm(0, -1.0); g.userData.poseArm(1, -1.0);
+  g.userData.arms = []; g.userData.glb = true; g.userData.rc = true;
+  return g;
+}
 export async function buildDriverGLB(def = {}, colour = '#c43c2c') {
+  try { return await buildDriverRC(def, colour); } catch (e) { console.warn('[rome] rc driver fallback', e); }
   const gltf = await load('driver');
   const g = new THREE.Group();
   const model = gltf.scene.clone(true); g.add(model);
@@ -176,9 +310,9 @@ export async function buildDriverGLB(def = {}, colour = '#c43c2c') {
   return g;
 }
 export async function buildViewDriver(q) {
-  const D = { brutus: { skin: '#e0a878', hair: '#1c1410', hairStyle: 'curly', laurel: true }, crumbus: { skin: '#f2c48d', hair: '#d9a441', hairStyle: 'mop' }, fabius: { skin: '#ffdbb8', hair: '#c4512a', hairStyle: 'spiky' }, grumpia: { skin: '#d9a066', hair: '#5a3a22', hairStyle: 'short' }, diocles: { skin: '#bfe6ff', hair: '#e6f6ff', ghost: true } };
+  const D = { boy2: { short: 'Gaius', skin: '#8d5a33' }, pompilia: { short: 'Pompilia', skin: '#f2c48d' }, brutus: { short: 'Brutus', skin: '#e0a878', hair: '#1c1410', hairStyle: 'curly', laurel: true }, crumbus: { short: 'Crumbus', skin: '#f2c48d', hair: '#d9a441', hairStyle: 'mop' }, fabius: { skin: '#ffdbb8', hair: '#c4512a', hairStyle: 'spiky' }, grumpia: { short: 'Grumpia', skin: '#d9a066', hair: '#5a3a22', hairStyle: 'short' }, diocles: { short: 'Diocles', skin: '#bfe6ff', hair: '#e6f6ff', ghost: true } };
   const g = new THREE.Group(); const names = (q.get('who') || 'brutus').split(',');
-  for (let i = 0; i < names.length; i++) { const d = await buildDriverGLB(D[names[i]], ['#2f8f4e', '#e8e4dc', '#c43c2c', '#2f6fb0', '#fff'][i % 5]); d.position.x = (i - (names.length - 1) / 2) * 0.7; g.add(d); }
+  for (let i = 0; i < names.length; i++) { const d = await buildDriverGLB(D[names[i]], ['#2f8f4e', '#e8e4dc', '#c43c2c', '#2f6fb0', '#fff'][i % 5]); d.position.x = (i - (names.length - 1) / 2) * 0.8; g.add(d); if (q.get('arm') && d.userData.poseArm) { d.userData.poseArm(0, +q.get('arm')); d.userData.poseArm(1, +q.get('arm')); } }
   return g;
 }
 
@@ -214,3 +348,25 @@ export function buildKit(parts) {
   const m = new THREE.Mesh(g, kitMat()); m.userData.noMerge = true; return m;
 }
 export const kitMatrix = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sx, sy, sz));
+export async function buildViewTeam(q) {
+  const g = new THREE.Group(); const lv = +(q.get('lvl') || 3), col = '#' + (q.get('p') || '2f6fb0');
+  const ch = await buildChariotGLB(lv, col, 'none', null, +(q.get('rival') || 1)); g.add(ch);
+  const d = await buildDriverGLB({ short: q.get('who') || 'Crumbus' }, col); d.position.set(0, ch.userData.floorY, ch.userData.driverZ || -0.05); d.scale.setScalar(d.userData.rc ? 0.95 : 0.85); g.add(d);
+  return g;
+}
+
+// ---------------------------------------------------------------- stadium pieces sculpted from Julian's concept art
+// rc_gates (4 arched stalls, door plane at z = 0, banners face +Z), rc_stand (one grandstand section, front wall at
+// z = 0, depth towards -Z), rc_spina (one 31 m centre-barrier section along X). track.js bends and tiles them.
+const rcArena = {};
+export async function preloadArenaRC() {
+  for (const n of ['rc_gates', 'rc_stand', 'rc_spina']) {
+    try { const g = await load(n); let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; }); rcArena[n] = mesh; } catch (e) { rcArena[n] = null; }
+  }
+}
+export function rcPiece(name) { return rcArena[name] || null; }
+export function rcStone(map, tint = '#ffffff') {
+  const m = new THREE.MeshLambertMaterial({ map, color: C(tint) });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 1.18;'); };
+  return m;
+}

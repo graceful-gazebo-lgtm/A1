@@ -23,6 +23,7 @@ export async function createRace(container, cfg, hooks) {
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
   await G.preloadKit();
+  if (cfg.arenaId !== 'village') await G.preloadArenaRC();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
@@ -35,7 +36,7 @@ export async function createRace(container, cfg, hooks) {
     // sculpted Blender models first; the old procedural ones if a file fails to load
     const tryG = async (f, fb) => { try { return await f(); } catch (e) { console.warn('[rome] model fallback', e); return fb(); } };
     const em = o.emblem || 'none', paint = o.paint || '#c43c2c';
-    const chariot = await tryG(() => G.buildChariotGLB(o.level || 1, paint, em, em !== 'none' ? M.emblemTexture(em, paint) : null), () => M.buildChariot(o.level || 1, paint, em));
+    const chariot = await tryG(() => G.buildChariotGLB(o.level || 1, paint, em, em !== 'none' ? M.emblemTexture(em, paint) : null, isPlayer ? 0 : /Brutus/.test((o.def || {}).short || '') ? 2 : 1), () => M.buildChariot(o.level || 1, paint, em));
     root.add(chariot);
     const horses = [];
     const n = o.team.length, sp = n === 4 ? 0.68 : 0.86;
@@ -56,16 +57,21 @@ export async function createRace(container, cfg, hooks) {
     let driver = null;
     const floorY = chariot.userData.floorY || chariot.userData.wheelR + 0.05;
     if (isPlayer) driver = await buildAviDriver({ tunic: o.tunic, laurel: o.laurel });
-    if (driver) { driver.group.position.set(0, floorY, -0.05); root.add(driver.group); }
+    const dz = chariot.userData.driverZ == null ? -0.05 : chariot.userData.driverZ;
+    if (driver) { driver.group.position.set(0, floorY, dz); root.add(driver.group); }
     else {
       const dc = o.tunic || o.paint || '#c43c2c';
-      const d = await tryG(() => G.buildDriverGLB(o.def || {}, dc), () => M.buildDriver(o.def || {}, dc)); d.position.set(0, floorY, -0.05); d.scale.setScalar(0.85); root.add(d);
+      const d = await tryG(() => G.buildDriverGLB(o.def || {}, dc), () => M.buildDriver(o.def || {}, dc)); d.position.set(0, floorY, dz); d.scale.setScalar(d.userData.rc ? 0.95 : 0.85); root.add(d);
       const arms = d.userData.arms || [];
       let cheerT = 0;
       driver = { group: d, tick: (dt, lean, t, urge) => {
         d.rotation.z = -lean * 0.2; d.position.y = floorY + Math.abs(Math.sin(t * 0.9)) * 0.025;
         cheerT = Math.max(0, cheerT - dt);
-        arms.forEach((a, i) => { a.rotation.x = cheerT > 0 ? -2.8 + Math.sin(t * 2 + i) * 0.3 : -1.0 + (urge ? Math.sin(t * 1.6 + i * Math.PI) * 0.25 : Math.sin(t * 0.5 + i) * 0.05); });
+        const pose = d.userData.poseArm;
+        for (let i = 0; i < 2; i++) {
+          const ax = cheerT > 0 ? -2.8 + Math.sin(t * 2 + i) * 0.3 : -1.0 + (urge ? Math.sin(t * 1.6 + i * Math.PI) * 0.25 : Math.sin(t * 0.5 + i) * 0.05);
+          if (pose) pose(i, ax, cheerT > 0 ? -0.25 : -0.55); else if (arms[i]) arms[i].rotation.x = ax;
+        }
       }, cheer() { cheerT = 2.5; } };
     }
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(n === 4 ? 4.2 : 2.8, 6.6), shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.set(0, 0.06, 1.6); root.add(sh);
@@ -237,6 +243,12 @@ export async function createRace(container, cfg, hooks) {
       if (phase === 'ready') { A.judge.cloth.position.y = 7.2 + Math.sin(t * 6) * 0.05; }
       if (clothDrop > 0) { clothDrop += dt; A.judge.cloth.position.y = Math.max(5.4, 7.2 - clothDrop * 5); A.judge.cloth.rotation.z = clothDrop * 4; }
     }
+    // the sculpted starting gates stand across the track: they fade away as Avi's team charges through, before the camera reaches the stonework
+    if (A.rcGate && A.rcGate.visible) {
+      const k = Math.min(1, Math.max(0, (sim.player.s - A.rcGate.userData.s - 1) / 5));
+      if (k > 0) { const m = A.rcGate.material; m.transparent = true; m.opacity = 1 - k; m.depthWrite = k < 0.5; }
+      if (k >= 1) { A.rcGate.visible = false; A.gates.forEach((g) => { g.visible = false; }); }
+    }
     if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; if (!g.userData.glb) g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
     if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.position.set(p.x, a.y, p.z); ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
     if (rain) { rain.position.copy(camera.position); const pa = rain.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { let y = pa.getY(i) - 26 * dt; if (y < -6) y += 30; pa.setY(i, y); pa.setY(i + 1, y + 0.9); } pa.needsUpdate = true; }
@@ -266,6 +278,7 @@ export async function createRace(container, cfg, hooks) {
     shake = Math.max(0, shake - dt * 2);
     camera.position.copy(camPos).add(tmp.set((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.3, 0));
     camera.lookAt(camLook);
+    if (window.__romeCam) { const c = window.__romeCam; camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); }   // test hook: fixed camera
     const P = sim.player;
     const wantFov = 60 + (P.burstT > 0 ? 12 : P.urge && P.trot <= 0 ? 6 : 0) + Math.min(4, P.v * 0.12);
     fov += (wantFov - fov) * damp(4, dt); camera.fov = fov; camera.updateProjectionMatrix();

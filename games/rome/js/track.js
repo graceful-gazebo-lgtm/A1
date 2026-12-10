@@ -113,8 +113,19 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   } else root.add(fenceRibbon(track, -W / 2 - 1.6, wallH, 0.5, stone));
   // spina: a long raised platform with a water channel
   const spLen = L + 2 * innerR - 8, spW = arenaId === 'village' ? 3 : 7;
+  const rcSpina = arenaId === 'village' ? null : G.rcPiece('rc_spina'), SPY = 0.8, spTop = rcSpina ? 2.3 * SPY : 1.6;
   if (arenaId === 'village') {
     root.add(M.mesh(new THREE.BoxGeometry(spLen, 0.6, spW), '#8a7a5a', 0, 0.3, 0));
+  } else if (rcSpina) {
+    // sculpted centre barrier: sections of about 31 m, tiled end to end (every other one turned round)
+    const sg = rcSpina.geometry; sg.computeBoundingBox(); const mlen = sg.boundingBox.max.x - sg.boundingBox.min.x;
+    const n = Math.max(1, Math.round(spLen / mlen)), mat = G.rcStone(rcSpina.material.map);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(sg, mat); m.scale.set(spLen / n / mlen, SPY, 1); m.position.set(-spLen / 2 + (i + 0.5) * spLen / n, 0, 0); if (i % 2) m.rotation.y = Math.PI;
+      m.userData.noMerge = true; root.add(m);
+    }
+    // a plain stone block bridges each joint; the lap counters stand on two of them
+    for (let j = 1; j < n; j++) root.add(M.mesh(new THREE.BoxGeometry(5, spTop, 4.6), '#d9c3a0', -spLen / 2 + j * spLen / n, spTop / 2, 0));
   } else {
     { const bt = blockTexture(stone); bt.repeat.set(spLen / 6, 0.8); const sp = new THREE.Mesh(new THREE.BoxGeometry(spLen, 1.6, spW), new THREE.MeshLambertMaterial({ map: bt })); sp.position.y = 0.8; sp.userData.noMerge = true; root.add(sp); }
     root.add(M.mesh(new THREE.BoxGeometry(spLen + 0.5, 0.22, spW + 0.5), shadeHex(stone, 0.88), 0, 1.55, 0));
@@ -130,11 +141,13 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   }
   // spina decorations
   if (arenaId === 'rome' || arenaId === 'antioch' || arenaId === 'alexandria') {
-    const ob = M.buildObelisk(arenaId === 'rome' ? 18 : 11); ob.position.set(0, 1.6, 0); root.add(ob);
-    const eggs = M.buildLapCounter('egg'); eggs.position.set(-L * 0.3, 1.6, 0); root.add(eggs);
-    const dol = M.buildLapCounter('dolphin'); dol.position.set(L * 0.3, 1.6, 0); root.add(dol);
+    const nSp = rcSpina ? Math.max(1, Math.round(spLen / 31.2)) : 0, jx = nSp > 1 ? spLen / nSp * (nSp / 2 - 1) : 0;   // outermost joints
+    if (!rcSpina) { const ob = M.buildObelisk(arenaId === 'rome' ? 18 : 11); ob.position.set(0, 1.6, 0); root.add(ob); }
+    const eggs = M.buildLapCounter('egg'); eggs.position.set(rcSpina ? -jx - (nSp === 2 ? 0 : 0) : -L * 0.3, spTop, rcSpina && nSp <= 2 ? -1.2 : 0); root.add(eggs);
+    const dol = M.buildLapCounter('dolphin'); dol.position.set(rcSpina ? jx : L * 0.3, spTop, rcSpina && nSp <= 2 ? 1.2 : 0); root.add(dol);
     anim.counters.push(eggs, dol); keep.push(...eggs.userData.items, ...dol.userData.items);
-    if (G.kitReady()) root.add(G.buildKit([-L * 0.15, L * 0.15].map((x) => ({ name: 'Statue', m: G.kitMatrix(x, 1.6, 0, Math.PI / 2) }))));
+    if (rcSpina) { /* the sculpted sections carry their own shrines and statues */ }
+    else if (G.kitReady()) root.add(G.buildKit([-L * 0.15, L * 0.15].map((x) => ({ name: 'Statue', m: G.kitMatrix(x, 1.6, 0, Math.PI / 2) }))));
     else for (const x of [-L * 0.15, L * 0.15]) { const st = statue(); st.position.set(x, 1.6, 0); root.add(st); }
   }
   if (arenaId === 'village') {
@@ -163,6 +176,13 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     root.add(fenceRibbon(track, outerD + 0.4, 1.4, 0.6, wallCol));
     { const pw = texWall(track, outerD + 0.08, 0, 1.42, podiumTexture(wallCol), 9, THREE.DoubleSide); root.add(pw); }
     root.add(ribbonBlock(track, outerD - 0.04, outerD + 0.8, 1.56, shadeHex(wallCol, 1.04), 1.4));
+    const rcStand = G.rcPiece('rc_stand');
+    if (rcStand) {
+      // sculpted grandstand sections bent round the whole track: arcades below, seats, an upper arcade and awnings
+      const yS = arenaId === 'rome' ? 1.12 : arenaId === 'antioch' ? 0.96 : 0.86, d0 = outerD + 0.9;
+      rcStands(root, track, rcStand, d0, yS);
+      addCrowd(root, track, { d0: d0 + 1.2, rows: 8, step: 0.98, rise: 0.42 * yS, base: 6.5 * yS, density: arenaId === 'rome' ? 0.9 : arenaId === 'antioch' ? 0.8 : 0.6, cols: crowdCols });
+    } else {
     const tiers = arenaId === 'rome' ? 6 : arenaId === 'antioch' ? 5 : 4;
     for (let i = 0; i < tiers; i++) root.add(ribbonBlock(track, outerD + 1.4 + i * 1.6, outerD + 1.4 + (i + 1) * 1.6, 1.0 + i * 0.8, i % 2 ? shadeHex(wallCol, 0.92) : wallCol));
     addCrowd(root, track, { d0: outerD + 2.1, rows: tiers, step: 1.6, rise: 0.8, base: 1.0, density: arenaId === 'rome' ? 0.9 : arenaId === 'antioch' ? 0.8 : 0.55, cols: crowdCols });
@@ -177,6 +197,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
     { const aw = ribbonWall(track, backD + 6.2, topY + 4.4, topY + 2.4, backD + 0.5, new THREE.MeshLambertMaterial({ map: awningTexture(), side: THREE.DoubleSide, alphaTest: 0.5 })); aw.material.map.repeat.set(Math.round(track.P / 8), 1); aw.userData.noMerge = true; root.add(aw); }
     for (let s = 0; s < track.P; s += 16) { const p = track.pos(s, backD + 0.7); root.add(M.mesh(new THREE.CylinderGeometry(0.12, 0.14, topY - 4 + 2.6 - (1.0 + tiers * 0.8) + 4, 6), '#7a5230', p.x, (topY + 2.4 + 1.0 + tiers * 0.8) / 2, p.z)); }
     root.add(ribbonBlock(track, backD + 5.6, backD + 7.2, topY + 4.8, shadeHex(wallCol, 0.95), topY + 4));
+    }
     // banners in the four faction colours
     for (let s = 6, i = 0; s < track.P; s += 22, i++) { const b = M.buildBanner(['#c43c2c', '#2f6fb0', '#2f8f4e', '#f4efe6'][i % 4]); const p = track.pos(s, outerD + 0.5); b.position.set(p.x, 1.4, p.z); b.rotation.y = track.heading(s); root.add(b); anim.flags.push(b.userData.flag); keep.push(b.userData.flag); }
   }
@@ -214,6 +235,12 @@ export function buildArena(scene, track, arenaId, opts = {}) {
   {
     const gs = track.startS - 2.6, h = track.heading(gs);
     const lanes = 4, lw = W / lanes;
+    const rcGates = arenaId === 'village' ? null : G.rcPiece('rc_gates');
+    if (rcGates) {
+      // sculpted carceres: the banner front faces the waiting teams, the stalls run on ahead of the doors
+      const p = track.pos(gs, 0), gm = new THREE.Mesh(rcGates.geometry, G.rcStone(rcGates.material.map));
+      gm.position.set(p.x, 0, p.z); gm.rotation.y = h + Math.PI; gm.scale.set(W / 14, 1, 1); gm.userData.noMerge = true; gm.userData.s = gs; root.add(gm); anim.rcGate = gm; keep.push(gm);
+    }
     if (G.kitReady()) {
       // arched stone stalls from the Blender kit, one per lane, with red lattice doors that swing open forward
       const ry = h, parts = [], village = arenaId === 'village';
@@ -221,7 +248,7 @@ export function buildArena(scene, track, arenaId, opts = {}) {
       const fac = ['#c43c2c', '#2f6fb0', '#2f8f4e', '#f4efe6'];
       for (let i = 0; i <= lanes; i++) { const p = track.pos(gs, -W / 2 + i * lw); parts.push({ name: 'Pier', m: G.kitMatrix(p.x, 0, p.z, ry), tint }); }
       for (let i = 0; i < lanes; i++) { const p = track.pos(gs, -W / 2 + (i + 0.5) * lw); parts.push({ name: 'Arch', m: G.kitMatrix(p.x, 0, p.z, ry, lw / 3.5, 1, 1), tint: Object.assign({}, tint, { Paint: fac[i] }) }); }
-      root.add(G.buildKit(parts));
+      if (!rcGates) root.add(G.buildKit(parts));
       const leaf = (lw - 0.8) / 2 / 1.33;
       for (let i = 0; i < lanes; i++) for (const side of [0, 1]) {
         const d = -W / 2 + i * lw + (side ? lw - 0.4 : 0.4), p = track.pos(gs, d);
@@ -328,6 +355,36 @@ function texWall(track, d, y0, y1, tex, rep, side = THREE.FrontSide, alpha = fal
   m.userData.noMerge = true; return m;
 }
 
+// Tile one sculpted grandstand section round the track. Section coordinates: x along the wall, y up, -z = depth.
+// Every vertex goes through track.pos(), so sections follow the straights and wrap the curves without gaps.
+function rcStands(root, track, piece, d0, yS) {
+  const src = piece.geometry; src.computeBoundingBox(); const bb = src.boundingBox, mw = bb.max.x - bb.min.x;
+  const sp = src.attributes.position, su = src.attributes.uv, si = src.index, nv = sp.count;
+  // front-wall length as a function of s (longer than the centre line on the curves)
+  const tab = [0], a = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.z = z; return this; } }; let px, pz;
+  for (let s = 0; s <= track.P; s++) { track.pos(s, d0, a); if (s) tab.push(tab[s - 1] + Math.hypot(a.x - px, a.z - pz)); px = a.x; pz = a.z; }
+  const Lf = tab[tab.length - 1], N = Math.round(Lf / mw), seg = Lf / N;
+  const sOf = (l) => { l = ((l % Lf) + Lf) % Lf; let lo = 0, hi = tab.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m] <= l) lo = m; else hi = m; } return lo + (l - tab[lo]) / Math.max(1e-6, tab[hi] - tab[lo]); };
+  // which way round keeps the faces pointing out of the stone
+  const p0 = track.pos(10, 0), p1 = track.pos(11, 0), p2 = track.pos(10, 1), flip = ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)) < 0;
+  const mat = G.rcStone(piece.material.map), CH = 4, per = Math.ceil(N / CH);
+  for (let c = 0; c < CH; c++) {
+    const i0 = c * per, i1 = Math.min(N, i0 + per); if (i1 <= i0) break;
+    const n = i1 - i0, pos = new Float32Array(n * nv * 3), uv = new Float32Array(n * nv * 2), idx = new Uint32Array(n * si.count);
+    for (let k = 0; k < n; k++) {
+      for (let v = 0; v < nv; v++) {
+        let fx = (sp.getX(v) - bb.min.x) / mw; if (flip) fx = 1 - fx;
+        track.pos(sOf((i0 + k + fx) * seg), d0 - sp.getZ(v), a);
+        const o = (k * nv + v) * 3; pos[o] = a.x; pos[o + 1] = sp.getY(v) * yS; pos[o + 2] = a.z;
+        uv[(k * nv + v) * 2] = su.getX(v); uv[(k * nv + v) * 2 + 1] = su.getY(v);
+      }
+      for (let j = 0; j < si.count; j++) idx[k * si.count + j] = si.getX(j) + k * nv;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.userData.noMerge = true; root.add(m);
+  }
+}
 function shadeHex(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
