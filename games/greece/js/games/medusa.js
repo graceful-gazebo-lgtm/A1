@@ -70,24 +70,28 @@
         '.md-c.target{background:radial-gradient(circle,#dfe8ff 0,#8aa0d8 60%,transparent 70%)}' +
         '.md-side{width:100px;height:' + CELL + 'px;display:flex;align-items:center;justify-content:center;font-size:62px}' +
         '.md-svg{position:absolute;left:0;top:0;pointer-events:none}' +
+        '.md-side.eyes{position:relative;background:radial-gradient(circle at 40% 50%,rgba(140,255,140,.45),transparent 70%)}.md-side.eyes img{width:84px;height:84px;object-fit:cover;object-position:center 6%;border-radius:50%;border:3px solid #8aff8a}' +
+        '.md-side.eyes b{position:absolute;right:-6px;top:50%;transform:translateY(-50%);font-size:40px;color:#8aff8a;text-shadow:0 0 10px #3a3,0 0 2px #000;animation:mdpoint 1s ease-in-out infinite}@keyframes mdpoint{50%{right:-14px}}' +
+        '.md-prev{stroke-dasharray:12 12;animation:mdflow 0.8s linear infinite}@keyframes mdflow{to{stroke-dashoffset:-24}}' +
         '</style><div class="mg-msg" id="mdMsg"></div><div class="md-board" id="mdBoard"></div>' +
         '<div class="row center"><button class="btn primary" id="mdGaze">👁️ Medusa, look here!</button></div>';
       host.append(wrap);
       const board = wrap.querySelector('#mdBoard'), msg = wrap.querySelector('#mdMsg');
       wrap.querySelector('#mdGaze').onclick = () => fire();
+      const mdFace = ctx.art.url('greece_char_medusa');
       const mdU = ctx.art.url('greece_char_medusa'), mdS = ctx.art.url('greece_char_medusa_stone');
       let mdImg = null;
       if (mdU) { mdImg = new Image(); mdImg.src = mdU; mdImg.alt = ''; mdImg.className = 'side-char'; host.append(mdImg); if (mdS) ctx.art.img('greece_char_medusa_stone'); }
 
       function load() {
         lvl = set[li]; orient = lvl.start.slice(); turns = 0;
-        msg.textContent = 'Garden ' + (li + 1) + ' of 2: turn the shields, then make Medusa look!';
+        msg.textContent = 'Garden ' + (li + 1) + ' of 2: Medusa stares along the green arrow. Tap shields to turn them and bounce her stare into the round mirror!';
         render();
       }
       function render(path) {
         board.innerHTML = '';
         for (let y = 0; y < H; y++) {
-          const side = document.createElement('div'); side.className = 'md-side'; side.textContent = y === lvl.my ? '🐍' : ''; board.append(side);
+          const side = document.createElement('div'); side.className = 'md-side'; if (y === lvl.my) { side.classList.add('eyes'); side.innerHTML = (mdFace ? '<img src="' + mdFace + '" alt="">' : '🐍') + '<b>➜</b>'; } board.append(side);
           for (let x = 0; x < W; x++) {
             const k = x + ',' + y, d = document.createElement('div'); d.className = 'md-c';
             const mi = lvl.mirrors.indexOf(k);
@@ -99,6 +103,16 @@
             }
             board.append(d);
           }
+        }
+        if (!path) { // always show where her stare goes first, up to the first shield and which way that shield sends it
+          const t = trace(lvl, orient).cells;
+          let end = t.findIndex(([x, y], k) => k > 0 && (lvl.mirrors.includes(x + ',' + y) || lvl.statues.has(x + ',' + y) || lvl.target === x + ',' + y));
+          if (end < 0) end = t.length - 1; else if (lvl.mirrors.includes(t[end].join(','))) end = Math.min(t.length - 1, end + 1);
+          const seg = t.slice(0, end + 1).map(([x, y], k) => [k === 0 ? 70 : 100 + x * CELL + CELL / 2, y * CELL + CELL / 2]);
+          const last = seg[seg.length - 1], prev = seg[seg.length - 2] || last;
+          if (end === t.length - 1 && t.length > 1 && lvl.mirrors.includes((t[end - 1] || []).join(','))) { last[0] = (last[0] + prev[0]) / 2; last[1] = (last[1] + prev[1]) / 2; }
+          board.insertAdjacentHTML('beforeend', '<svg class="md-svg" width="' + (100 + W * CELL) + '" height="' + (H * CELL) + '"><defs><marker id="mdArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8aff8a"/></marker></defs>' +
+            '<polyline class="md-prev" points="' + seg.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="#8aff8a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".7" marker-end="url(#mdArrow)"/></svg>');
         }
         if (path) {
           const pts = path.map(([x, y]) => (100 + x * CELL + CELL / 2) + ',' + (y * CELL + CELL / 2)).join(' ');

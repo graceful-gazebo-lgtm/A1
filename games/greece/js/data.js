@@ -153,12 +153,12 @@ G.ISLANDS = [
 
 G.FEAST = {
   id: 'olympus', name: 'Mount Olympus', who: 'The gods', char: 'hermes', icon: '🏛️', game: 'feast', x: 308, y: 112,
-  howTo: 'Each god orders food with a clue. Read it carefully and tap the plate that matches, before the music stops.',
-  rounds: ['First course', 'Second course', 'Dessert'],
+  howTo: 'Each god orders a plate with two or three clues. Work out how many of each food they want and build the plate with the + and − buttons. For dessert, seat the gods so every clue is true. No timer: take your time and think!',
+  rounds: ['Plates with 2 clues', 'Plates with 3 clues', 'Plates + seating plan'],
   story: [
     { who: 'hermes', text: "Make way, make way! Hermes here, messenger of the gods and tonight's party host. Avi, Athena says you've earned your seat at the feast!" },
     { who: 'athena', text: "You sailed farther than any young sailor ever has. Odysseus would be proud. But at Olympus, newcomers serve the first feast. It's [[tradition|something people have done the same way for a very long time]]." },
-    { who: 'hermes', text: "The gods are picky eaters. Each one will give you a clue about their order. Read carefully!",
+    { who: 'hermes', text: "The gods are picky eaters. Each one gives you clues about their order instead of just saying it. Gods love a puzzle!",
       choices: [
         { label: "Let's party!", reply: "That's the spirit! Music, please!" },
         { label: 'What does Zeus eat?', reply: "Anything with lightning sauce. He'll tell you." }
