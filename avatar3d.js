@@ -89,7 +89,7 @@ function paletteMesh() {
   return g;
 }
 
-const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman'];
+const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman', 'scribe'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
 const IDLE_CLIPS = ['Idle', 'Idle_Crossed', 'Idle_Think', 'Idle_Hips'];
 // Headband stripe: navy on light bands, white on dark ones.
@@ -170,7 +170,13 @@ export function createAvatarView(canvas, params, opts = {}) {
       const morph = (name, v) => { if (hm && hm.morphTargetDictionary && name in hm.morphTargetDictionary) hm.morphTargetInfluences[hm.morphTargetDictionary[name]] = v; };
       morph('HatHair', FULL_HATS.includes(current.hat) ? 1 : 0);
       morph('BandHair', current.hat === 'headband' ? 1 : 0);
-      Object.values(m.bodies).forEach((o) => o && o.material && o.material.color.set(current.outfitColor));
+      // Tint only the clothes: materials named *_tint or *_robe. Older bodies with one material get the whole tint.
+      Object.values(m.bodies).forEach((b) => {
+        if (!b) return;
+        const mats = []; b.traverse((o) => { if (o.isMesh && o.material) mats.push(o.material); });
+        const tintable = mats.filter((mt) => /_(tint|robe)$/i.test(mt.name || ''));
+        (tintable.length ? tintable : (mats.length === 1 ? mats : [])).forEach((mt) => mt.color.set(current.outfitColor));
+      });
       const stripe = stripeFor(current.hatColor);
       Object.values(m.hats).forEach((h) => h && h.traverse((o) => {
         if (!o.isMesh || !o.material) return;
@@ -239,7 +245,7 @@ export function createAvatarView(canvas, params, opts = {}) {
     const find = (names, test) => { let f = null; sc.traverse((o) => { if (!f && names.includes(o.name) && test(o)) f = o; }); return f; };
     const isMesh = (o) => o.isMesh, isBone = (o) => o.isBone;
     m = {
-      bodies: Object.fromEntries(BODIES.map((b) => [b, find(['Body_' + b, 'Body_' + b + '001', 'Body_' + b + '.001'], isMesh)])),
+      bodies: Object.fromEntries(BODIES.map((b) => [b, find(['Body_' + b, 'Body_' + b + '001', 'Body_' + b + '.001'], (o) => !o.isBone)])), // mesh, or group of meshes when split into materials
       hats: Object.fromEntries(HATS.map((h) => [h, find(['Hat_' + h], (o) => !o.isBone)])), // a hat can be a mesh or a group of meshes (headband)
       headMesh: null,
       headBone: find(['Head'], isBone),
