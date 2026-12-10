@@ -86,7 +86,7 @@ function duel(id, base) {
         pending = (d) => { if (done) return; done = true; finish(d === dir); };
         const finish = (ok) => {
           pending = null; tell('none'); rivalEl.classList.remove('strike-left', 'strike-up', 'strike-right', 'strike-low');
-          if (ok) { sfx.block(); arena.classList.add('flash-ok'); force++; }
+          if (ok) { sfx.block(); arena.classList.add('flash-ok'); force++; requestAnimationFrame(() => meet()); }
           else if (shieldOn) { shieldOn = false; arena.classList.remove('shielded'); sfx.block(); arena.classList.add('flash-ok'); g.say('Your Force Shield caught it!'); }
           else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; me.set('knockback', { ms: 500 }); }
           setTimeout(() => arena.classList.remove('flash-ok', 'flash-bad'), 220);
@@ -121,19 +121,37 @@ function duel(id, base) {
         });
         clearTimeout(switchT); pending = null; show('none');
         if (r) { me.set('lunge', { ms: 380 }); rv.set('knockback', { ms: 380 }); rivalEl.classList.add('hit'); sfx.good(); setTimeout(() => rivalEl.classList.remove('hit'), 300); g.status('Hit ' + (i + 1) + ' of ' + n); await wait(380); }
-        else { if (r === false) { sfx.block(); g.say(rival + ' parried! Watch their shield.'); } else g.say('Too slow! The opening closed.'); rivalEl.classList.remove('open'); rv.set('idle'); g.status(''); return false; }
+        else { if (r === false) { me.set('lunge', { ms: 380 }); sfx.block(); requestAnimationFrame(() => meet(360)); g.say(rival + ' parried! Watch their shield.'); } else g.say('Too slow! The opening closed.'); rivalEl.classList.remove('open'); rv.set('idle'); g.status(''); return false; }
       }
       rivalEl.classList.remove('open'); g.status(''); return true;
     };
     // SABER LOCK: both blades lock; tap fast to win the push
     const lock = async () => {
       g.say('Saber lock!'); rivalEl.classList.add('locked'); me.el.classList.add('locked');
+      $('.duel-clash').classList.add('lockmode');
+      const lockT = setInterval(() => { const pt = clashPoint(70); if (!pt) return; pt.x += (Math.random() - 0.5) * 8; pt.y += (Math.random() - 0.5) * 8; me.aim(pt, arena); rv.aim(pt, arena); if (Math.random() < 0.35) spark(pt); }, 90);
       $('.duel-clash p').textContent = 'Saber lock! Tap tap tap to push!';
       const won = await clash('lock', cfg.lockPull || 0.55);
+      clearInterval(lockT); me.aim(null); rv.aim(null); $('.duel-clash').classList.remove('lockmode');
       rivalEl.classList.remove('locked'); me.el.classList.remove('locked');
       $('.duel-clash p').textContent = 'Tap tap tap! Push with the Force!';
       if (won) { g.say('You win the lock!'); rv.set('knockback', { ms: 500 }); knock(); } else { g.say(rival + ' shoves you back!'); hearts--; hitsTaken++; me.set('knockback', { ms: 500 }); drawHud(); }
       return won;
+    };
+    // Blades meeting: both blades point at one spot between the fighters, with sparks
+    const clashPoint = (lift = 50) => {
+      const a = me.emitter(arena), b = rv.emitter(arena); if (!a || !b) return null;
+      const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - lift;
+      return { x: mx, y: my };
+    };
+    const spark = (pt) => {
+      if (!pt) return; const sp = el('div', 'duel-spark'); sp.style.left = pt.x + 'px'; sp.style.top = pt.y + 'px';
+      arena.appendChild(sp); setTimeout(() => sp.remove(), 450);
+    };
+    const meet = (ms = 320) => {
+      const pt = clashPoint(); if (!pt) return;
+      me.aim(pt, arena); rv.aim(pt, arena); spark(pt);
+      setTimeout(() => { me.aim(null); rv.aim(null); }, ms);
     };
     const knock = () => { guard--; sfx.good(); rivalEl.classList.add('knocked'); setTimeout(() => rivalEl.classList.remove('knocked'), 400); drawHud(); };
     forceBtn.addEventListener('pointerdown', (e) => {

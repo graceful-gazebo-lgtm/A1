@@ -47,7 +47,7 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
   blade.style.height = len + 'px';
   el.appendChild(img); el.appendChild(blade);
   const imgs = {};
-  let state = 'idle', mirror = false, back = 0;
+  let state = 'idle', mirror = false, back = 0, aimPt = null, aimEl = null;
 
   const ready = manifestReady.then(() => {
     const file = (s) => 'jedi_' + who + '_duel_' + s + '.webp';
@@ -71,14 +71,30 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
     el.style.width = w + 'px';
     img.src = im.src;
     el.style.transform = 'translateX(-50%)' + (mirror ? ' scaleX(-1)' : '');
-    const dx = (a[0] - a[2]) * w, dy = (a[1] - a[3]) * height;
+    let dx = (a[0] - a[2]) * w, dy = (a[1] - a[3]) * height, L = len;
+    if (aimPt && aimEl && !mirror) {
+      // point the blade at a spot in the arena (two blades meeting in a block or a saber lock)
+      const ar = aimEl.getBoundingClientRect(), sc = ar.width / aimEl.offsetWidth, r = el.getBoundingClientRect();
+      const ex = (r.left - ar.left) / sc + a[0] * w, ey = (r.top - ar.top) / sc + a[1] * height;
+      dx = aimPt.x - ex; dy = aimPt.y - ey; L = Math.max(40, Math.min(len * 1.7, Math.hypot(dx, dy) + 28)); // a little past the point, so the blades cross
+    }
+    blade.style.height = L + 'px';
     blade.style.left = (a[0] * 100) + '%';
-    blade.style.top = 'calc(' + (a[1] * 100) + '% - ' + len + 'px)';
+    blade.style.top = 'calc(' + (a[1] * 100) + '% - ' + L + 'px)';
     blade.style.transform = 'rotate(' + Math.atan2(dx, -dy) + 'rad)';
   }
 
+  // where this fighter's emitter is, in arena coordinates
+  function emitter(arena) {
+    const want = state === 'idle' && imgs.ready ? 'ready' : state;
+    const st = imgs[want] ? want : (EXTRA[want] || 'idle'); const im = imgs[st]; if (!im) return null;
+    const a = ANCHORS[who][st], w = height * im.naturalWidth / im.naturalHeight;
+    const ar = arena.getBoundingClientRect(), sc = ar.width / arena.offsetWidth, r = el.getBoundingClientRect();
+    return { x: (r.left - ar.left) / sc + a[0] * w, y: (r.top - ar.top) / sc + a[1] * height, len };
+  }
   return {
-    el, ready,
+    el, ready, emitter,
+    aim(pt, arena) { aimPt = pt; aimEl = arena; apply(); },
     // set a pose; ms = go back to idle after that long
     set(s, opts = {}) {
       clearTimeout(back);
