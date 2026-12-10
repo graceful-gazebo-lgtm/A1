@@ -31,13 +31,20 @@
       '.lkey.press{transform:translateY(8px);background:linear-gradient(#d8f0ff,#a8d8f0)}' +
       '.lkey.hintme{animation:hintk 0.8s 2}@keyframes hintk{50%{box-shadow:0 0 0 8px #7fd4ff}}' +
       '.lyre-prog{display:flex;gap:8px;margin-left:auto}.lyre-prog i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid #fff}.lyre-prog i.on{background:#ffd166}' +
+      '.cerb{display:flex;align-items:flex-end;gap:10px}.cerb img{height:190px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}.cerb .heads{flex-direction:column;gap:6px}' +
+      '.cerb .heads span{width:44px;height:44px;border-radius:50%;background:#3a3040;border:3px solid #ffd166;font:700 20px "Space Grotesk",sans-serif;display:flex;align-items:center;justify-content:center}.cerb .heads span.sleep{background:#6a7a9a;border-color:#9fb0c0;filter:none}.cerb .heads span.sleep:after{content:"z";margin-left:2px;font-size:14px}' +
       '.heads{display:flex;gap:14px;font-size:64px}.heads span{transition:filter .3s}.heads span.sleep{filter:grayscale(1) brightness(.7)}.heads span.cur{transform:scale(1.15)}' +
       '</style>' +
       '<div class="lyre-top"><div class="who"></div><div class="mg-msg" id="lyMsg"></div><div class="lyre-prog" id="lyProg"></div></div>' +
       '<div class="lyre-keys" id="lyKeys"></div>';
     host.append(wrap);
     const who = wrap.querySelector('.who');
-    if (opts.heads) { who.className = 'heads'; who.innerHTML = '<span>🐕</span><span>🐶</span><span>🐩</span>'; }
+    const cerbArt = opts.heads && ctx.art.url('greece_char_cerberus');
+    if (cerbArt) {
+      who.className = 'cerb';
+      who.innerHTML = '<img id="cerbImg" src="' + cerbArt + '" alt=""><div class="heads"><span>1</span><span>2</span><span>3</span></div>';
+      ctx.art.img('greece_char_cerberus_alt');
+    } else if (opts.heads) { who.className = 'heads'; who.innerHTML = '<span>🐕</span><span>🐶</span><span>🐩</span>'; }
     else who.append(ctx.art.char(opts.char || 'apollo'));
     const msg = wrap.querySelector('#lyMsg'), keysEl = wrap.querySelector('#lyKeys'), prog = wrap.querySelector('#lyProg');
     prog.innerHTML = phrases.map(() => '<i></i>').join('');
@@ -64,7 +71,8 @@
         if (pos === ph.length) {
           listening = false;
           prog.children[pi].classList.add('on');
-          if (opts.heads) { who.children[pi].classList.add('sleep'); }
+          if (opts.heads) { (cerbArt ? who.querySelector('.heads') : who).children[pi].classList.add('sleep'); }
+          if (cerbArt && pi === phrases.length - 1) who.querySelector('#cerbImg').src = ctx.art.url('greece_char_cerberus_alt') || cerbArt;
           pi++;
           if (pi === phrases.length) { msg.textContent = opts.heads ? 'Zzzzz...' : 'Beautiful!'; later(() => ctx.done({}), 1300); }
           else { msg.textContent = opts.heads ? 'Zzz... one head asleep! Next head...' : 'Perfect! Next tune...'; ctx.sfx('good'); later(() => playPhrase(), 1500); }

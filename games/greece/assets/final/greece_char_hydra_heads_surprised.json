@@ -1,0 +1,33 @@
+{
+ "strip": [
+  875,
+  371
+ ],
+ "heads": [
+  {
+   "file": "greece_char_hydra_head1_surprised.png",
+   "x": 0,
+   "y": 4
+  },
+  {
+   "file": "greece_char_hydra_head2_surprised.png",
+   "x": 193,
+   "y": 5
+  },
+  {
+   "file": "greece_char_hydra_head3_surprised.png",
+   "x": 356,
+   "y": 7
+  },
+  {
+   "file": "greece_char_hydra_head4_surprised.png",
+   "x": 519,
+   "y": 5
+  },
+  {
+   "file": "greece_char_hydra_head5_surprised.png",
+   "x": 681,
+   "y": 0
+  }
+ ]
+}

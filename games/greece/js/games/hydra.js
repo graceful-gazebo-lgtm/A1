@@ -34,6 +34,8 @@
       wrap.innerHTML = '<style>' +
         '.hy-heads{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:900px;min-height:150px;font-size:54px;background:rgba(30,50,30,.75);border-radius:24px;padding:16px}' +
         '.hy-heads span{animation:sway 1.6s ease-in-out infinite}.hy-heads span:nth-child(2n){animation-delay:.4s}@keyframes sway{50%{transform:rotate(8deg) translateY(-4px)}}' +
+        '.hy-heads.art span{width:58px;height:66px;background-size:58px auto;background-position:center top;background-repeat:no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}' +
+        '.hy-body{position:absolute;left:6px;bottom:0;height:330px;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}' +
         '.hy-count{font:700 64px "Space Grotesk",sans-serif;text-shadow:0 3px 0 #1a3a1a}' +
         '.hy-moves{display:flex;gap:18px}.hy-moves .btn{min-width:230px;min-height:100px;flex-direction:column;gap:2px;font-size:26px}.hy-moves .btn small{font-size:16px;font-weight:400}' +
         '</style>' +
@@ -44,6 +46,10 @@
         '<div class="row center"><button class="btn ghost small" id="hyReset">↺ Start this Hydra again</button></div>';
       host.append(wrap);
       const $ = (id) => wrap.querySelector('#' + id);
+      const A = ctx.art, headArt = A.url('greece_char_hydra_head1');
+      if (A.url('greece_char_hydra_body')) { const b = new Image(); b.className = 'hy-body'; b.src = A.url('greece_char_hydra_body'); b.alt = ''; host.append(b); }
+      if (headArt) { $('hyHeads').classList.add('art'); for (let k = 1; k <= 5; k++) { A.img('greece_char_hydra_head' + k); A.img('greece_char_hydra_head' + k + '_surprised'); } }
+      let surprised = 0;
       function load() {
         const p = list[i]; heads = p.h; torches = p.t; moves = 0;
         render('Hydra ' + (i + 1) + ' of 3' + (r === 3 ? ': solve it in ' + (p.best + 1) + ' moves or fewer!' : ': get to exactly 0 heads.'));
@@ -51,7 +57,9 @@
       function render(text) {
         if (text) $('hyMsg').textContent = text;
         $('hyCount').textContent = heads + ' heads · 🔥 ' + torches + ' torch' + (torches === 1 ? '' : 'es') + ' · ' + moves + ' moves';
-        $('hyHeads').innerHTML = Array.from({ length: heads }, () => '<span>🐍</span>').join('');
+        $('hyHeads').innerHTML = Array.from({ length: heads }, (_, k) => headArt
+          ? '<span style="background-image:url(' + A.url('greece_char_hydra_head' + (k % 5 + 1) + (surprised ? '_surprised' : '')) + ')"></span>'
+          : '<span>🐍</span>').join('');
         $('hyClub').disabled = heads < 3; $('hyTorch').disabled = torches < 1 || heads < 1;
       }
       function act(kind) {
@@ -60,6 +68,7 @@
         if (kind === 'sword') { heads += 1; ctx.sfx('hiss'); }
         moves++;
         const p = list[i];
+        if (headArt && kind !== 'sword') { surprised++; setTimeout(() => { surprised--; if (alive && heads > 0) render(); }, 700); }
         if (heads === 0) {
           render('The Hydra is out of heads! (It sulks into the swamp.)'); ctx.sfx('good');
           if (moves > p.best) allBest = false;

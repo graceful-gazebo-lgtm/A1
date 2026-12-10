@@ -1,7 +1,7 @@
 // Art: real images from assets/final/ when listed in assets/final/manifest.json,
 // otherwise simple placeholders drawn in code (emoji badges, gradient scenes, an SVG boat).
 (function () {
-  let have = {};
+  let have = {}; const cache = {};
   const EXT = ['webp', 'png', 'jpg'];
 
   const BG = { // placeholder scene colors: sky, sea/ground, accent
@@ -18,13 +18,30 @@
         const r = await fetch('assets/final/manifest.json', { cache: 'no-cache' });
         if (r.ok) (await r.json()).forEach((f) => { have[f.replace(/\.(webp|png|jpg)$/, '')] = 'assets/final/' + f; });
       } catch (e) { /* no manifest yet: placeholders everywhere */ }
+      // warm up the pieces the boat and map need
+      ['rowboat', 'fishing', 'bireme', 'trireme'].forEach((h) => Art.img('greece_boat_hull_' + h));
+      Object.values(FIG).forEach((f) => Art.img('greece_boat_figurehead_' + f));
+      await Promise.all(Object.keys(cache).map((k) => cache[k].decode ? cache[k].decode().catch(() => {}) : null));
     },
     url(name) { return have[name] || null; },
+    // Cached <img> for canvas drawing (null when the art isn't there).
+    img(name) {
+      const u = Art.url(name); if (!u) return null;
+      if (!cache[name]) { const im = new Image(); im.src = u; cache[name] = im; }
+      return cache[name];
+    },
+    ready(im) { return !!(im && im.complete && im.naturalWidth); },
+    // Character file name: Avi and Glaukos come in several poses.
+    charName(id, pose) {
+      if (id === 'avi') return 'greece_char_avi_' + (pose && pose !== 'alt' ? pose : 'idle');
+      if (id === 'glaukos') return 'greece_char_glaukos_' + (pose && pose !== 'alt' ? pose : 'talk');
+      return 'greece_char_' + id + (pose ? '_' + pose : '');
+    },
 
-    // A character standing figure. pose: '' or 'alt'.
+    // A character standing figure. pose: '' or 'alt' (or a named pose for Avi / Glaukos).
     char(id, pose) {
-      const name = 'greece_char_' + id + (pose ? '_' + pose : '');
-      const u = Art.url(name) || (pose ? Art.url('greece_char_' + id) : null);
+      const name = Art.charName(id, pose);
+      const u = Art.url(name) || (pose ? Art.url(Art.charName(id)) : null);
       const wrap = document.createElement('div');
       wrap.className = 'char';
       if (u) { const im = new Image(); im.src = u; im.alt = ''; wrap.appendChild(im); return wrap; }
@@ -39,7 +56,7 @@
     // Paints a scene background onto an element.
     bg(el, id) {
       const u = Art.url('greece_bg_island_' + id) || Art.url('greece_bg_' + id);
-      if (u) { el.style.background = '#000 url(' + u + ') center/cover no-repeat'; return; }
+      if (u) { el.style.background = '#000 url(' + u + ') center/' + (id === 'seamap' ? '100% 100%' : 'cover') + ' no-repeat'; return; }
       const [sky, ground, acc] = BG[id] || BG.sea;
       el.style.background =
         'radial-gradient(ellipse 60% 30% at 70% 22%, ' + acc + '55, transparent 70%),' +
@@ -80,6 +97,76 @@
         '</svg>';
     }
   };
+
+  // Hub figurehead ids -> art file names
+  const FIG = { owl: 'owl', dolphin: 'dolphin', pegasus: 'pegasus', golden_ram: 'ram', rubber_duck: 'duck', grumpy_goat: 'goat', snail: 'snail', hydra_shades: 'hydra' };
+  const HULL = { // share of the boat width, mast height (x hull height), mast spot along the hull
+    rowboat: { w: 0.66, mast: 2.3, mx: 0.46 }, fishing: { w: 0.78, mast: 2.5, mx: 0.45 },
+    bireme: { w: 0.92, mast: 2.6, mx: 0.47 }, trireme: { w: 1.0, mast: 2.7, mx: 0.47 }
+  };
+  // Painted boat (hull + figurehead art, mast/sail/flag drawn in code). Returns a canvas, or null without hull art.
+  // Logical size w x w*0.8. Use canvas.width/height (2x) for drawing; CSS size is set.
+  Art.boatCanvas = function (boat, w) {
+    boat = boat || {};
+    const hullIm = Art.img('greece_boat_hull_' + (HULL[boat.hull] ? boat.hull : 'rowboat'));
+    if (!hullIm) return null;
+    const H = Math.round(w * 0.8), cv = document.createElement('canvas');
+    cv.width = w * 2; cv.height = H * 2; cv.style.width = w + 'px'; cv.style.height = H + 'px';
+    const draw = () => {
+      const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, w, H);
+      const hb = HULL[boat.hull] || HULL.rowboat;
+      const hw = w * 0.84 * hb.w, hh = hullIm.naturalWidth ? hw * hullIm.naturalHeight / hullIm.naturalWidth : hw * 0.3;
+      const hx = (w * 0.84 - hw) / 2 + w * 0.02, hy = H - hh - 2;
+      // mast + sail behind the hull
+      const mx = hx + hw * hb.mx, mBase = hy + hh * 0.35, mTop = Math.max(4, mBase - hh * hb.mast);
+      const mh = mBase - mTop;
+      c.strokeStyle = '#4a3020'; c.lineWidth = Math.max(3, w * 0.02); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(mx, mBase); c.lineTo(mx, mTop); c.stroke();
+      const sw = Math.min(hw * 0.62, mh * 1.05), sTop = mTop + mh * 0.12, sh = mh * 0.62;
+      c.lineWidth = Math.max(2, w * 0.012); c.beginPath(); c.moveTo(mx - sw / 2 - 4, sTop); c.lineTo(mx + sw / 2 + 4, sTop); c.stroke(); // yard
+      c.beginPath();
+      c.moveTo(mx - sw / 2, sTop); c.lineTo(mx + sw / 2, sTop);
+      c.quadraticCurveTo(mx + sw / 2 + sw * 0.1, sTop + sh / 2, mx + sw / 2, sTop + sh);
+      c.lineTo(mx - sw / 2, sTop + sh);
+      c.quadraticCurveTo(mx - sw / 2 + sw * 0.1, sTop + sh / 2, mx - sw / 2, sTop);
+      c.closePath();
+      c.fillStyle = boat.sailColor || '#f4efe4'; c.fill();
+      const pat = sailPattern(c, boat.sailPattern, Math.max(10, sw / 6));
+      if (pat) { c.save(); c.clip(); c.fillStyle = pat; c.fillRect(mx - sw, sTop, sw * 2, sh); c.restore(); }
+      c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = Math.max(1.5, w * 0.008); c.stroke();
+      // flag
+      const fc = { meander: '#2a7ab0', wave: '#3fa0c0', sun: '#e0a526', trident: '#1f4a7a', owl: '#8a6d4b', laurel: '#4f8a5a' }[boat.flag] || '#2a7ab0';
+      c.fillStyle = fc; c.beginPath(); c.moveTo(mx, mTop); c.quadraticCurveTo(mx + w * 0.07, mTop + w * 0.01, mx + w * 0.13, mTop + w * 0.035); c.lineTo(mx, mTop + w * 0.07); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(40,24,12,.8)'; c.lineWidth = 1; c.stroke();
+      // hull
+      c.drawImage(hullIm, hx, hy, hw, hh);
+      // figurehead on the bow
+      const fIm = Art.img('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'));
+      if (Art.ready(fIm)) {
+        const fh = Math.min(hh * 1.25, w * 0.26), fw = fh * fIm.naturalWidth / fIm.naturalHeight;
+        const fwC = Math.min(fw, w * 0.3), fhC = fwC * fIm.naturalHeight / fIm.naturalWidth;
+        c.drawImage(fIm, hx + hw - fwC * 0.75, hy + hh * 0.45 - fhC, fwC, fhC);
+      }
+    };
+    const pend = [hullIm, Art.img('greece_boat_figurehead_' + (FIG[boat.figurehead] || 'owl'))].filter((im) => im && !Art.ready(im));
+    draw(); pend.forEach((im) => im.addEventListener('load', draw, { once: true }));
+    return cv;
+  };
+  function sailPattern(c, id, s) {
+    if (!id || id === 'plain') return null;
+    const p = document.createElement('canvas'); p.width = p.height = Math.round(s * 2);
+    const q = p.getContext('2d'); q.scale(2 * s / 20, 2 * s / 20);
+    q.strokeStyle = q.fillStyle = 'rgba(140,60,30,.85)'; q.lineWidth = 2.2;
+    if (id === 'waves') { q.beginPath(); q.moveTo(0, 10); q.quadraticCurveTo(5, 4, 10, 10); q.quadraticCurveTo(15, 16, 20, 10); q.stroke(); }
+    else if (id === 'greek_key') { q.beginPath(); q.moveTo(2, 18); q.lineTo(2, 2); q.lineTo(18, 2); q.lineTo(18, 14); q.lineTo(8, 14); q.lineTo(8, 8); q.lineTo(12, 8); q.stroke(); }
+    else if (id === 'owl_eyes') { q.beginPath(); q.arc(6, 10, 3.5, 0, 7); q.moveTo(17.5, 10); q.arc(14, 10, 3.5, 0, 7); q.stroke(); }
+    else if (id === 'stars') { q.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 6; q.lineTo(10 + Math.cos(a) * r, 10 + Math.sin(a) * r); } q.fill(); }
+    else if (id === 'stripes') { q.fillRect(0, 0, 20, 8); }
+    else return null;
+    const pat = c.createPattern(p, 'repeat');
+    if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().scale(0.5));
+    return pat;
+  }
 
   function figEmoji(id) {
     return { owl: '🦉', dolphin: '🐬', pegasus: '🪽', golden_ram: '🐏', rubber_duck: '🦆', grumpy_goat: '🐐', snail: '🐌', hydra_shades: '🐲' }[id] || '🦉';

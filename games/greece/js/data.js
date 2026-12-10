@@ -6,7 +6,7 @@ G.games = G.games || {};
 
 G.ISLANDS = [
   {
-    id: 'delos', name: 'Delos', who: 'Apollo', char: 'apollo', game: 'lyre', x: 240, y: 640, token: 'Golden lyre string',
+    id: 'delos', name: 'Delos', who: 'Apollo', char: 'apollo', game: 'lyre', x: 522, y: 515, token: 'Golden lyre string',
     howTo: 'Apollo plays a tune on his lyre. Play it back on the same strings, in the same order. The strings are a real C major scale, just like the white keys on a piano.',
     rounds: ['4-note tunes', '6-note tunes', 'A whole melody, names hidden'],
     story: [
@@ -22,7 +22,7 @@ G.ISLANDS = [
     ends: 'befriended'
   },
   {
-    id: 'thebes', name: 'Thebes Road', who: 'The Sphinx', char: 'sphinx', game: 'riddles', x: 190, y: 455, token: 'Riddle stone', card: 'sphinx',
+    id: 'thebes', name: 'Thebes Road', who: 'The Sphinx', char: 'sphinx', game: 'riddles', x: 375, y: 392, token: 'Riddle stone', card: 'sphinx',
     howTo: 'The Sphinx asks riddles. Tap the answer you think is right. Wrong answers just get a clue, so think it through.',
     rounds: ['5 riddles', '5 harder riddles', '5 riddle-master riddles'],
     story: [
@@ -38,7 +38,7 @@ G.ISLANDS = [
     ends: 'befriended'
   },
   {
-    id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 300, y: 275, token: 'Silver feather', card: 'pegasus',
+    id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 248, y: 335, token: 'Silver feather', card: 'pegasus',
     howTo: 'Drag up and down to steer Pegasus. Grab laurel leaves. When a sum appears, fly through the cloud with the right answer.',
     rounds: ['Sums within 20', 'Adding and taking away', 'Sums within 100'],
     story: [
@@ -54,7 +54,7 @@ G.ISLANDS = [
     ends: 'befriended'
   },
   {
-    id: 'aeaea', name: 'Aeaea', who: 'Circe', char: 'circe', game: 'circe', x: 500, y: 175, token: 'Potion of undoing',
+    id: 'aeaea', name: 'Aeaea', who: 'Circe', char: 'circe', game: 'circe', x: 573, y: 178, token: 'Potion of undoing',
     howTo: 'First, use the clues to work out which sailor drank which potion. Tap a square once for ✗ and twice for ✓. Then pour the cure: tap vials of 100, 10 and 1 drops until you hit the exact number.',
     rounds: ['Easy clues, small cure', 'Trickier clues, bigger cure', 'Tough clues, top-up cure'],
     story: [
@@ -70,7 +70,7 @@ G.ISLANDS = [
     ends: 'befriended'
   },
   {
-    id: 'cyclops', name: 'Cyclops Isle', who: 'Polyphemus', char: 'polyphemus', game: 'cyclops', x: 720, y: 165, token: 'Tuft of wool', card: 'polyphemus',
+    id: 'cyclops', name: 'Cyclops Isle', who: 'Polyphemus', char: 'polyphemus', game: 'cyclops', x: 705, y: 243, token: 'Tuft of wool', card: 'polyphemus',
     howTo: 'Polyphemus pats the ground, feeling for sailors. Red squares show where he will pat next. Hide under sheep, wait if you need to, and reach the boat.',
     rounds: ['Two easy caves', 'Two trickier caves', 'Two very tricky caves'],
     story: [
@@ -86,7 +86,7 @@ G.ISLANDS = [
     ends: 'defeated'
   },
   {
-    id: 'gorgon', name: "Gorgon's Isle", who: 'Medusa', char: 'medusa', game: 'medusa', x: 920, y: 255, token: 'Bronze mirror shard', card: 'medusa',
+    id: 'gorgon', name: "Gorgon's Isle", who: 'Medusa', char: 'medusa', game: 'medusa', x: 752, y: 330, token: 'Bronze mirror shard', card: 'medusa',
     howTo: "Medusa's stare shoots across the garden in straight lines. Tap Athena's shields to turn them, bouncing the stare until it reaches the great mirror.",
     rounds: ['Two warm-up gardens', 'Two twisty gardens', 'Two maze gardens'],
     story: [
@@ -102,7 +102,7 @@ G.ISLANDS = [
     ends: 'defeated'
   },
   {
-    id: 'lerna', name: 'Lerna', who: 'The Hydra', char: 'hydra', game: 'hydra', x: 1010, y: 445, token: 'Torch of Lerna', card: 'hydra',
+    id: 'lerna', name: 'Lerna', who: 'The Hydra', char: 'hydra', game: 'hydra', x: 290, y: 478, token: 'Torch of Lerna', card: 'hydra',
     howTo: 'Every swamp has a Hydra with a number of heads. CLUB: 3 heads off, but 1 grows back (−2). TORCH: 1 head off for good (−1), uses a torch. SWORD: 1 head off, but 2 grow back (+1). Get to exactly zero heads.',
     rounds: ['Small Hydras', 'Bigger Hydras', 'Huge Hydras, few moves'],
     story: [
@@ -118,7 +118,7 @@ G.ISLANDS = [
     ends: 'defeated'
   },
   {
-    id: 'crete', name: 'Crete', who: 'The Minotaur', char: 'minotaur', game: 'maze', x: 880, y: 620, token: "Ariadne's thread spool", card: 'minotaur',
+    id: 'crete', name: 'Crete', who: 'The Minotaur', char: 'minotaur', game: 'maze', x: 500, y: 708, token: "Ariadne's thread spool", card: 'minotaur',
     howTo: "Use the arrows to walk through the Labyrinth. Ariadne's thread shows where you've been. Don't let the Minotaur see you down a straight corridor. Find the exit.",
     rounds: ['The outer maze', 'The middle maze', 'The heart of the Labyrinth'],
     story: [
@@ -134,7 +134,7 @@ G.ISLANDS = [
     ends: 'defeated'
   },
   {
-    id: 'strait', name: 'Strait of Messina', who: 'Scylla and Charybdis', char: 'scylla', game: 'strait', x: 650, y: 690, token: 'Whirlpool shell', card: 'scylla',
+    id: 'strait', name: 'Strait of Messina', who: 'Scylla and Charybdis', char: 'scylla', game: 'strait', x: 622, y: 615, token: 'Whirlpool shell', card: 'scylla',
     howTo: "Tap the top, middle or bottom of the sea to change lanes. Dodge rocks and Scylla's grabbing heads (watch for the warning shadows). At the whirlpool, tap DASH when the water is calm.",
     rounds: ['A calm-ish crossing', 'A rough crossing', 'The legendary crossing'],
     story: [
@@ -152,7 +152,7 @@ G.ISLANDS = [
 ];
 
 G.FEAST = {
-  id: 'olympus', name: 'Mount Olympus', who: 'The gods', char: 'hermes', icon: '🏛️', game: 'feast', x: 600, y: 430,
+  id: 'olympus', name: 'Mount Olympus', who: 'The gods', char: 'hermes', icon: '🏛️', game: 'feast', x: 308, y: 112,
   howTo: 'Each god orders food with a clue. Read it carefully and tap the plate that matches, before the music stops.',
   rounds: ['First course', 'Second course', 'Dessert'],
   story: [
@@ -169,7 +169,7 @@ G.FEAST = {
 };
 
 G.BONUS = {
-  id: 'underworld', name: 'Underworld Gate', who: 'Cerberus', char: 'cerberus', game: 'lullaby', x: 1065, y: 705, token: 'Spiked collar', card: 'cerberus',
+  id: 'underworld', name: 'Underworld Gate', who: 'Cerberus', char: 'cerberus', game: 'lullaby', x: 222, y: 580, token: 'Spiked collar', card: 'cerberus',
   howTo: 'Each of the three heads wants its own lullaby. Listen to each tune and play it back. When all three heads are asleep, you win.',
   rounds: ['One sleepy head', 'Two sleepy heads', 'All three heads'],
   story: [
@@ -277,6 +277,7 @@ G.TROPHIES = [
 ];
 
 // Route order and sail runs. A leg is sailed (run) when it ends at these islands.
+G.HOME = { x: 86, y: 376 }; // Ithaca on the sea map
 G.ROUTE = ['delos', 'thebes', 'helicon', 'aeaea', 'cyclops', 'gorgon', 'lerna', 'crete', 'strait'];
 G.SAIL_LEGS = { gorgon: 'storm', strait: 'sirens' }; // storm after the Cyclops; Sirens' sea before the strait
 G.FEAST_STARS = 16;

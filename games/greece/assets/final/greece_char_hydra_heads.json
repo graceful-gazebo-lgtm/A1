@@ -1,0 +1,30 @@
+{
+ "note": "heads overlap slightly; place each at x,y within the 883x410 strip, drawn left to right",
+ "heads": [
+  {
+   "file": "greece_char_hydra_head1.png",
+   "x": 0,
+   "y": 10
+  },
+  {
+   "file": "greece_char_hydra_head2.png",
+   "x": 198,
+   "y": 5
+  },
+  {
+   "file": "greece_char_hydra_head3.png",
+   "x": 362,
+   "y": 0
+  },
+  {
+   "file": "greece_char_hydra_head4.png",
+   "x": 524,
+   "y": 3
+  },
+  {
+   "file": "greece_char_hydra_head5.png",
+   "x": 685,
+   "y": 3
+  }
+ ]
+}

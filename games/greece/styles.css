@@ -25,6 +25,7 @@ h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0}
 
 /* title */
 #title{background:radial-gradient(ellipse at 70% 20%,#f6c48a 0%,#c8763a 30%,#2a3a6a 65%,#14182b 100%)}
+#title.art .title-wrap{background:linear-gradient(90deg,rgba(14,20,36,.0),rgba(14,20,36,.0))}#title.art h1,#title.art p{text-shadow:0 3px 0 #3a1a10,0 0 18px rgba(0,0,0,.8)}
 .title-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 .title-wrap h1{font-size:72px;text-shadow:0 4px 0 #6a2a1a}
 .title-wrap p{font-size:22px;margin:0 0 10px;max-width:700px}
@@ -36,16 +37,19 @@ h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0}
 #mapArea{position:absolute;inset:0}
 #mapArea.ph-map{background:radial-gradient(circle at 20% 80%,#5ab0d8 0,transparent 30%),radial-gradient(circle at 80% 30%,#4aa0c8 0,transparent 35%),linear-gradient(180deg,#3a8ac0,#1f5a8a)!important}
 .route{position:absolute;left:0;top:0;width:1180px;height:820px;pointer-events:none}
-.isle{position:absolute;transform:translate(-50%,-30%);border:none;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;min-width:110px;min-height:80px}
-.isle .dot{width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6e6b8,#c9a46a 60%,#7a5a33);display:flex;align-items:center;justify-content:center;font-size:40px;border:4px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.isle b{font:700 17px "Space Grotesk",sans-serif;text-shadow:0 2px 3px rgba(0,0,0,.7);background:rgba(20,24,43,.55);padding:2px 10px;border-radius:10px}
-.isle .mini-stars{color:#ffd166;font-size:16px;text-shadow:0 1px 2px #000}
-.isle.locked .dot{background:#9fb0c0;filter:saturate(.3);border-color:#cfd8e0;opacity:.75}
-.isle.done .dot{border-color:#ffd166}
-.isle:not(.locked):not(.done) .dot{animation:pulse 1.6s infinite}
-.isle.home{cursor:default}.isle.home .dot{width:60px;height:60px;font-size:30px}
-@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,209,102,.45),0 6px 14px rgba(0,0,0,.35)}}
-.map-boat{position:absolute;transform:translate(-110%,-75%);pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));animation:bob 2.4s ease-in-out infinite}
+.isle{position:absolute;transform:translate(-50%,-37px);border:none;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;min-width:100px;min-height:80px;padding:0;z-index:2}
+.isle .dot{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.55) 0,rgba(255,200,90,.35) 55%,rgba(255,180,60,.15) 70%);display:flex;align-items:center;justify-content:center;font-size:36px;border:3px solid rgba(255,240,200,.95);box-shadow:0 0 18px 6px rgba(255,200,90,.55),inset 0 0 14px rgba(255,220,140,.6);overflow:hidden}
+.isle .dot img{height:66px;width:66px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.isle b{font:700 16px "Space Grotesk",sans-serif;text-shadow:0 2px 3px rgba(0,0,0,.8);background:rgba(20,24,43,.72);padding:2px 10px;border-radius:10px;white-space:nowrap}
+.isle .mini-stars{color:#ffd166;font-size:16px;text-shadow:0 1px 2px #000,0 0 4px #000}
+.isle.locked .dot{background:rgba(200,214,230,.35);border-color:rgba(220,230,240,.6);box-shadow:0 0 10px 2px rgba(200,220,240,.3);font-size:30px;opacity:.85}
+.isle.locked b{opacity:.75}
+.isle.done .dot{border-color:#ffd166;box-shadow:0 0 12px 4px rgba(255,209,102,.5)}
+.isle.next .dot{animation:glow 1.5s ease-in-out infinite}
+.isle.home{cursor:default}.isle.home .dot{width:54px;height:54px;font-size:26px}
+@keyframes glow{50%{box-shadow:0 0 34px 16px rgba(255,214,110,.85),inset 0 0 18px rgba(255,230,160,.9);transform:scale(1.08)}}
+.next-leg{animation:march 1s linear infinite}@keyframes march{to{stroke-dashoffset:-22}}
+.map-boat{position:absolute;transform:translate(30px,-85%);z-index:3;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{margin-top:-6px}}
 .hud{position:absolute;left:0;right:0;top:0;height:76px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(180deg,rgba(14,20,36,.85),rgba(14,20,36,0))}
 .hud-pill{background:rgba(20,24,43,.85);border-radius:20px;padding:10px 16px;font:700 20px "Space Grotesk",sans-serif}
@@ -64,6 +68,11 @@ h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0}
 
 /* story */
 #storyChar{position:absolute;left:60px;bottom:280px;width:420px;display:flex;justify-content:center}
+#storyAvi{position:absolute;left:50px;bottom:150px;height:560px;display:flex;align-items:flex-end}#storyAvi .char img{max-height:540px;max-width:320px}
+#storyAvi:not(:empty)+#storyChar{left:auto;right:50px;bottom:150px;width:560px;height:600px;align-items:flex-end}#storyAvi:not(:empty)+#storyChar .char img{max-height:600px;max-width:560px}
+.dialogue{z-index:2}
+.results-avi{position:absolute;left:40px;bottom:0;z-index:1}.results-avi img{max-height:600px}
+.toast-trophy{height:70px;vertical-align:middle;margin-right:10px}
 .dialogue{position:absolute;left:40px;right:40px;bottom:30px;min-height:230px;background:rgba(20,24,43,.94);border-radius:16px;padding:22px 30px;display:flex;flex-direction:column;gap:12px}
 #storyName{font:700 20px "Space Grotesk",sans-serif;color:#f2b84b;min-height:24px}
 #storyText{font:400 25px/1.45 Literata,Georgia,serif;flex:1}
@@ -142,3 +151,7 @@ h1,h2,h3{font-family:"Space Grotesk",sans-serif;margin:0}
 canvas.mg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 
 #storyChar .ph-name{display:none}
+
+/* big character standing beside a mini-game board */
+.side-char{position:absolute;left:4px;bottom:0;height:430px;max-width:200px;object-fit:contain;object-position:bottom;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5));z-index:0}
+.mg-center{z-index:1}

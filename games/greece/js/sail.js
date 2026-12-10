@@ -4,6 +4,8 @@
   const W = 1180, LANES = 3;
 
   function boatImage(boat) {
+    const cv = G.art.boatCanvas(boat, 230);
+    if (cv) { cv.complete = true; return cv; }
     const im = new Image();
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(G.art.boat(boat, 230));
     return im;
@@ -19,6 +21,7 @@
     const top = opts.top || 150, bottom = H - 70;
     const laneY = (i) => top + (bottom - top) * (i + 0.5) / LANES;
     const boatIm = boatImage(opts.boat);
+    const bgIm = opts.bg ? G.art.img(opts.bg) : null;
     const st = { lane: 1, y: laneY(1), t: 0, coins: 0, hits: 0, items: [], over: false, pull: 0, shake: 0, flash: 0 };
     const speed = opts.speed || 330;
     let last = performance.now(), raf = 0, stopped = false;
@@ -72,9 +75,27 @@
       g.addColorStop(0, th.sky || '#8fd3e8'); g.addColorStop(top / H, th.sky2 || '#cfeaf5');
       g.addColorStop(top / H + 0.001, th.sea || '#2a7ab0'); g.addColorStop(1, th.sea2 || '#164a78');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
+      if (G.art.ready(bgIm)) {
+        // the picture's waterline (opts.bgHorizon, 0..1 of its height) is lined up just above the top lane;
+        // below the picture's bottom edge it continues as a mirrored copy of its own sea
+        const sc = H / bgIm.naturalHeight; let tw = bgIm.naturalWidth * sc, dh = H;
+        if (opts.bgStatic && tw < W) { dh = H * W / tw; tw = W; }
+        const offY = opts.bgHorizon ? Math.min(0, top - 10 - opts.bgHorizon * dh) : 0;
+        const off = opts.bgStatic ? (tw - W) / 2 : (st.t * speed * 0.3) % tw;
+        const paint = () => { for (let x = -off; x < W; x += tw) c.drawImage(bgIm, x, offY, tw + 1, dh); };
+        paint();
+        // fill below with the picture's bottom band of open sea, mirrored back and forth
+        const band = 0.2, sh = bgIm.naturalHeight * band, bh = dh * band;
+        for (let y = offY + dh, k = 0; y < H; y += bh, k++) {
+          for (let x = -off; x < W; x += tw) {
+            if (k % 2 === 0) { c.save(); c.translate(0, 2 * y + bh); c.scale(1, -1); c.drawImage(bgIm, 0, bgIm.naturalHeight - sh, bgIm.naturalWidth, sh, x, y, tw + 1, bh); c.restore(); }
+            else c.drawImage(bgIm, 0, bgIm.naturalHeight - sh, bgIm.naturalWidth, sh, x, y, tw + 1, bh);
+          }
+        }
+      }
       if (opts.drawBack) opts.drawBack(c, st, api);
       // waves
-      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 3;
+      c.strokeStyle = bgIm ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.35)'; c.lineWidth = 3;
       for (let row = 0; row < 6; row++) {
         const y = top + 30 + row * ((bottom - top) / 6);
         c.beginPath();
@@ -88,7 +109,10 @@
       // boat
       const sh = st.shake > 0 ? Math.sin(st.t * 80) * 6 : 0;
       const bob = Math.sin(st.t * 4) * 4;
-      if (boatIm.complete) c.drawImage(boatIm, 230 - 115 + sh, st.y - 120 + bob, 230, 150);
+      if (boatIm.complete) {
+        const bw = 230, bh = boatIm.width && boatIm.height ? bw * boatIm.height / boatIm.width : 150;
+        c.drawImage(boatIm, 230 - 115 + sh, st.y + 34 - bh + bob, bw, bh);
+      }
       if (st.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + st.flash + ')'; c.fillRect(0, 0, W, H); }
       if (opts.drawFront) opts.drawFront(c, st, api);
       // hud
@@ -141,7 +165,7 @@
         intro.remove();
         let nextSpawn = 0.8, nextBolt = 3;
         G.runner({
-          host, boat: o.boat, theme, duration: 30, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
+          host, boat: o.boat, theme, duration: 30, bg: 'greece_bg_sail_' + kind, bgHorizon: kind === 'sirens' ? 0.45 : 0, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
           spawn(t, a, dt) {
             if (t > nextSpawn && t < 28) {
               nextSpawn = t + 0.9 + Math.random() * 0.6;
@@ -156,8 +180,10 @@
           },
           onHit(it, a) { if (a.st.coins > 0) a.st.coins--; },
           drawBack(c, st, a) {
-            if (kind === 'sirens') { c.font = '90px sans-serif'; c.textAlign = 'center'; c.fillText('🧜‍♀️', 1000 - (st.t * 20 % 1400), a.top - 10); c.font = '30px sans-serif'; c.fillText('♪ ♫ ♪', 1000 - (st.t * 20 % 1400) + 40, a.top - 70 + Math.sin(st.t * 3) * 8); }
-            if (kind === 'storm') { c.font = '70px sans-serif'; c.textAlign = 'center'; c.fillText('🌩️', 300 + Math.sin(st.t * 0.3) * 200, 70); c.fillText('🔱', 900, a.top - 20 + Math.sin(st.t * 2) * 10); }
+            if (kind === 'sirens') { c.textAlign = 'center'; if (!G.art.url('greece_bg_sail_sirens')) { c.font = '90px sans-serif'; c.fillText('🧜‍♀️', 1000 - (st.t * 20 % 1400), a.top - 10); } c.fillStyle = '#ffe6a8'; c.font = '34px sans-serif'; c.fillText('♪ ♫ ♪', 1000 - (st.t * 20 % 1400) + 40, a.top - 70 + Math.sin(st.t * 3) * 8); }
+            const pz = kind === 'storm' && G.art.img('greece_char_poseidon');
+            if (G.art.ready(pz)) { const ph = 330, pw = ph * pz.naturalWidth / pz.naturalHeight; c.globalAlpha = 0.5 + 0.2 * Math.sin(st.t * 0.7); c.drawImage(pz, 1180 - pw - 20, a.top + 40 - ph + Math.sin(st.t * 1.2) * 8, pw, ph); c.globalAlpha = 1; }
+            if (kind === 'storm' && !G.art.url('greece_bg_sail_storm')) { c.font = '70px sans-serif'; c.textAlign = 'center'; c.fillText('🌩️', 300 + Math.sin(st.t * 0.3) * 200, 70); c.fillText('🔱', 900, a.top - 20 + Math.sin(st.t * 2) * 10); }
           },
           onEnd(st) { G.audio.sfx('star'); o.onDone({ coins: st.coins }); }
         });

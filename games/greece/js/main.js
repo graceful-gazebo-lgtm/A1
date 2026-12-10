@@ -39,6 +39,7 @@
   // ---------- title ----------
   function title() {
     show('title');
+    if (art.url('greece_bg_title')) { art.bg($('title'), 'title'); $('title').classList.add('art'); }
     const box = $('slots'); box.innerHTML = '';
     [1, 2].forEach((n) => {
       const d = api.loadSlot(n);
@@ -74,19 +75,28 @@
     const m = $('mapArea'); m.innerHTML = '';
     art.bg(m, 'seamap');
     if (!art.url('greece_bg_seamap')) m.classList.add('ph-map'); else m.classList.remove('ph-map');
-    // route line
-    const pts = [{ x: 110, y: 735 }].concat(G.ROUTE.map((id) => byId(id))).concat([G.FEAST]);
-    const svg = '<svg class="route" viewBox="0 0 1180 820"><path d="M' + pts.map((p) => p.x + ' ' + (p.y - 8)).join(' L') + '" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/></svg>';
+    // voyage trail: dashed line through the islands already won, glowing line to the next one
+    const HOME = G.HOME;
+    const won = [HOME].concat(G.ROUTE.filter((id) => S.tokens[id]).map(byId));
+    const nextId = G.ROUTE.find((id) => !S.tokens[id]) || (S.feastDone ? (S.bonusDone ? null : 'underworld') : 'olympus');
+    const nextIsl = nextId && byId(nextId);
+    const path = (pts) => 'M' + pts.map((p) => p.x + ' ' + p.y).join(' L');
+    let svg = '<svg class="route" viewBox="0 0 1180 820">';
+    if (won.length > 1) svg += '<path d="' + path(won) + '" fill="none" stroke="rgba(255,240,200,.75)" stroke-width="4" stroke-dasharray="3 12" stroke-linecap="round"/>';
+    if (nextIsl && isOpen(nextId)) svg += '<path class="next-leg" d="' + path([won[won.length - 1], nextIsl]) + '" fill="none" stroke="#ffd166" stroke-width="5" stroke-dasharray="10 12" stroke-linecap="round"/>';
+    svg += '</svg>';
     m.insertAdjacentHTML('beforeend', svg);
-    // Ithaca
-    const home = el('div', 'isle home', '<div class="dot">🏠</div><b>Ithaca</b>'); home.style.left = '110px'; home.style.top = '735px'; m.append(home);
+    // Ithaca (home)
+    const home = el('div', 'isle home done', '<div class="dot">🏠</div><b>Ithaca</b>'); home.style.left = HOME.x + 'px'; home.style.top = HOME.y + 'px'; m.append(home);
     ALL.forEach((isl) => {
       if (isl.id === 'underworld' && !S.feastDone && !api.allOpen()) return;
       const open = isOpen(isl.id);
-      const n = el('button', 'isle' + (open ? '' : ' locked') + (S.tokens[isl.id] || (isl.id === 'olympus' && S.feastDone) ? ' done' : ''));
+      const done = S.tokens[isl.id] || (isl.id === 'olympus' && S.feastDone);
+      const n = el('button', 'isle' + (open ? '' : ' locked') + (done ? ' done' : '') + (isl.id === nextId && open && !done ? ' next' : ''));
       n.style.left = isl.x + 'px'; n.style.top = isl.y + 'px';
       const st = S.stars[isl.id] || 0;
-      n.innerHTML = '<div class="dot">' + (open ? (isl.icon || art.emoji(isl.char)) : '☁️') + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
+      const face = open && !isl.icon && art.url(art.charName(isl.char));
+      n.innerHTML = '<div class="dot">' + (!open ? '☁️' : face ? '<img src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
       n.onclick = () => {
         audio.unlock();
         if (!open) {
@@ -102,8 +112,10 @@
       m.append(n);
     });
     // boat
-    const at = byId(S.at) || { x: 110, y: 735 };
-    const b = el('div', 'map-boat', art.boat(api.boat(), 110));
+    const at = byId(S.at) || G.HOME;
+    const b = el('div', 'map-boat');
+    const bc = art.boatCanvas(api.boat(), 96);
+    if (bc) b.append(bc); else b.innerHTML = art.boat(api.boat(), 110);
     b.style.left = at.x + 'px'; b.style.top = at.y + 'px';
     m.append(b);
     $('hudStars').textContent = '⭐ ' + allStars();
@@ -115,7 +127,7 @@
   function starStr(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
 
   function travel(isl) {
-    const from = byId(S.at) || { x: 110, y: 735 };
+    const from = byId(S.at) || G.HOME;
     const sailKind = G.SAIL_LEGS[isl.id];
     const arrive = () => { S.at = isl.id; save(); islandIntro(isl); };
     if (S.at === isl.id) return islandIntro(isl);
@@ -220,6 +232,8 @@
     show('results');
     art.bg($('results'), isl.id);
     const box = $('resultsBox'); box.innerHTML = '';
+    $('results').querySelectorAll('.results-avi').forEach((e) => e.remove());
+    if (art.url(art.charName('avi', 'cheer'))) { const a = art.char('avi', 'cheer'); a.classList.add('results-avi'); $('results').append(a); }
     const stars = S.stars[isl.id] || 0;
     box.append(el('h2', '', r.firstWin ? (k === 1 && isl.id !== 'olympus' ? 'Token won!' : 'Round ' + k + ' complete!') : 'Nice replay!'));
     box.append(el('div', 'big-stars', starStr(stars)));
@@ -247,7 +261,10 @@
       const p = pages[i];
       art.bg($('story'), p.bg || bgId);
       const ch = $('storyChar'); ch.innerHTML = '';
-      if (p.who && p.who !== 'narrator') ch.append(art.char(p.who));
+      if (p.who && p.who !== 'narrator') ch.append(art.char(p.who, p.who === 'glaukos' ? owlPose(p.text) : p.pose));
+      // Avi stands on the left once his art is in
+      const av = $('storyAvi'); av.innerHTML = '';
+      if (art.url(art.charName('avi'))) av.append(art.char('avi', p.avi || (p.choices ? 'point' : /\b(oh no|uh-oh|yikes|scary|danger|beware|growl|roar)/i.test(p.text) ? 'worried' : 'idle')));
       $('storyName').textContent = (G.CHARS[p.who] || {}).name || '';
       $('storyText').innerHTML = lexify(p.text);
       const btns = $('storyBtns'); btns.innerHTML = '';
@@ -258,6 +275,7 @@
           b.onclick = () => {
             audio.unlock(); audio.sfx('tap');
             $('storyText').innerHTML = lexify(c.reply);
+            if ($('storyAvi').firstChild) { $('storyAvi').innerHTML = ''; $('storyAvi').append(art.char('avi', 'cheer')); }
             btns.innerHTML = '';
             const n = el('button', 'btn primary', 'Next ▸'); n.onclick = next; btns.append(n);
           };
@@ -270,6 +288,11 @@
     page();
   }
 
+  function owlPose(t) {
+    if (/\b(ha|haha|hoo hoo|joke|giggle|laugh|funny)\b/i.test(t)) return 'laugh';
+    if (/\b(oh no|whoa|yikes|eek|careful|look out|run|duck)\b|!!/i.test(t)) return 'shocked';
+    return 'talk';
+  }
   // [[word|definition]] -> tappable word
   function lexify(t) {
     return t.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (m, w, d) => '<button class="lex" data-def="' + d.replace(/"/g, '&quot;') + '">' + w + '</button>');
@@ -321,7 +344,8 @@
   function award(id) {
     if (!api.awardTrophy(id)) return;
     const t = G.TROPHIES.find((x) => x.id === id);
-    toast('🏆 Trophy: <b>' + t.name + '</b>', 3500);
+    const u = art.url('greece_trophy_' + id);
+    toast((u ? '<img class="toast-trophy" src="' + u + '" alt="">' : '🏆 ') + 'Trophy: <b>' + t.name + '</b>', 3500);
   }
 
   // ---------- little UI helpers ----------

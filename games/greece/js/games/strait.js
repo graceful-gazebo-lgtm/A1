@@ -10,7 +10,7 @@
         host.querySelectorAll('canvas, .mg-center').forEach((e) => e.remove());
         let next = 1, nextHead = 3;
         runner = G.runner({
-          host, boat: G.api.boat(), duration: runLen, speed: 330 * ts * (r === 3 ? 1.15 : 1), top: 120,
+          host, boat: G.api.boat(), duration: runLen, bg: 'greece_bg_sail_strait', bgStatic: true, bgHorizon: 0.69, speed: 330 * ts * (r === 3 ? 1.15 : 1), top: 120,
           theme: { sky: '#5a7aa0', sky2: '#9ab0c8', sea: '#1f5a8a', sea2: '#0f3050' },
           hudText: (st) => '💥 ' + st.hits + '/3 bumps',
           spawn(t, a) {
@@ -27,12 +27,16 @@
                 draw(c, it) {
                   c.textAlign = 'center'; c.textBaseline = 'middle';
                   if (it.life < 1.2) { c.fillStyle = 'rgba(0,0,0,' + (0.15 + it.life * 0.25) + ')'; c.beginPath(); c.ellipse(it.x, it.y, 80, 34, 0, 0, 7); c.fill(); c.font = '30px sans-serif'; c.fillText('⚠️', it.x, it.y); }
-                  else { c.font = '90px sans-serif'; c.fillText('🐙', it.x, it.y - 10); }
+                  else {
+                    const im = G.art.img('greece_char_scylla');
+                    if (G.art.ready(im)) { const k = Math.min(1, (it.life - 1.2) / 0.2), h = 200 * k, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, it.x - w / 2, it.y + 40 - h, w, h); }
+                    else { c.font = '90px sans-serif'; c.fillText('🐙', it.x, it.y - 10); }
+                  }
                   c.textBaseline = 'alphabetic';
                 } });
             }
           },
-          drawBack(c, st, a) { c.font = '80px sans-serif'; c.textAlign = 'center'; c.fillText('🪨🐙', 900, a.top - 20); c.fillText('🌀', 300, a.top - 20); },
+          drawBack(c, st, a) { if (G.art.url('greece_bg_sail_strait')) return; c.font = '80px sans-serif'; c.textAlign = 'center'; c.fillText('🪨🐙', 900, a.top - 20); c.fillText('🌀', 300, a.top - 20); },
           onHit(it, a) {
             totalHits++;
             if (a.st.hits >= 3) { a.st.paused = true; ctx.bonk('Three bumps! Back to the start of the strait.'); setTimeout(() => { if (!alive) return; a.stop(); startRun(); }, 1300); }

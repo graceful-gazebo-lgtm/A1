@@ -44,11 +44,15 @@
         '.cy-cell.warn:after{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(255,60,40,.45);border:3px solid #ff5a3a}' +
         '.cy-cell.reach{box-shadow:inset 0 0 0 4px #ffd166}' +
         '.cy-cell .avi{position:absolute;font-size:50px;z-index:2}.cy-cell.sheep .avi{font-size:34px;bottom:4px}' +
+        '.cy-cell .avi img{height:88px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}.cy-cell.sheep .avi img{height:62px}' +
         '.cy-hand{position:absolute;font-size:60px;z-index:3;animation:pat .4s}@keyframes pat{0%{transform:translateY(-60px)}60%{transform:translateY(4px)}}' +
         '</style><div class="mg-msg" id="cyMsg"></div><div class="cy-grid" id="cyGrid"></div><div class="row center"><button class="btn" id="cyWait">⏳ Wait a turn</button></div>';
       host.append(wrap);
       const msg = wrap.querySelector('#cyMsg'), gridEl = wrap.querySelector('#cyGrid');
       wrap.querySelector('#cyWait').onclick = () => step(pos.x, pos.y);
+      const A = ctx.art, poU = A.url('greece_char_polyphemus'), poAlt = A.url('greece_char_polyphemus_alt'), aviU = A.url('greece_char_avi_idle');
+      let poImg = null;
+      if (poU) { poImg = new Image(); poImg.src = poU; poImg.alt = ''; poImg.className = 'side-char'; host.append(poImg); if (poAlt) A.img('greece_char_polyphemus_alt'); }
 
       function load() {
         lv = levels[li]; P = parse(lv); pos = { ...P.start }; t = 0;
@@ -65,7 +69,7 @@
           d.textContent = ch === '#' ? '🪨' : ch === 'S' ? '🐑' : ch === 'E' ? '⛵' : '';
           if (next.has(x + ',' + y) && ch !== 'S') d.classList.add('warn');
           if (Math.abs(x - pos.x) + Math.abs(y - pos.y) === 1 && ch !== '#') { d.classList.add('reach'); d.onclick = () => step(x, y); }
-          if (x === pos.x && y === pos.y) { const a = document.createElement('span'); a.className = 'avi'; a.textContent = '🧒'; d.append(a); }
+          if (x === pos.x && y === pos.y) { const a = document.createElement('span'); a.className = 'avi'; if (aviU) a.innerHTML = '<img src="' + aviU + '" alt="">'; else a.textContent = '🧒'; d.append(a); }
           if (handOn && handOn.has(x + ',' + y)) { const h = document.createElement('span'); h.className = 'cy-hand'; h.textContent = '✋'; d.append(h); }
           gridEl.append(d);
         }
@@ -87,6 +91,7 @@
           ctx.sfx('grunt');
           if (now.has(x + ',' + y) && P.g[y][x] !== 'S') {
             caught++; ctx.bonk('Caught! Back to the cave entrance.');
+            if (poImg && poAlt) { poImg.src = poAlt; setTimeout(() => { if (poImg) poImg.src = poU; }, 1600); }
             setTimeout(() => { busy = false; pos = { ...P.start }; t = 0; alive && render(); }, 900);
             return;
           }

@@ -125,8 +125,12 @@
           for (let s = 0; s < 4 && open(cells, x, y, dx, dy); s++) { x += dx; y += dy; c.fillRect(x * CS + 3, y * CS + 3, CS - 6, CS - 6); }
         }
         c.fillStyle = '#000';
-        c.fillText('🐂', m[0] * CS + CS / 2, m[1] * CS + CS / 2);
-        c.fillText('🧒', me[0] * CS + CS / 2, me[1] * CS + CS / 2);
+        const sprite = (im, cx, cy, emo) => {
+          if (ctx.art.ready(im)) { const h = CS * 0.92, w = Math.min(CS * 0.95, h * im.naturalWidth / im.naturalHeight), hh = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, cx * CS + (CS - w) / 2, cy * CS + CS - hh - 2, w, hh); }
+          else c.fillText(emo, cx * CS + CS / 2, cy * CS + CS / 2);
+        };
+        sprite(ctx.art.img('greece_char_minotaur'), m[0], m[1], '🐂');
+        sprite(ctx.art.img('greece_char_avi_idle'), me[0], me[1], '🧒');
         c.restore(); c.textBaseline = 'alphabetic';
       }
       function frame(now) {

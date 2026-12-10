@@ -75,6 +75,9 @@
       host.append(wrap);
       const board = wrap.querySelector('#mdBoard'), msg = wrap.querySelector('#mdMsg');
       wrap.querySelector('#mdGaze').onclick = () => fire();
+      const mdU = ctx.art.url('greece_char_medusa'), mdS = ctx.art.url('greece_char_medusa_stone');
+      let mdImg = null;
+      if (mdU) { mdImg = new Image(); mdImg.src = mdU; mdImg.alt = ''; mdImg.className = 'side-char'; host.append(mdImg); if (mdS) ctx.art.img('greece_char_medusa_stone'); }
 
       function load() {
         lvl = set[li]; orient = lvl.start.slice(); turns = 0;
@@ -107,6 +110,7 @@
         ctx.sfx('hiss'); render(t.cells);
         if (t.hit) {
           msg.textContent = 'The stare bounces off the great mirror, right back at Medusa!';
+          if (mdImg && mdS) { mdImg.src = mdS; setTimeout(() => { if (mdImg && li < set.length) mdImg.src = mdU; }, 1500); }
           if (turns <= lvl.best) ctx.trophy('mirror_master'); else allBest = false;
           setTimeout(() => {
             if (!alive) return;

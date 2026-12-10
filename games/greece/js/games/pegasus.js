@@ -62,6 +62,8 @@
       function draw() {
         const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5aa8e0'); g.addColorStop(1, '#cfe8f8');
         c.fillStyle = g; c.fillRect(0, 0, W, H);
+        const bgi = ctx.art.img('greece_bg_island_helicon');
+        if (ctx.art.ready(bgi)) { const sc = Math.max(W / bgi.naturalWidth, H / bgi.naturalHeight), bw = bgi.naturalWidth * sc, bh = bgi.naturalHeight * sc; c.drawImage(bgi, (W - bw) / 2, (H - bh) / 2, bw, bh); c.fillStyle = 'rgba(255,240,220,.12)'; c.fillRect(0, 0, W, H); }
         c.font = '90px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         clouds.forEach((k) => { c.globalAlpha = 0.6; c.font = (80 * k.s + 40) + 'px sans-serif'; c.fillText('☁️', k.x, k.y); });
         c.globalAlpha = 1;
@@ -75,7 +77,7 @@
         // Pegasus
         const u = ctx.art.url('greece_char_pegasus');
         if (u && !st.img) { st.img = new Image(); st.img.src = u; }
-        if (st.img && st.img.complete) c.drawImage(st.img, 160, st.y - 60, 150, 120);
+        if (st.img && st.img.complete && st.img.naturalWidth) { const ph = 170, pw = ph * st.img.naturalWidth / st.img.naturalHeight; c.drawImage(st.img, 235 - pw / 2, st.y - ph * 0.6 + Math.sin(st.t * 6) * 4, pw, ph); }
         else { c.font = '90px sans-serif'; c.save(); c.translate(230, st.y + Math.sin(st.t * 8) * 4); c.scale(-1, 1); c.fillText('🐎', 0, 0); c.restore(); c.font = '50px sans-serif'; c.fillText('🪽', 225, st.y - 40 + Math.sin(st.t * 12) * 6); }
         c.textBaseline = 'alphabetic';
         // banner
