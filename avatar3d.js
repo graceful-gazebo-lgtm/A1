@@ -99,7 +99,7 @@ function stripeFor(hex) {
 }
 const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
-const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb' };
+const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb' };
 const hatCache = {};
 function loadHat(id) {
   if (!hatCache[id]) hatCache[id] = new GLTFLoader().loadAsync(BASE + GLB_HATS[id]).catch((e) => { console.warn('hat model', id, e); return null; });
@@ -198,13 +198,12 @@ export function createAvatarView(canvas, params, opts = {}) {
     (m.acc || []).forEach((a) => { scene.remove(a.obj); });
     m.acc = [];
     const A = m.anchors, add = (obj, bone, offset, restQ) => { scene.add(obj); m.acc.push({ obj, bone, offset, restQ }); };
-    if (current.hat === 'medusa' && m.headBone) add(medusaHat(A.headR), m.headBone, A.hatOffset, A.headQ);
     if (m.glbHat) { m.glbHat.parent && m.glbHat.parent.remove(m.glbHat); m.glbHat = null; }
     if (GLB_HATS[current.hat] && m.headBone && m.hatRestLocal) {
       const want = current.hat, tint = current.hatColor;
       loadHat(want).then((hat) => {
         if (token !== accToken || !alive) return;
-        if (!hat) { if (want === 'plumed') add(plumedHelmet(A.headR, tint), m.headBone, A.hatOffset, A.headQ); return; }
+        if (!hat) { if (want === 'plumed') add(plumedHelmet(A.headR, tint), m.headBone, A.hatOffset, A.headQ); if (want === 'medusa') add(medusaHat(A.headR), m.headBone, A.hatOffset, A.headQ); return; }
         m.hatRestLocal.decompose(hat.position, hat.quaternion, hat.scale);
         hat.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material && o.material.name === 'crest_red' && tint && tint.toLowerCase() !== '#ffffff') { o.material = o.material.clone(); o.material.color.set(tint); } } });
         m.headBone.add(hat); m.glbHat = hat;
