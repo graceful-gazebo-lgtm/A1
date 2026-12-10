@@ -53,7 +53,7 @@ export async function createRace(container, cfg, hooks) {
     const reins = new THREE.LineSegments(reinGeo, reinMat); reins.frustumCulled = false; root.add(reins);
     // driver
     let driver = null;
-    const floorY = chariot.userData.wheelR + 0.05;
+    const floorY = chariot.userData.floorY || chariot.userData.wheelR + 0.05;
     if (isPlayer) driver = await buildAviDriver({ tunic: o.tunic, laurel: o.laurel });
     if (driver) { driver.group.position.set(0, floorY, -0.05); root.add(driver.group); }
     else {

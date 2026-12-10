@@ -82,7 +82,7 @@ export async function buildAviDriver(opts = {}) {
       mixer.update(dt);
       if (cheering > 0) { cheering -= dt; holder.updateMatrixWorld(true); return; }
       holder.rotation.z = -lean * 0.25;
-      holder.position.y = Math.abs(Math.sin(bounce)) * 0.03;
+      sc.position.y = Math.abs(Math.sin(bounce)) * 0.03;
       holder.updateMatrixWorld(true);
       // reins: both hands forward at waist height, reaching further when urging
       const reach = urge ? 0.42 : 0.3, y = urge ? 0.58 : 0.52;

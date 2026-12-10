@@ -27,10 +27,46 @@ function lambertize(root, tint, opts = {}) {
       const n = new THREE.MeshLambertMaterial({ color: col, vertexColors: !!o.geometry.attributes.color, map: m.map || null });
       if (opts.ghost) { n.transparent = true; n.opacity = 0.4; n.depthWrite = false; n.emissive = C('#5fb8ff'); n.emissiveIntensity = 0.5; }
       if (m.name === 'Shine') { n.emissive = C('#ffffff'); }
+      else if (!opts.ghost) paintify(n, (opts.paint && opts.paint(m.name)) || (/^(Eye|Mouth|Nostril|Hoof)$/.test(m.name) ? { amt: 0.03, rim: 0.06 } : {}));
       n.name = m.name; return n;
     };
     o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
   });
+}
+
+// Soft painterly look for the flat Lambert materials: two layers of brush-stroke noise in the model's rest
+// space (so it sticks to galloping legs), a warm rim light, and optional darker "points" on the lower legs.
+// p: {grain: [x, y, z] stroke scale, amt, points: Color tint multiplier, rim}
+const NOISE = `
+varying vec3 vRest;
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
+function paintify(mat, p) {
+  const grain = p.grain || [5, 5, 5], amt = p.amt ?? 0.12, rim = p.rim ?? 0.3, pts = p.points || null, blaze = p.blaze ? 1 : 0;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrain = { value: new THREE.Vector3(...grain) }; sh.uniforms.uAmt = { value: amt }; sh.uniforms.uRim = { value: rim };
+    sh.uniforms.uPts = { value: pts ? pts.clone() : new THREE.Color(1, 1, 1) }; sh.uniforms.uHasPts = { value: pts ? 1 : 0 }; sh.uniforms.uBlaze = { value: blaze };
+    sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = 'uniform vec3 uGrain; uniform float uAmt; uniform float uRim; uniform vec3 uPts; uniform float uHasPts; uniform float uBlaze;\n' + NOISE + '\n' +
+      sh.fragmentShader.replace('#include <opaque_fragment>', `
+        float b1 = vn(vRest * uGrain), b2 = vn(vRest * uGrain * 4.3 + 7.1);
+        outgoingLight *= 1.0 + ((b1 - 0.5) * 1.0 + (b2 - 0.5) * 0.5) * uAmt;
+        if (uHasPts > 0.5) { float k = smoothstep(0.62, 0.36, vRest.y + (b1 - 0.5) * 0.08); outgoingLight = mix(outgoingLight, outgoingLight * uPts, k); }
+        if (uBlaze > 0.5) {
+          // face line of the horse model (rest space), forehead to nose
+          vec3 P[6]; P[0] = vec3(0., 2.194, 1.187); P[1] = vec3(0., 2.151, 1.254); P[2] = vec3(0., 2.083, 1.291); P[3] = vec3(0., 1.995, 1.305); P[4] = vec3(0., 1.984, 1.41); P[5] = vec3(0., 1.941, 1.477);
+          float d = 9.0;
+          for (int i = 0; i < 5; i++) { vec3 ab = P[i + 1] - P[i]; float t = clamp(dot(vRest - P[i], ab) / dot(ab, ab), 0.0, 1.0); d = min(d, length(vRest - P[i] - ab * t) - (i < 2 ? 0.02 : 0.0)); }
+          float w = smoothstep(0.05, 0.035, d + (b2 - 0.5) * 0.02);
+          outgoingLight = mix(outgoingLight, vec3(0.93, 0.9, 0.84) * (0.55 + 0.45 * vColor.r), w);
+        }
+        float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        outgoingLight += vec3(1.0, 0.9, 0.72) * rim * uRim;
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'paint' + grain.join(',') + amt + (pts ? 'p' : '') + blaze;
 }
 
 // ---------------------------------------------------------------- horse
@@ -41,12 +77,16 @@ export async function buildHorseGLB(h, opts = {}) {
   const model = cloneSkinned(gltf.scene); g.add(model);
   const coat = C(h.coat || '#8a5a32'), mane = C(h.mane || '#2a1a10');
   const muzzle = coat.clone().lerp(C('#e8d4b8'), 0.35);
-  lambertize(model, (n) => n === 'Coat' ? coat : n === 'Mane' ? mane : n === 'Muzzle' ? muzzle : null, opts);
+  // bays and dark-maned browns get black lower legs ("points"), like real bay horses
+  const hsl = {}; coat.getHSL(hsl); const ml = mane.getHSL({}).l;
+  const pts = (ml < 0.12 && hsl.l > 0.12 && hsl.l < 0.45 && hsl.h < 0.12) ? new THREE.Color(mane.r / coat.r, mane.g / coat.g, mane.b / coat.b).multiplyScalar(1.6) : null;
+  lambertize(model, (n) => n === 'Coat' ? coat : n === 'Mane' ? mane : n === 'Muzzle' ? muzzle : null, Object.assign({}, opts, {
+    paint: (n) => n === 'Coat' ? { grain: [7, 9, 3.5], amt: 0.16, rim: 0.28, points: pts, blaze: !!h.blaze } : n === 'Mane' ? { grain: [30, 3, 30], amt: 0.35, rim: 0.2 } : n === 'Eye' || n === 'Hoof' ? { amt: 0.03, rim: 0.08 } : { amt: 0.08, rim: 0.2 } }));
   const B = {}; model.traverse((o) => { if (o.isBone) B[o.name] = o; });
   const rest = {}; for (const k in B) rest[k] = B[k].quaternion.clone();
   const s = h.small ? 0.84 : h.big ? 1.08 : 1; g.scale.setScalar(s);
   // tack and markings ride on the bones
-  if (h.blaze && B.Head) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.34), new THREE.MeshLambertMaterial({ color: '#f4efe6' })); attachAt(B.Head, m, new THREE.Vector3(0, 1.93, -1.36), model); }
+  // the white blaze is painted on in the shader (see paintify), so it follows the face exactly
   if (opts.blanket && B.Body) attachAt(B.Body, blanketMesh(opts.blanket), new THREE.Vector3(0, 1.24, 0.0), model);
   if (opts.plume && B.Head) {
     const pl = new THREE.Group(), pm = new THREE.MeshLambertMaterial({ color: opts.plume });
@@ -107,7 +147,7 @@ export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'no
     const em = new THREE.Mesh(new THREE.CircleGeometry(0.19, 20), new THREE.MeshLambertMaterial({ map: emblemTex }));
     em.position.set(0, R + 0.5, 0.505); g.add(em);
   }
-  g.userData.wheelR = R; g.userData.wheels = wheels; g.userData.glb = true;
+  g.userData.wheelR = R; g.userData.floorY = level === 1 ? 0.615 : 0.68; g.userData.wheels = wheels; g.userData.glb = true;
   return g;
 }
 export async function buildViewChariot(q) { return buildChariotGLB(+(q.get('lvl') || 3), '#2f6fb0', 'none'); }
