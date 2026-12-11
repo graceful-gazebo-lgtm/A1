@@ -204,8 +204,8 @@ body.tilt .steer{opacity:.25}
 
 /* puzzles */
 #puzzleList{position:absolute;top:96px;left:24px;right:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-#puzzleList .event-card{min-height:160px}
-#puzzleArea{position:absolute;top:290px;left:24px;right:24px;bottom:24px;overflow-y:auto}
+#puzzleList .event-card{min-height:100px;gap:2px}#puzzleList .event-card h3{min-height:0;margin-top:4px;font-size:19px}#puzzleList .event-card .estars{font-size:20px}
+#puzzleArea{position:absolute;top:404px;left:24px;right:24px;bottom:24px;overflow-y:auto}
 #puzzleArea h2{font-size:30px;color:#ffe9a8;margin-bottom:8px}
 #puzzleArea p{font-size:22px;line-height:1.4}
 .clues{font-size:21px;line-height:1.6}
