@@ -2,8 +2,8 @@
 import { SIGNS, WORDS, SOUND_SIGNS, spellEnglish, g } from './data.js';
 import { h, signEl, lineEl, cartoucheEl } from './glyph.js';
 import { $, S, HAS_HUB, fitStage, save, sfx, toast, talk, openJournal, openPuzzle, chamberSave, totalStars, addGems, trophy, keypad, allOpen, timerMode, resetSave, learnWord, PORTRAITS } from './engine.js';
-import { startChamber, showScreen, sceneHint, renderScene } from './scene.js';
-import { CHAMBERS, C4, shuffle, revealWord, sameSounds } from './chambers.js';
+import { startChamber, showScreen, sceneHint, renderScene, makeCtx } from './scene.js';
+import { CHAMBERS, C4, shuffle, revealWord, sameSounds, TEST_PUZZLES } from './chambers.js';
 
 if (HAS_HUB) Hub.requireUnlock('../../');
 fitStage(); window.addEventListener('resize', fitStage);
@@ -212,4 +212,23 @@ async function saveImage(words, secret) {
   row.append(a, pr, b); card.appendChild(row); ov.appendChild(card);
 }
 
-title();
+// Tester deep links from tester.html (only while tester mode is on): ?chamber=N, ?puzzle=<id>, ?screen=map|school|maker
+function deepLink() {
+  if (!HAS_HUB || !Hub.isTester || !Hub.isTester()) return false;
+  const q = new URLSearchParams(location.search);
+  const ch = +q.get('chamber'), pz = q.get('puzzle'), sc = q.get('screen');
+  S.seen.intro = 1;
+  if (CHAMBERS[ch]) { startChamber(CHAMBERS[ch], () => map()); return true; }
+  if (pz && TEST_PUZZLES[pz]) {
+    const [n, make] = TEST_PUZZLES[pz];
+    chamberSave(n).flags.introSeen = true; save();
+    startChamber(CHAMBERS[n], () => map());
+    setTimeout(() => { const ctx = makeCtx(CHAMBERS[n]); openPuzzle(Object.assign({ chamber: n }, make(ctx))); }, 400);
+    return true;
+  }
+  if (sc === 'map') { map(); return true; }
+  if (sc === 'school') { map(); schoolRoom(); return true; }
+  if (sc === 'maker') { makerScreen(); return true; }
+  return false;
+}
+if (!deepLink()) title();

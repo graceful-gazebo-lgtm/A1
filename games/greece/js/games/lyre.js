@@ -19,6 +19,12 @@
     ['Mary Had a Little Lamb', [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4]],
     ['the C major scale, going down', [7, 6, 5, 4, 3, 2, 1, 0]]
   ];
+  const LULLABIES = [ // big head, middle head, small head
+    [4, 2, 0, 2, 4, 4, 4],
+    [7, 5, 4, 5, 7, 4, 2, 0],
+    [2, 4, 5, 4, 2, 1, 0, 0]
+  ];
+
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   function build(host, ctx, phrases, opts) {
