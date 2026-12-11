@@ -2,14 +2,31 @@
 (function () {
   const W = 1180;
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  // Hard end of grade 2 and up (Dec 11 audit): no more single-digit sums.
+  // Round 1: crossing a ten and adding/taking tens. Round 2: two-digit with regrouping, missing numbers.
+  // Round 3: hundreds, doubles and halves, small times tables.
   function question(r) {
-    let a, b, op, ans;
-    if (r === 1) { a = rnd(3, 12); b = rnd(2, 20 - a); op = '+'; ans = a + b; }
-    else if (r === 2) { if (Math.random() < 0.5) { a = rnd(6, 12); b = rnd(5, 9); op = '+'; ans = a + b; } else { a = rnd(11, 20); b = rnd(3, 9); op = '−'; ans = a - b; } }
-    else { if (Math.random() < 0.6) { a = rnd(15, 59); b = rnd(11, 99 - a); op = '+'; ans = a + b; } else { a = rnd(40, 99); b = rnd(12, a - 10); op = '−'; ans = a - b; } }
+    let text, ans;
+    const kind = rnd(0, 3);
+    if (r === 1) {
+      if (kind === 0) { const a = rnd(2, 6) * 10 + rnd(3, 9), b = rnd(11 - (a % 10), 9); text = a + ' + ' + b; ans = a + b; }
+      else if (kind === 1) { const a = rnd(3, 8) * 10 + rnd(0, 7), b = rnd((a % 10) + 1, 9); text = a + ' − ' + b; ans = a - b; }
+      else if (kind === 2) { const a = rnd(12, 59), b = rnd(2, 4) * 10; text = a + ' + ' + b; ans = a + b; }
+      else { const a = rnd(45, 98), b = rnd(2, 4) * 10; text = a + ' − ' + b; ans = a - b; }
+    } else if (r === 2) {
+      if (kind === 0) { const a = rnd(2, 5) * 10 + rnd(4, 9), b = rnd(1, 3) * 10 + rnd(11 - (a % 10), 9); text = a + ' + ' + b; ans = a + b; }
+      else if (kind === 1) { let a = rnd(52, 94), b = rnd(17, a - 12); if (a % 10 >= b % 10) b = Math.min(a - 10, b + (a % 10 - b % 10) + 1); text = a + ' − ' + b; ans = a - b; }
+      else if (kind === 2) { const a = rnd(15, 48), t = a + rnd(13, 39); text = a + ' + ? = ' + t; ans = t - a; }
+      else { const t = rnd(31, 80), b = rnd(12, t - 10); text = '? − ' + b + ' = ' + (t - b); ans = t; }
+    } else {
+      if (kind === 0) { const a = rnd(2, 9) * 100 + rnd(1, 9) * 10, b = rnd(3, 9) * 10; const plus = Math.random() < 0.5 || a - b < 100; text = a + (plus ? ' + ' : ' − ') + b; ans = plus ? a + b : a - b; }
+      else if (kind === 1) { const n = rnd(16, 49); if (Math.random() < 0.5) { text = 'double ' + n; ans = n * 2; } else { text = 'half of ' + (n * 2); ans = n; } }
+      else if (kind === 2) { const a = rnd(2, 5), b = rnd(3, 10), m = [2, 5, 10][rnd(0, 2)]; const x = Math.random() < 0.5 ? m : a; text = x + ' × ' + b; ans = x * b; }
+      else { const b = rnd(23, 77); text = '100 − ' + b; ans = 100 - b; }
+    }
     const wrong = new Set();
     while (wrong.size < 2) { const d = [1, 2, 10, -1, -2, -10][rnd(0, 5)]; const w = ans + d; if (w > 0 && w !== ans) wrong.add(w); }
-    return { text: a + ' ' + op + ' ' + b, ans, opts: [ans, ...wrong].sort(() => Math.random() - 0.5) };
+    return { text, ans, opts: [ans, ...wrong].sort(() => Math.random() - 0.5) };
   }
 
   G.games.pegasus = {
@@ -29,14 +46,16 @@
 
       function spawnGate() {
         st.q = question(ctx.round);
-        st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: W + 120, y: lanes[i] }));
-        st.msg = st.q.text + ' = ?'; st.msgT = 99;
+        // thinking time: the sum shows first, the answer clouds arrive a few seconds later
+        st.q.gateAt = st.t + (ctx.timeScale === 0 ? 6 : ctx.round === 1 ? 2.5 : 3.5);
+        st.msg = st.q.text.includes('?') ? st.q.text + '   (what is ?)' : st.q.text + ' = ?'; st.msgT = 99;
       }
       function update(dt) {
         st.t += dt;
         st.y += (st.ty - st.y) * Math.min(1, dt * 8);
         clouds.forEach((k) => { k.x -= speed * 0.3 * k.s * dt; if (k.x < -150) { k.x = W + 100; k.y = Math.random() * H; } });
         if (!st.q && st.t > st.nextGate) spawnGate();
+        if (st.q && st.q.gateAt && st.t > st.q.gateAt) { st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: W + 120, y: lanes[i] })); st.q.gateAt = 0; }
         if (st.t > st.nextLeaf) { st.nextLeaf = st.t + 0.5 + Math.random() * 0.6; st.items.push({ kind: 'leaf', x: W + 40, y: rnd(70, H - 60) }); }
         let gateResolved = false;
         st.items.forEach((it) => {
@@ -51,7 +70,7 @@
             gates.forEach((g) => { g.done = true; g.flash = g === hit ? (hit.v === st.q.ans ? 'good' : 'bad') : (g.v === st.q.ans ? 'show' : ''); });
             gateResolved = true;
             if (hit && hit.v === st.q.ans) { st.correct++; ctx.sfx('good'); st.msg = ['Yes!', 'Neeeigh! Correct!', 'Great flying!', 'Right on!'][st.correct % 4]; }
-            else { ctx.sfx('bad'); st.msg = 'Oops! ' + st.q.text + ' = ' + st.q.ans; }
+            else { ctx.sfx('bad'); st.msg = 'Oops! ' + (st.q.text.includes('?') ? st.q.text.replace('?', st.q.ans) : st.q.text + ' = ' + st.q.ans); }
             st.msgT = 1.8; st.q = null; st.nextGate = st.t + 3.5;
             if (st.correct >= need) { st.msg = 'Pegasus does a happy loop!'; setTimeout(() => { if (!alive) return; if (ctx.round === 3) ctx.trophy('cloud_rider'); ctx.done({}); }, 1200); alive = 'ending'; }
           }
@@ -94,7 +113,14 @@
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         if (!G.paused) update(dt); draw(); raf = requestAnimationFrame(frame);
       }
-      ctx.setHint(() => { if (st.q) ctx.toast('Hint: ' + st.q.text + '. Try counting on from the bigger number.'); else ctx.toast('Grab the 🌿 leaves while you wait for the next sum.'); });
+      const tip = (t) => t.includes('×') ? 'Times means groups: ' + t.replace(' × ', ' groups of ') + '. Count by that number.'
+        : t.startsWith('double') ? 'Double means add it to itself. Double the tens, then double the ones, then put them together.'
+        : t.startsWith('half') ? 'Half means 2 equal parts. Halve the tens, then halve the ones.'
+        : t.startsWith('100') ? 'Count up from the small number to the next ten, then jump by tens to 100.'
+        : t.includes('?') ? 'Missing number: count up from the smaller number to the bigger one.'
+        : t.includes('+') ? 'Add the tens first, then the ones. If the ones make more than 10, carry a ten.'
+        : 'Take away the tens first, then the ones. Need more ones? Break a ten into ten ones.';
+      ctx.setHint(() => { if (st.q) ctx.toast('Hint: ' + tip(st.q.text)); else ctx.toast('Grab the 🌿 leaves while you wait for the next sum.'); });
       raf = requestAnimationFrame(frame);
       return () => { alive = false; cancelAnimationFrame(raf); };
     }
