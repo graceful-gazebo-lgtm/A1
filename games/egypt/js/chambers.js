@@ -860,4 +860,11 @@ function finalPuzzle(ctx) {
   };
 }
 export const CHAMBERS = { 1: C1, 2: C2, 3: C3, 4: C4 };
+// Tester deep links (?puzzle=<id>): chamber number and the puzzle's builder.
+export const TEST_PUZZLES = {
+  scrollcase: [1, scrollPuzzle], direction: [1, directionPuzzle], doorpad: [1, doorPuzzle],
+  fallen: [2, fallenPuzzle], name: [2, namePuzzle], champollion: [2, champPuzzle], boyking: [2, boyPuzzle],
+  count: [3, countPuzzle], ledger: [3, ledgerPuzzle], trade: [3, tradePuzzle], crew: [3, crewPuzzle], lock: [3, fewestPuzzle], greatchest: [3, bigPuzzle],
+  gods: [4, godsPuzzle], stars: [4, starsPuzzle], judges: [4, judgesPuzzle], scales: [4, scalesPuzzle], finaldoor: [4, finalPuzzle]
+};
 export { revealWord, sameSounds, keysOf };

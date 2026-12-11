@@ -7,7 +7,7 @@ G.games = G.games || {};
 G.ISLANDS = [
   {
     id: 'delos', name: 'Delos', who: 'Apollo', char: 'apollo', game: 'lyre', x: 522, y: 515, token: 'Golden lyre string',
-    howTo: 'Apollo plays a tune on his lyre. Play it back on the same strings, in the same order. The strings are a real C major scale, just like the white keys on a piano.',
+    howTo: 'Round 1: Apollo plays a tune, then you play it back. Round 2: read a famous tune from its letter names. Round 3: read real music notes on a staff. The strings are a real C major scale, just like the white keys on a piano.',
     rounds: ['4-note tunes', '6-note tunes', 'A whole melody, names hidden'],
     story: [
       { who: 'glaukos', text: "Delos! The island where Apollo was born. Every stone here hums a little. Hear it?" },
@@ -170,7 +170,7 @@ G.FEAST = {
 
 G.BONUS = {
   id: 'underworld', name: 'Underworld Gate', who: 'Cerberus', char: 'cerberus', game: 'lullaby', x: 222, y: 580, token: 'Spiked collar', card: 'cerberus',
-  howTo: 'Each of the three heads wants its own lullaby. Listen to each tune and play it back. When all three heads are asleep, you win.',
+  howTo: 'Each of the three heads wants its own lullaby. Round 1: listen and play it back. Round 2: read it from letter names. Round 3: read it from notes on a staff. When all three heads are asleep, you win.',
   rounds: ['One sleepy head', 'Two sleepy heads', 'All three heads'],
   story: [
     { who: 'glaukos', text: "The gate to the Underworld. Guarded by Cerberus, a three-headed dog the size of a house." },

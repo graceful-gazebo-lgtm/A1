@@ -135,11 +135,11 @@ quiz('bargain_brixx', {
 // ----- Chapter 2, Dark: guard trick (inference, Standard) -----
 quiz('guard_trick', {
   title: 'The Mind Trick', art: 'jedi_enemy_guarddroid', icon: 'jedi_icon_mindtrick',
-  how: 'A guard droid blocks the archive door. Pick the words that would trick it. Think about what a guard droid wants to hear.',
+  how: 'A guard droid blocks the archive door. It follows its rules exactly. Read every rule carefully, then pick the answer that fools it without breaking a single rule.',
   questions: [
-    { q: 'GUARD DROID: "HALT. Only archive keepers may enter." What do you say, waving your hand?', choices: ['"I am an archive keeper."', '"I am a Sith! Let me in!"', '"Is there a snack bar?"'], answer: 0, hints: ['The droid only lets keepers in.', 'Tell it what it needs to hear.'], yay: 'GUARD DROID: "You... are an archive keeper."' },
-    { q: 'GUARD DROID: "Keepers must show a pass." What is the trickiest answer?', choices: ['"Here is my pass." (holding an empty hand)', '"I left it on my starship."', '"Passes are silly."'], answer: 0, hints: ['A mind trick makes the droid see what you say.', 'Show it nothing, and tell it it is something.'], yay: 'GUARD DROID: "That... is a very nice pass."' },
-    { q: 'GUARD DROID: "Why are you here?" Which answer would a real keeper give?', choices: ['"To steal a map!"', '"To dust the scrolls, of course."', '"No reason."'], answer: 1, hints: ['A keeper takes care of the archive.', 'Do not tell it your real plan!'], yay: 'GUARD DROID: "Enjoy your dusting." The door slides open.' }
+    { q: 'GUARD DROID: "HALT. Rule 1: Archive keepers wear grey robes. Rule 2: Keepers never run." Hex whispers: "Your robe is brown, but there is a grey dust sheet on that crate." What do you do?', choices: ['Wrap the grey sheet round you and walk up slowly', 'Run past the droid as fast as you can', 'Show the droid your brown robe'], answer: 0, hints: ['Check each answer against both rules.', 'Running breaks Rule 2, and a brown robe breaks Rule 1.'], yay: 'GUARD DROID: "Grey robe. Walking calmly. Keeper detected."' },
+    { q: 'GUARD DROID: "Rule 3: Keepers know the password. Today the password is the number of moons of Tessar, plus 3." Hex: "Tessar has twice as many moons as Kadu, and Kadu has 4 moons." What number do you say?', number: 11, hints: ['First work out how many moons Tessar has: twice as many as 4.', 'Tessar has 8 moons. Now add 3.'], yay: 'GUARD DROID: "Eleven. Password accepted."' },
+    { q: 'GUARD DROID: "Rule 4: Keepers arrive at sunrise or at sunset. It is now midday. When did you arrive?" Which answer breaks no rule?', choices: ['"At sunrise. I have been dusting scrolls all morning."', '"I just got here this minute."', '"At midnight, when it was dark."'], answer: 0, hints: ['It is midday now. Which answers are not sunrise or sunset?', 'Only one answer is a time the rule allows.'], yay: 'GUARD DROID: "Enjoy your dusting." The door slides open.' }
   ],
   winText: 'The droid waves you through. Hex is speechless, for once.', loseText: 'The droid gets confused and short-circuits. Close enough.'
 });
@@ -220,11 +220,11 @@ logic('logic_tibbo', () => ({
   how: 'Something is squeaking in the cargo hold! Use the clues to work out what is hiding in each crate.',
   puzzles: [
     { rows: ['Tibbo', 'The soup pot', 'The toolbox'], cols: ['Red crate', 'Blue crate', 'Green crate'],
-      clues: ['The soup pot is in the blue crate.', 'Tibbo is not in the red crate.'],
-      solution: [2, 1, 0], hints: ['The first clue tells you exactly where the soup pot is. Put a ✓ there.', 'If the soup pot is in blue, and Tibbo is not in red, where is Tibbo?'], yay: 'A furry face pops out of the green crate. "Chirp!"' },
+      clues: ['Tibbo is not in the red crate.', 'The soup pot is not in the green crate.', 'The toolbox is not in the blue crate or the green crate.'],
+      solution: [2, 1, 0], hints: ['Start with the toolbox. It is not blue and not green, so it must be...', 'The toolbox is red. Now the soup pot cannot be green, and red is taken.'], yay: 'A furry face pops out of the green crate. "Chirp!"' },
     { rows: ['Tibbo', 'The spare part', 'The snack bag', 'The blanket'], cols: ['Crate 1', 'Crate 2', 'Crate 3', 'Crate 4'],
-      clues: ['The blanket is in crate 4.', 'Tibbo is right next to the blanket.', 'The snack bag is not in crate 1.'],
-      solution: [2, 0, 1, 3], hints: ['Start with the blanket: crate 4.', 'Next to crate 4 is crate 3. That is Tibbo. The snack bag cannot be in 1, so where does it go?'], yay: 'Tibbo was cuddled up next to the blanket all along!' }
+      clues: ['The spare part is in an odd-numbered crate, but not crate 3.', 'Tibbo is not in crate 2.', 'Tibbo is right next to the snack bag.', 'The blanket is in a higher-numbered crate than the snack bag.'],
+      solution: [2, 0, 1, 3], hints: ['Odd numbers are 1 and 3. So the spare part is in crate 1.', 'Tibbo must be in 3 or 4. Try Tibbo in crate 4: the snack bag would be in 3, and then where could the blanket go?'], yay: 'Tibbo was cuddled up next to the blanket all along!' }
   ],
   winText: 'You found the stowaway! Tibbo licks your nose.', loseText: 'Tibbo gets bored of hiding and pops out on his own.'
 }));
@@ -233,11 +233,11 @@ logic('logic_hex', () => ({
   how: 'Hex took a hit and his wires are scrambled! Use the clues to work out which wire goes to which light.',
   puzzles: [
     { rows: ['Red wire', 'Blue wire', 'Yellow wire'], cols: ['Eye light', 'Voice light', 'Engine light'],
-      clues: ['The blue wire goes to the engine light.', 'The red wire does not go to the voice light.'],
-      solution: [0, 2, 1], hints: ['The first clue tells you where the blue wire goes.', 'If blue is the engine, and red is not the voice, then red must be...'], yay: 'HEX: "I can see! Wow, you need a haircut."' },
+      clues: ['The blue wire does not go to the eye light.', 'The yellow wire does not go to the eye light or the engine light.', 'The red wire does not go to the voice light.'],
+      solution: [0, 2, 1], hints: ['Start with yellow. It is not the eye and not the engine.', 'Yellow is the voice. Blue is not the eye, so blue is the engine.'], yay: 'HEX: "I can see! Wow, you need a haircut."' },
     { rows: ['Red wire', 'Blue wire', 'Yellow wire', 'Green wire'], cols: ['Eye', 'Voice', 'Engine', 'Sarcasm'],
-      clues: ['The green wire goes to the Sarcasm light.', 'The yellow wire is right next to the green wire.', 'The red wire does not go to the Eye.'],
-      solution: [1, 0, 2, 3], hints: ['Green goes to Sarcasm, the last column.', 'Next to Sarcasm is Engine: that is yellow. Red is not the Eye, so red is the Voice.'], yay: 'HEX: "All systems working. Including sarcasm. Especially sarcasm."' }
+      clues: ['The green wire goes to a light at one end of the row (Eye or Sarcasm).', 'The blue wire goes to the light just to the left of the red wire\'s light.', 'The yellow wire goes right next to the green wire\'s light.', 'The red wire does not go to Sarcasm.'],
+      solution: [1, 0, 2, 3], hints: ['Blue and red sit side by side, blue on the left. Red is not Sarcasm.', 'Try green on Sarcasm: yellow is then Engine, and blue + red fit in Eye + Voice.'], yay: 'HEX: "All systems working. Including sarcasm. Especially sarcasm."' }
   ],
   winText: 'Hex spins in a happy circle. He will never admit you saved him.', loseText: 'You give Hex a good thump. Somehow, that fixes him.'
 }));

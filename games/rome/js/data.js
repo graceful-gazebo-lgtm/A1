@@ -349,7 +349,21 @@ export const PUZZLES = [
   { id: 'p4', circuit: 3, kind: 'grid', title: 'Four drivers, four colours',
     items: ['Pompilia', 'Tiberius', 'Gaius', 'Septimus'], slots: ['Reds', 'Blues', 'Greens', 'Whites'],
     clues: ['Tiberius drives for the Reds.', 'Pompilia does not drive for the Blues or the Greens.', 'Septimus’s colour is the colour of the sea.'],
-    answer: [3, 0, 2, 1] }
+    answer: [3, 0, 2, 1] },
+  { id: 'p5', circuit: 0, kind: 'number', title: 'Lucius’s hens',
+    text: 'Lucius has 3 hens. Each hen lays 2 eggs every day. How many eggs do they lay in one week?', answer: 42,
+    hint: 'First find how many eggs all 3 hens lay in one day. A week has 7 days.' },
+  { id: 'p6', circuit: 1, kind: 'grid', title: 'Breakfast for the horses',
+    items: ['{A}', '{B}', 'Thunder'], slots: ['Oats', 'Hay', 'Apples'],
+    clues: ['{A} eats the food that grows on trees.', '{B} does not eat oats.', 'Thunder will not touch hay.'],
+    answer: [2, 1, 0] },
+  { id: 'p7', circuit: 2, kind: 'number', title: 'The painted gates',
+    text: 'Antioch has 12 starting gates. A third of them are painted red. Half of the rest are painted blue. How many gates are blue?', answer: 4,
+    hint: 'A third of 12 is 4, so 4 are red. How many are left? Then take half.' },
+  { id: 'p8', circuit: 3, kind: 'grid', title: 'Who finished where?',
+    items: ['Brutus', 'Crumbus', 'Grumpia', 'Fabius'], slots: ['1st', '2nd', '3rd', '4th'],
+    clues: ['Grumpia finished right after Brutus.', 'Crumbus did not finish first or last.', 'Fabius finished ahead of Brutus.'],
+    answer: [2, 1, 3, 0] }
 ];
 
 // Quick lap question before some races (Warm-up band), +2 Gems.
