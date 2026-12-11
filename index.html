@@ -20,11 +20,13 @@
 </head>
 <body>
 <svg class="bg" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <circle cx="1120" cy="60" r="160" fill="#1f2440"/>
-    <path d="M0 820 L0 560 L260 820z" fill="#1f2440"/>
-    <rect x="1040" y="700" width="90" height="90" fill="none" stroke="#2b3157" stroke-width="3" transform="rotate(20 1085 745)"/>
-    <circle cx="70" cy="70" r="36" fill="none" stroke="#2b3157" stroke-width="3"/>
-    <path d="M560 20 l20 34 h-40z" fill="#2b3157"/>
+    <g class="fl z1"><circle cx="1120" cy="60" r="160" fill="#1f2440"/></g>
+    <g class="fl z1 f2"><path d="M0 820 L0 560 L260 820z" fill="#1f2440"/></g>
+    <g class="fl z3 f3"><g class="spin"><rect x="1040" y="700" width="90" height="90" fill="none" stroke="#2b3157" stroke-width="3" transform="rotate(20 1085 745)"/></g></g>
+    <g class="fl z2 f4"><circle cx="70" cy="70" r="36" fill="none" stroke="#2b3157" stroke-width="3"/></g>
+    <g class="fl z3 f5"><g class="spin s2"><path d="M560 20 l20 34 h-40z" fill="#2b3157"/></g></g>
+    <g class="fl z2 f3"><circle cx="300" cy="790" r="5" fill="#2b3157"/><circle cx="880" cy="30" r="4" fill="#2b3157"/><circle cx="1150" cy="420" r="6" fill="#2b3157"/></g>
+    <g class="fl z3 f2"><path d="M30 400 l10 0 m-5 -5 l0 10" stroke="#2b3157" stroke-width="3"/><path d="M640 800 l12 0 m-6 -6 l0 12" stroke="#2b3157" stroke-width="3"/></g>
   </svg>
 <div id="stage" class="stage">
 
@@ -162,6 +164,7 @@
 <script src="config.js"></script>
 <script src="catalog.js"></script>
 <script src="hub.js"></script>
+<script src="hub-fx.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

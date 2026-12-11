@@ -138,3 +138,37 @@ img.gem{object-fit:contain;vertical-align:middle}
 .boat-canvas{display:block}
 .tester-chip{display:flex;align-items:center;height:40px;padding:0 14px;border-radius:20px;background:#ffd166;color:#14182b;font:700 14px Inter,sans-serif;text-decoration:none;letter-spacing:.04em;text-transform:uppercase}
 .boat-whole{display:block;width:100%}
+
+/* ---------- hub motion and depth (hub-fx.js) ---------- */
+#hubFxBack{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+#hubFxFront{position:absolute;inset:0;width:1180px;height:820px;pointer-events:none;z-index:5}
+/* background shapes float at three depths and slide against the finger */
+.bg .fl{transform-box:view-box;animation:fl 14s ease-in-out infinite;translate:calc(var(--px,0) * -14px) calc(var(--py,0) * -9px)}
+.bg .z2{translate:calc(var(--px,0) * -26px) calc(var(--py,0) * -16px)}
+.bg .z3{translate:calc(var(--px,0) * -40px) calc(var(--py,0) * -24px)}
+.bg .f2{animation-duration:17s;animation-delay:-4s}.bg .f3{animation-duration:11s;animation-delay:-2s}.bg .f4{animation-duration:19s;animation-delay:-7s}.bg .f5{animation-duration:13s;animation-delay:-9s}
+@keyframes fl{50%{transform:translate(6px,-12px)}}
+.bg .spin{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+.bg .spin.s2{animation-duration:28s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* game cards: float, lean with the finger/tilt, catch the light; art slowly pans */
+#grid{perspective:1100px}
+.slot{animation:cardFloat 7s ease-in-out infinite;animation-delay:var(--f,0s)}
+.slot:nth-child(2){animation-delay:-1.8s}.slot:nth-child(3){animation-delay:-3.6s}.slot:nth-child(4){animation-delay:-5.2s}
+@keyframes cardFloat{50%{translate:0 -5px}}
+#grid .card{transform:rotateY(calc(var(--px,0) * 5deg)) rotateX(calc(var(--py,0) * -4deg));transition:transform .25s ease-out,box-shadow .25s;box-shadow:calc(var(--px,0) * -10px) calc(12px + var(--py,0) * -6px) 26px rgba(0,0,0,.35)}
+#grid .card.press{transform:rotateX(var(--rx,0)) rotateY(var(--ry,0)) scale(.97);transition:transform .12s ease-out}
+#grid .card:active{transform:rotateX(var(--rx,0)) rotateY(var(--ry,0)) scale(.97)}
+#grid .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at calc(50% + var(--px,0) * 45%) calc(30% + var(--py,0) * 35%),rgba(255,255,255,.16),rgba(255,255,255,0) 55%);mix-blend-mode:screen}
+#grid .card.press::after{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.3),rgba(255,255,255,0) 45%)}
+#grid .card .art{animation:artPan 26s ease-in-out infinite alternate;animation-delay:var(--f,0s);transform-origin:50% 60%}
+@keyframes artPan{from{transform:scale(1.04) translate(-1.2%,0)}to{transform:scale(1.11) translate(1.2%,-1%)}}
+#grid .card .art{will-change:transform}
+#grid .card.deal{animation:dealIn .6s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:var(--d,0s)}
+@keyframes dealIn{from{opacity:0;transform:translateY(40px) rotateX(18deg) scale(.92)}}
+#grid .badge{z-index:2;animation:badge 2.6s ease-in-out infinite}
+@keyframes badge{50%{transform:scale(1.07)}}
+.avatar-spot::before{content:"";position:absolute;left:50%;bottom:8%;width:240px;height:240px;margin-left:-120px;border-radius:50%;background:radial-gradient(circle,rgba(127,212,255,.16),rgba(127,212,255,0) 70%);animation:glow 5s ease-in-out infinite;pointer-events:none}
+@keyframes glow{50%{transform:scale(1.15);opacity:.6}}
+.avatar-spot{translate:calc(var(--px,0) * 6px) calc(var(--py,0) * 3px)}
+body.calm *{animation:none!important}

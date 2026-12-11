@@ -38,7 +38,7 @@ import { createTrophyShelf, trophyList } from './trophies.js';
   let hubView = null, customView = null;
   function ensureHubView() {
     if (!hubView) {
-      try { hubView = createAvatarView($('hubAvatar'), avatarParams(), { camY: 1.15, camZ: 7.4, onReady: () => setTimeout(() => hubView && hubView.wave(), 400) }); }
+      try { hubView = createAvatarView($('hubAvatar'), avatarParams(), { camY: 1.15, camZ: 7.4, onReady: () => setTimeout(() => hubView && hubView.wave(), 400) }); window.__hubView = hubView; }
       catch (e) { console.warn('3D avatar unavailable', e); }
     }
     return hubView;
