@@ -246,3 +246,57 @@ body.tilt .steer{opacity:.25}
 #trainScreen.three .train-btn{z-index:2}
 
 #teamShop{position:absolute;right:28px;bottom:64px;font-size:19px}
+
+/* ---------- motion and depth (js/fx.js) ---------- */
+#fx{position:absolute;inset:0;width:1180px;height:820px;pointer-events:none;z-index:30}
+.screen.enter{animation:scrIn .45s ease-out}
+@keyframes scrIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:none}}
+/* slow camera pan across the painted yard; the finger or iPad tilt nudges it (parallax) */
+.screen.kb{background-size:100% 100%,auto 112%!important;background-repeat:no-repeat!important;animation:kbPan 46s ease-in-out infinite alternate}
+.screen.kb.enter{animation:scrIn .45s ease-out,kbPan 46s ease-in-out infinite alternate}
+@keyframes kbPan{from{background-position:0 0,calc(28% + var(--px,0) * -3%) calc(50% + var(--py,0) * -3%)}to{background-position:0 0,calc(72% + var(--px,0) * -3%) calc(50% + var(--py,0) * -3%)}}
+/* foreground layers drift the other way for depth */
+.title-wrap,.dialogue,.pre-panel,.res-panel,.center-panel{translate:calc(var(--px,0) * 7px) calc(var(--py,0) * 4px)}
+#eventCards,#extras,#horseList,#puzzleList{translate:calc(var(--px,0) * 5px) calc(var(--py,0) * 3px)}
+.lucius,#storyChar{translate:calc(var(--px,0) * 12px) calc(var(--py,0) * 6px)}
+/* title shimmer + start button breathing */
+.title-wrap h1{background:linear-gradient(100deg,#ffe9a8 40%,#fffaf0 50%,#ffe9a8 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite;filter:drop-shadow(0 5px 0 #7a2a1a) drop-shadow(0 10px 20px rgba(0,0,0,.6));text-shadow:none}
+@keyframes shine{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+#playBtn,#preGo,#resNext{animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04);box-shadow:0 0 22px rgba(232,192,74,.55)}}
+/* story: the portrait sits on the left of the speech box and breathes; slides in for a new speaker */
+#storyChar{top:auto;bottom:118px;left:96px;z-index:2;transform-origin:50% 100%}
+#storyChar img,#storyChar .face{animation:idleB 4s ease-in-out infinite;transform-origin:50% 90%}
+#storyChar.enter{animation:slideIn .45s ease-out}
+@keyframes slideIn{from{opacity:0;transform:translateX(-50px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes idleB{50%{transform:scale(1.015,1.025) translateY(-3px)}}
+#storyChar.react img,#storyChar.react .face,.lucius img.react,.horse-photo.react,.hpic.react,.flag.react{animation:hop .6s ease-out,idleB 4s .6s ease-in-out infinite}
+@keyframes hop{0%{transform:scale(1)}20%{transform:scale(1.06,.92)}45%{transform:translateY(-28px) scale(.97,1.05)}70%{transform:translateY(0) scale(1.04,.95)}100%{transform:scale(1)}}
+.lucius img,.horse-photo{animation:idleB 4.2s ease-in-out infinite;transform-origin:50% 90%;cursor:pointer}
+.lucius .bubble.pop{animation:bubPop .35s ease-out}
+@keyframes bubPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+/* cards deal in, lean toward the finger, wiggle when locked */
+.deal{animation:deal .45s cubic-bezier(.2,.9,.3,1.2) backwards}
+@keyframes deal{from{opacity:0;transform:translateY(26px) rotate(-2deg) scale(.94)}}
+.event-card,.horse-card,.faction-card{transition:transform .18s ease-out,box-shadow .18s;transform-style:preserve-3d}
+.event-card.press,.horse-card.press,.faction-card.press{transform:perspective(700px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) scale(.97)!important;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.event-card:active{transform:none}
+.event-card.nope{animation:nope .4s}
+@keyframes nope{20%{translate:-7px 0}40%{translate:7px 0}60%{translate:-4px 0}80%{translate:4px 0}}
+.event-card.done .estars{animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{50%{text-shadow:0 0 14px #ffd23a,0 0 2px #fff}}
+.faction-card .flag{transform-origin:50% 0;animation:flutter 2.6s ease-in-out infinite}
+.faction-card:nth-child(2) .flag{animation-delay:-.7s}.faction-card:nth-child(3) .flag{animation-delay:-1.4s}.faction-card:nth-child(4) .flag{animation-delay:-2s}
+@keyframes flutter{25%{transform:skewY(2deg) scaleX(.97)}75%{transform:skewY(-2deg) scaleX(1.02)}}
+/* results: the big line drops in */
+#resBig{animation:dropIn .5s cubic-bezier(.2,.9,.3,1.3) backwards}
+@keyframes dropIn{from{opacity:0;transform:translateY(-30px) scale(1.2)}}
+#resLines li{animation:bubPop .4s ease-out backwards}
+#resLines li:nth-child(1){animation-delay:.9s}#resLines li:nth-child(2){animation-delay:1.05s}#resLines li:nth-child(3){animation-delay:1.2s}#resLines li:nth-child(4){animation-delay:1.35s}#resLines li:nth-child(5){animation-delay:1.5s}
+/* race HUD: place pops when it changes */
+#hudPlace b{display:inline-block}
+#hudPlace.up b{animation:placeUp .5s ease-out}
+@keyframes placeUp{40%{transform:scale(1.5);color:#9ff0a8}}
+#hudPlace.down b{animation:placeDn .5s ease-out}
+@keyframes placeDn{40%{transform:scale(.8);color:#ffb08a}}
+body.calm *{animation:none!important}

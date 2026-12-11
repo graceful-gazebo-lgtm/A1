@@ -5,6 +5,7 @@ import { teamStats, targetTimes } from './sim.js';
 import { createRace } from './race.js';
 import { sfx, playMusic, stopMusic, ac } from './sfx.js';
 import { warmupSet, PASS_MARK } from './learn.js';
+import * as FX from './fx.js';
 
 const Hub = window.Hub, GAME = 'rome';
 const $ = (id) => document.getElementById(id);
@@ -38,7 +39,13 @@ function fmt(text) {
 function horseName(id) { if (id === 'starter_a') return (S.horseNames || {}).a || 'Starter 1'; if (id === 'starter_b') return (S.horseNames || {}).b || 'Starter 2'; return D.HORSES[id].name; }
 
 // ---------------------------------------------------------------- screens
-function show(id) { document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; }); }
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => {
+    const on = s.id === id;
+    if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
+    s.hidden = !on;
+  });
+}
 function fit() { const s = Math.min(innerWidth / 1180, innerHeight / 820); $('stage').style.transform = `translate(-50%, -50%) scale(${s})`; }
 let toastT = 0;
 function toast(text, cls) {
@@ -367,13 +374,19 @@ async function runRace(ev, targets) {
 }
 function alertBox(text) { const p = $('wordPop'); p.innerHTML = `<p>${esc(text)}</p><button class="btn small">OK</button>`; p.hidden = false; p.querySelector('button').onclick = () => { p.hidden = true; stable(); }; }
 function resetHud(ev, targets, isTimed) {
+  lastPlace = 0;
   $('hudMsg').textContent = ''; $('goBtn').hidden = true; $('burstBtn').hidden = true; $('pauseMenu').hidden = true;
   $('hudGoal').hidden = !ev.goal && !isTimed;
   $('hudPlace').hidden = !(ev.rivals && ev.rivals.length) || ev.type === 'lesson';
   $('urgeBtn').classList.remove('on');
 }
+let lastPlace = 0;
 function hud(h, ev, targets, isTimed) {
-  if (!$('hudPlace').hidden) $('hudPlace').innerHTML = `<b>${ord(h.place)}</b><span>of ${h.n}</span>`;
+  if (!$('hudPlace').hidden && h.place !== lastPlace) {
+    const hp = $('hudPlace'); hp.innerHTML = `<b>${ord(h.place)}</b><span>of ${h.n}</span>`;
+    hp.classList.remove('up', 'down'); if (lastPlace) { void hp.offsetWidth; hp.classList.add(h.place < lastPlace ? 'up' : 'down'); }
+    lastPlace = h.place;
+  }
   const eggs = Array.from({ length: h.laps }, (_, i) => `<i class="${i < h.lapsDone ? 'gone' : ''}"></i>`).join('');
   $('hudLap').innerHTML = `<div>Lap <b>${Math.min(h.lap, h.laps)}</b> / ${h.laps}</div><div class="eggs">${eggs}</div>`;
   const fill = $('staminaFill'); fill.style.width = (h.stamina * 100).toFixed(0) + '%';
@@ -597,7 +610,7 @@ function results(ev, r, targets, stars, gems, pass, lines, after) {
   $('resLines').innerHTML = L.map((l) => `<li>${l}</li>`).join('');
   $('resChamp').hidden = ev.type !== 'champ' || (S.champ.round === 0 && !S.champ.done);
   if (!$('resChamp').hidden) $('resChamp').innerHTML = '<h3>Championship points</h3>' + standingsHTML();
-  if (pass && ev.id !== 'free') sfx.win(); else if (!pass) sfx.lose();
+  if (pass && ev.id !== 'free') { sfx.win(); setTimeout(() => FX.confetti(), 350); } else if (!pass) sfx.lose();
   $('resAgain').onclick = () => { sfx.tap(); preRace(ev); };
   $('resAgain').hidden = ev.type === 'champ' && !S.champ.done && S.champ.round > 0;
   $('resNext').onclick = () => {
@@ -824,6 +837,7 @@ function boot() {
   Hub.requireUnlock('../../');
   load(); save();
   fit(); window.addEventListener('resize', fit);
+  try { FX.init(); } catch (e) { console.warn('fx', e); }
   setupControls();
   document.body.classList.toggle('tilt', !!S.tilt);
   document.addEventListener('pointerdown', () => ac(), { once: true });
