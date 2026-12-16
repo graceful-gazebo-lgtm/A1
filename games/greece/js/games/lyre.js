@@ -56,6 +56,8 @@
       '<div class="lyre-top"><div class="who"></div><div class="mg-msg" id="lyMsg"></div><div class="lyre-prog" id="lyProg"></div></div>' +
       '<div class="lyre-score" id="lyScore" hidden></div><div class="lyre-keys" id="lyKeys"></div>';
     host.append(wrap);
+    const frame = ctx.art.url('greece_ui_lyre');
+    if (frame) { const k = wrap.querySelector('#lyKeys'); k.style.cssText = 'background:none;border-style:solid;border-width:96px 70px 46px;border-image:url(' + frame + ') 46% 12% 19% 12% stretch;border-radius:0;padding:0 6px;bottom:24px'; }
     const who = wrap.querySelector('.who');
     const cerbArt = opts.heads && ctx.art.url('greece_char_cerberus');
     if (cerbArt) {

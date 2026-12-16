@@ -52,14 +52,14 @@
         '.clues h3{font-size:22px;margin-bottom:6px}.clues li{margin:6px 0}' +
         '.cure{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}' +
         '.cauldron{font-size:120px;position:relative}.drops{font:700 64px "Space Grotesk",sans-serif}' +
-        '.vials{display:flex;gap:18px}.vials .btn{min-width:160px;min-height:90px;font-size:26px;flex-direction:column;gap:0}.vials .btn small{font-size:15px;font-weight:400}' +
+        '.vials{display:flex;gap:18px}.vials .btn{min-width:160px;min-height:90px;font-size:26px;flex-direction:column;gap:0}.vials .btn small{font-size:15px;font-weight:400}.vials .btn.jarbtn{min-height:170px;justify-content:flex-end;padding:8px 18px;background:rgba(40,30,60,.85)}.vials .btn.jarbtn img{filter:drop-shadow(0 4px 4px rgba(0,0,0,.5));transition:transform .15s}.vials .btn.jarbtn:active img{transform:rotate(-35deg) translateY(-8px)}' +
         '</style>';
       host.append(wrap);
       let alive = true, wrongChecks = 0;
       // ----- Part 1 -----
       const grid = document.createElement('div'); grid.className = 'cg';
       const marks = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; // 0 blank, 1 ✗, 2 ✓
-      grid.innerHTML = '<div class="mg-msg" style="font-size:21px">Who drank which potion?</div><table><tr><th></th>' + P.pots.map((p) => '<th class="pot">' + p.e + '</th>').join('') + '</tr>' +
+      grid.innerHTML = '<div class="mg-msg" style="font-size:21px">Who drank which potion?</div><table><tr><th></th>' + P.pots.map((p) => '<th class="pot">' + (G.art.url('greece_potion_' + p.n) ? '<img src="' + G.art.url('greece_potion_' + p.n) + '" alt="' + p.n + '" style="height:62px;display:block;margin:auto"><small style="font-size:14px">' + p.n + '</small>' : p.e) + '</th>').join('') + '</tr>' +
         P.people.map((n, i) => '<tr><th>' + n + '</th>' + [0, 1, 2].map((j) => '<td class="cell" data-i="' + i + '" data-j="' + j + '"></td>').join('') + '</tr>').join('') + '</table>';
       const check = document.createElement('button'); check.className = 'btn primary'; check.textContent = 'Check my answer'; check.style.cssText = 'display:flex;margin:6px auto 0';
       grid.append(check);
@@ -95,7 +95,7 @@
         let poured = [];
         const cure = document.createElement('div'); cure.className = 'cure';
         cure.innerHTML = '<div class="mg-msg" id="cuMsg"></div><div class="cauldron">⚗️</div><div class="drops" id="cuDrops"></div>' +
-          '<div class="vials"><button class="btn" data-v="100">💧 100<small>drops</small></button><button class="btn" data-v="10">💧 10<small>drops</small></button><button class="btn" data-v="1">💧 1<small>drop</small></button></div>' +
+          '<div class="vials">' + [[100, 'drops'], [10, 'drops'], [1, 'drop']].map(([v, w]) => { const u = G.art.url('greece_jar_' + v); return '<button class="btn' + (u ? ' jarbtn' : '') + '" data-v="' + v + '">' + (u ? '<img src="' + u + '" alt="" style="height:' + (v === 100 ? 110 : v === 10 ? 86 : 62) + 'px">' : '💧 ') + v + '<small>' + w + '</small></button>'; }).join('') + '</div>' +
           '<div class="row center"><button class="btn" id="cuUndo">↩ Undo</button><button class="btn primary" id="cuPour">Pour the cure!</button></div>';
         wrap.append(cure);
         const total = () => start + poured.reduce((a, b) => a + b, 0);

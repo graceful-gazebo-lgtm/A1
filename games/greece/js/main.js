@@ -100,7 +100,7 @@
       n.style.left = isl.x + 'px'; n.style.top = isl.y + 'px';
       const st = S.stars[isl.id] || 0;
       const face = open && !isl.icon && art.url(art.charName(isl.char));
-      n.innerHTML = '<div class="dot">' + (!open ? '☁️' : face ? '<img src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
+      n.innerHTML = '<div class="dot">' + (!open ? (art.url('greece_cloud_3') ? '<img src="' + art.url('greece_cloud_3') + '" alt="" style="width:62px;height:auto">' : '☁️') : face ? '<img src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
       n.onclick = () => {
         audio.unlock();
         if (!open) {
@@ -176,6 +176,7 @@
     });
     // hidden drachma pot
     const pot = $('pot');
+    if (art.url('greece_item_pot') && !pot.querySelector('img')) pot.innerHTML = '<img src="' + art.url('greece_item_pot') + '" alt="">';
     pot.hidden = !!S.pots[isl.id] || isl.id === 'olympus';
     pot.style.left = (180 + ((isl.x * 7) % 700)) + 'px';
     pot.onclick = () => { S.pots[isl.id] = true; save(); api.addGems(G.GEMS.potPerIsland, 'drachma pot'); audio.sfx('coin'); toast('You found a hidden pot of drachmas! +' + G.GEMS.potPerIsland + ' 💎'); pot.hidden = true; };
@@ -242,7 +243,7 @@
     box.append(el('h2', '', r.firstWin ? (k === 1 && isl.id !== 'olympus' ? 'Token won!' : 'Round ' + k + ' complete!') : 'Nice replay!'));
     box.append(el('div', 'big-stars', starStr(stars)));
     if (k === 1 && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); }
-    if (r.newToken) box.append(el('p', 'reward', '🏺 ' + isl.token));
+    if (r.newToken) { const tu = art.url('greece_token_' + isl.id); box.append(el('p', 'reward', tu ? '<img class="token-img" src="' + tu + '" alt=""><br>' + isl.token : '🏺 ' + isl.token)); }
     box.append(el('p', 'reward', '💎 +' + r.gems + ' Gems'));
     const row = el('div', 'row center');
     const next = el('button', 'btn primary', k < 3 ? 'Round ' + (k + 1) : 'Back to the map');

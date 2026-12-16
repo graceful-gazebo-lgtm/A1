@@ -34,6 +34,7 @@
     // Character file name: Avi and Glaukos come in several poses.
     charName(id, pose) {
       if (id === 'avi') return 'greece_char_avi_' + (pose && pose !== 'alt' ? pose : 'idle');
+      if (id === 'hydra' && !pose) return 'greece_char_hydra_body';
       if (id === 'glaukos') return 'greece_char_glaukos_' + (pose && pose !== 'alt' ? pose : 'talk');
       return 'greece_char_' + id + (pose ? '_' + pose : '');
     },

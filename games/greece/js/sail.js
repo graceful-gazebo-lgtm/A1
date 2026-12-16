@@ -2,6 +2,7 @@
 // G.runner is shared by the two travel legs (G.sail) and the Strait of Messina mini-game.
 (function () {
   const W = 1180, LANES = 3;
+  const EMOJI_ART = { '🪨': 'greece_item_searock', '🪙': 'greece_item_coin', '🐬': 'greece_prop_dolphin' };
 
   function boatImage(boat) {
     const cv = G.art.boatCanvas(boat, 230);
@@ -118,7 +119,9 @@
       // hud
       c.fillStyle = 'rgba(20,24,43,.85)'; roundRect(c, W - 250, 14, 230, 52, 14); c.fill();
       c.fillStyle = '#fff'; c.font = '700 22px "Space Grotesk", sans-serif'; c.textAlign = 'left';
-      c.fillText((opts.hudText ? opts.hudText(st) : '🪙 ' + st.coins), W - 235, 48);
+      const coinIm = G.art.img('greece_item_coin');
+      if (!opts.hudText && G.art.ready(coinIm)) { c.drawImage(coinIm, W - 238, 22, 36, 36); c.fillText('' + st.coins, W - 192, 48); }
+      else c.fillText((opts.hudText ? opts.hudText(st) : '🪙 ' + st.coins), W - 235, 48);
       if (opts.duration) {
         const p = Math.min(1, st.t / opts.duration);
         c.fillStyle = 'rgba(20,24,43,.7)'; roundRect(c, 20, 20, 400, 22, 11); c.fill();
@@ -128,6 +131,15 @@
     }
     function drawItem(it) {
       if (it.draw) return it.draw(c, it, api);
+      const art = G.art.img(EMOJI_ART[it.emoji]);
+      if (G.art.ready(art)) {
+        const s = (it.size || 60) * (it.kind === 'coin' ? 1.05 : 1.5), w = s * Math.min(1.6, art.naturalWidth / art.naturalHeight), h = w * art.naturalHeight / art.naturalWidth;
+        c.globalAlpha = it.hit ? 0.4 : 1;
+        c.save(); c.translate(it.x, it.y);
+        if (it.kind === 'coin') c.scale(Math.cos(performance.now() / 260 + it.x / 90), 1); // spinning coin
+        if (it.kind === 'deco') c.rotate(Math.sin(performance.now() / 300) * 0.25);
+        c.drawImage(art, -w / 2, -h / 2, w, h); c.restore(); c.globalAlpha = 1; return;
+      }
       c.font = (it.size || 60) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.globalAlpha = it.hit ? 0.4 : 1;
       c.fillText(it.emoji, it.x, it.y);

@@ -37,8 +37,10 @@
       const levels = [LEVELS[(ctx.round - 1) * 2], LEVELS[(ctx.round - 1) * 2 + 1]];
       let li = 0, lv, P, pos, t, caught = 0, busy = false, alive = true;
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px';
+      const tex = ctx.art.url('greece_tex_cave'), pic = (n) => { const u = ctx.art.url(n); return u ? '<img class="pc" src="' + u + '" alt="">' : null; };
       wrap.innerHTML = '<style>' +
         '.cy-grid{display:grid;gap:6px;padding:14px;background:rgba(60,48,36,.92);border-radius:20px;border:4px solid #3a2a1a}' +
+        (tex ? '.cy-grid{background:#3a2414 url(' + tex + ') center/cover}.cy-cell,.cy-cell.sheep,.cy-cell.rock,.cy-cell.exit{background:rgba(255,220,170,.10)!important;box-shadow:inset 0 0 0 2px rgba(255,220,170,.18)}.cy-cell img.pc{max-width:92px;max-height:88px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}.cy-hand img{width:130px;transform:rotate(90deg)}' : '') +
         '.cy-cell{width:96px;height:96px;border-radius:14px;background:#7a9a5a;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative;cursor:pointer}' +
         '.cy-cell.rock{background:#6a6a6a;cursor:default}.cy-cell.sheep{background:#9aba7a}.cy-cell.exit{background:#3a8ac0}' +
         '.cy-cell.warn:after{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(255,60,40,.45);border:3px solid #ff5a3a}' +
@@ -66,11 +68,12 @@
         for (let y = 0; y < P.H; y++) for (let x = 0; x < P.W; x++) {
           const ch = P.g[y][x], d = document.createElement('div');
           d.className = 'cy-cell' + (ch === '#' ? ' rock' : ch === 'S' ? ' sheep' : ch === 'E' ? ' exit' : '');
-          d.textContent = ch === '#' ? '🪨' : ch === 'S' ? '🐑' : ch === 'E' ? '⛵' : '';
+          const art = ch === '#' ? pic('greece_item_boulder') : ch === 'S' ? pic('greece_prop_sheep') : ch === 'E' ? pic('greece_boat_rowboat') || pic('greece_boat_hull_rowboat') : null;
+          if (art) d.innerHTML = art; else d.textContent = ch === '#' ? '🪨' : ch === 'S' ? '🐑' : ch === 'E' ? '⛵' : '';
           if (next.has(x + ',' + y) && ch !== 'S') d.classList.add('warn');
           if (Math.abs(x - pos.x) + Math.abs(y - pos.y) === 1 && ch !== '#') { d.classList.add('reach'); d.onclick = () => step(x, y); }
           if (x === pos.x && y === pos.y) { const a = document.createElement('span'); a.className = 'avi'; if (aviU) a.innerHTML = '<img src="' + aviU + '" alt="">'; else a.textContent = '🧒'; d.append(a); }
-          if (handOn && handOn.has(x + ',' + y)) { const h = document.createElement('span'); h.className = 'cy-hand'; h.textContent = '✋'; d.append(h); }
+          if (handOn && handOn.has(x + ',' + y)) { const h = document.createElement('span'); h.className = 'cy-hand'; const hu = ctx.art.url('greece_prop_hand'); if (hu) h.innerHTML = '<img src="' + hu + '" alt="">'; else h.textContent = '✋'; d.append(h); }
           gridEl.append(d);
         }
       }

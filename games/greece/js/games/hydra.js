@@ -30,6 +30,7 @@
     start(host, ctx) {
       const r = ctx.round, list = [puzzle(r), puzzle(r), puzzle(r)];
       let i = 0, heads, torches, moves, alive = true, allBest = true;
+      const ic = (n, e) => { const u = ctx.art.url('greece_item_' + n); return u ? '<img src="' + u + '" alt="" style="height:58px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))">' : e; };
       const wrap = document.createElement('div'); wrap.className = 'mg-center';
       wrap.innerHTML = '<style>' +
         '.hy-heads{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:900px;min-height:150px;font-size:54px;background:rgba(30,50,30,.75);border-radius:24px;padding:16px}' +
@@ -40,9 +41,9 @@
         '.hy-moves{display:flex;gap:18px}.hy-moves .btn{min-width:230px;min-height:100px;flex-direction:column;gap:2px;font-size:26px}.hy-moves .btn small{font-size:16px;font-weight:400}' +
         '</style>' +
         '<div class="mg-msg" id="hyMsg"></div><div class="hy-count" id="hyCount"></div><div class="hy-heads" id="hyHeads"></div>' +
-        '<div class="hy-moves"><button class="btn" id="hyClub">🏏 Club<small>−3 heads, 1 grows back (−2)</small></button>' +
-        '<button class="btn" id="hyTorch">🔥 Torch<small>−1 head for good</small></button>' +
-        '<button class="btn" id="hySword">🗡️ Sword<small>−1 head, 2 grow back (+1)</small></button></div>' +
+        '<div class="hy-moves"><button class="btn" id="hyClub">' + ic('club', '🏏') + ' Club<small>−3 heads, 1 grows back (−2)</small></button>' +
+        '<button class="btn" id="hyTorch">' + ic('torch', '🔥') + ' Torch<small>−1 head for good</small></button>' +
+        '<button class="btn" id="hySword">' + ic('sword', '🗡️') + ' Sword<small>−1 head, 2 grow back (+1)</small></button></div>' +
         '<div class="row center"><button class="btn ghost small" id="hyReset">↺ Start this Hydra again</button></div>';
       host.append(wrap);
       const $ = (id) => wrap.querySelector('#' + id);

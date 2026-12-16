@@ -63,9 +63,11 @@
       const set = [levels()[(ctx.round - 1) * 2], levels()[(ctx.round - 1) * 2 + 1]];
       let li = 0, lvl, orient, turns, alive = true, allBest = true;
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+      const gTex = ctx.art.url('greece_tex_garden');
       wrap.innerHTML = '<style>' +
         '.md-board{position:relative;display:grid;grid-template-columns:100px repeat(7,' + CELL + 'px);gap:0;background:rgba(80,90,80,.9);border:5px solid #c8763a;border-radius:16px;overflow:hidden}' +
         '.md-c{width:' + CELL + 'px;height:' + CELL + 'px;display:flex;align-items:center;justify-content:center;font-size:56px;border:1px solid rgba(255,255,255,.08);position:relative}' +
+        (gTex ? '.md-board{background:#3a2a20 url(' + gTex + ') center/cover}.md-c{border-color:rgba(0,0,0,.18)}.md-c img.pc{max-height:92px;max-width:92px;filter:drop-shadow(0 5px 4px rgba(0,0,0,.55))}.md-c.target{background:radial-gradient(circle,rgba(220,235,255,.65) 0,transparent 70%)}.md-c.mirror img.sh{height:100px;width:26px;object-fit:fill;border-radius:6px;transition:transform .25s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 0 8px #ffd166)}' : '') +
         '.md-c.mirror{cursor:pointer}.md-c.mirror i{display:block;width:12px;height:96px;border-radius:6px;background:linear-gradient(90deg,#f6d38a,#b07a2a);box-shadow:0 0 10px #ffd166;transition:transform .2s}' +
         '.md-c.target{background:radial-gradient(circle,#dfe8ff 0,#8aa0d8 60%,transparent 70%)}' +
         '.md-side{width:100px;height:' + CELL + 'px;display:flex;align-items:center;justify-content:center;font-size:62px}' +
@@ -95,10 +97,10 @@
           for (let x = 0; x < W; x++) {
             const k = x + ',' + y, d = document.createElement('div'); d.className = 'md-c';
             const mi = lvl.mirrors.indexOf(k);
-            if (k === lvl.target) { d.classList.add('target'); d.textContent = '🪞'; }
-            else if (lvl.statues.has(k)) d.textContent = ['🗿', '🏛️', '🗿'][(x + y) % 3];
+            if (k === lvl.target) { d.classList.add('target'); const u = ctx.art.url('greece_prop_mirror'); if (u) d.innerHTML = '<img class="pc" src="' + u + '" alt="">'; else d.textContent = '🪞'; }
+            else if (lvl.statues.has(k)) { const u = ctx.art.url('greece_prop_statue' + ((x + y) % 2 + 1)); if (u) d.innerHTML = '<img class="pc" src="' + u + '" alt="">'; else d.textContent = ['🗿', '🏛️', '🗿'][(x + y) % 3]; }
             else if (mi >= 0) {
-              d.classList.add('mirror'); const i = document.createElement('i'); i.style.transform = 'rotate(' + (orient[mi] === '/' ? 45 : -45) + 'deg)'; d.append(i);
+              d.classList.add('mirror'); const pu = ctx.art.url('greece_prop_panel'); const i = pu ? Object.assign(new Image(), { src: pu, className: 'sh', alt: '' }) : document.createElement('i'); i.style.transform = 'rotate(' + (orient[mi] === '/' ? 45 : -45) + 'deg)'; d.append(i);
               d.onclick = () => { orient[mi] = orient[mi] === '/' ? '\\' : '/'; turns++; ctx.sfx('tap'); render(); };
             }
             board.append(d);

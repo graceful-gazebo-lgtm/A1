@@ -84,13 +84,14 @@
         const bgi = ctx.art.img('greece_bg_island_helicon');
         if (ctx.art.ready(bgi)) { const sc = Math.max(W / bgi.naturalWidth, H / bgi.naturalHeight), bw = bgi.naturalWidth * sc, bh = bgi.naturalHeight * sc; c.drawImage(bgi, (W - bw) / 2, (H - bh) / 2, bw, bh); c.fillStyle = 'rgba(255,240,220,.12)'; c.fillRect(0, 0, W, H); }
         c.font = '90px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        clouds.forEach((k) => { c.globalAlpha = 0.6; c.font = (80 * k.s + 40) + 'px sans-serif'; c.fillText('☁️', k.x, k.y); });
+        clouds.forEach((k, ki) => { const ci = ctx.art.img('greece_cloud_' + (ki % 3 + 1)); if (ctx.art.ready(ci)) { const w = 120 + 160 * k.s, h = w * ci.naturalHeight / ci.naturalWidth; c.globalAlpha = 0.85; c.drawImage(ci, k.x - w / 2, k.y - h / 2, w, h); } else { c.globalAlpha = 0.6; c.font = (80 * k.s + 40) + 'px sans-serif'; c.fillText('☁️', k.x, k.y); } });
         c.globalAlpha = 1;
         st.items.forEach((it) => {
-          if (it.kind === 'leaf') { if (!it.done) { c.font = '40px sans-serif'; c.fillText('🌿', it.x, it.y); } return; }
+          if (it.kind === 'leaf') { if (!it.done) { const li = ctx.art.img('greece_item_laurel'); if (ctx.art.ready(li)) { c.save(); c.translate(it.x, it.y); c.rotate(Math.sin(st.t * 3 + it.x / 50) * 0.3); c.drawImage(li, -28, -26, 56, 52); c.restore(); } else { c.font = '40px sans-serif'; c.fillText('🌿', it.x, it.y); } } return; }
           c.fillStyle = it.flash === 'good' ? '#7fe0a0' : it.flash === 'bad' ? '#ff9a8a' : it.flash === 'show' ? '#ffe08a' : '#ffffff';
-          c.beginPath(); c.ellipse(it.x, it.y, 85, 62, 0, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = '#8ab0d0'; c.lineWidth = 4; c.stroke();
+          const gi = ctx.art.img('greece_cloud_2');
+          if (ctx.art.ready(gi)) { const w = 210, h = w * gi.naturalHeight / gi.naturalWidth; c.drawImage(gi, it.x - w / 2, it.y - h / 2 - 6, w, h); if (it.flash) { c.globalAlpha = 0.55; c.beginPath(); c.ellipse(it.x, it.y, 80, 52, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; } }
+          else { c.beginPath(); c.ellipse(it.x, it.y, 85, 62, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#8ab0d0'; c.lineWidth = 4; c.stroke(); }
           c.fillStyle = '#1f3a5a'; c.font = '700 44px "Space Grotesk", sans-serif'; c.fillText(it.v, it.x, it.y + 2);
         });
         // Pegasus

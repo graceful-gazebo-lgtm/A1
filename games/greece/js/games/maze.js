@@ -65,6 +65,7 @@
       const route = path(cells, pa, pb); const loop = route.concat(route.slice(1, -1).reverse());
       let me = start.slice(), thread = [start.slice()], mi = 0, seen = 0, alive = true, timer = 0, last = performance.now(), raf = 0;
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0';
+      let wallPat = null;
       const cv = document.createElement('canvas'); const cw = W * CS + 8, ch = H * CS + 8;
       cv.width = cw * 2; cv.height = ch * 2; cv.style.cssText = 'position:absolute;left:30px;top:50%;transform:translateY(-50%);width:' + cw + 'px;height:' + ch + 'px;touch-action:none;border-radius:12px';
       const pad = document.createElement('div');
@@ -104,11 +105,13 @@
         c.fillStyle = '#c9a46a'; c.fillRect(0, 0, cw, ch);
         c.save(); c.translate(4, 4);
         c.fillStyle = '#e8d6b0'; c.fillRect(0, 0, W * CS, H * CS);
+        const fl = ctx.art.img('greece_tex_labyrinth'); if (ctx.art.ready(fl)) { const sc = Math.max(W * CS / fl.naturalWidth, H * CS / fl.naturalHeight); c.globalAlpha = 0.9; c.drawImage(fl, 0, 0, fl.naturalWidth * sc, fl.naturalHeight * sc); c.globalAlpha = 1; }
         // thread
         c.strokeStyle = '#d0304a'; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath();
         thread.forEach(([x, y], i) => { const px = x * CS + CS / 2, py = y * CS + CS / 2; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
         // walls
-        c.strokeStyle = '#5a3a1a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
+        const wl = ctx.art.img('greece_tex_wall'); if (ctx.art.ready(wl) && !wallPat) { wallPat = c.createPattern(wl, 'repeat'); if (wallPat.setTransform && window.DOMMatrix) wallPat.setTransform(new DOMMatrix().scale(0.25)); }
+        c.strokeStyle = wallPat || '#5a3a1a'; c.lineWidth = wallPat ? Math.max(8, CS * 0.2) : 6; c.lineCap = 'round'; c.beginPath();
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const k = cells[y][x], X = x * CS, Y = y * CS;
           if (k.n) { c.moveTo(X, Y); c.lineTo(X + CS, Y); } if (k.w) { c.moveTo(X, Y); c.lineTo(X, Y + CS); }
@@ -116,7 +119,7 @@
         }
         c.stroke();
         c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = Math.floor(CS * 0.7) + 'px sans-serif';
-        c.fillText('🚪', exit[0] * CS + CS / 2, exit[1] * CS + CS / 2);
+        const ar = ctx.art.img('greece_prop_arch'); if (ctx.art.ready(ar)) c.drawImage(ar, exit[0] * CS + CS * 0.06, exit[1] * CS + CS * 0.06, CS * 0.88, CS * 0.88); else c.fillText('🚪', exit[0] * CS + CS / 2, exit[1] * CS + CS / 2);
         // Minotaur view cone (squares he can see)
         const m = loop[mi];
         c.fillStyle = 'rgba(255,80,40,.18)';
