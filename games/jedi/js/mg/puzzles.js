@@ -65,7 +65,8 @@ async function askAll(g, questions, allowedMisses, art) {
         const picked = el('div', 'sort-picked'); ans.appendChild(picked);
         let k = 0;
         Q.sort.forEach((num) => {
-          const b = el('button', 'btn scroll-tag', String(num));
+          const b = el('button', 'btn scroll-tag has-art', '<span class="tag-num">' + num + '</span>');
+          b.style.setProperty('--tilt', (Math.random() * 10 - 5).toFixed(1) + 'deg');
           b.addEventListener('click', () => {
             if (b.disabled) return;
             if (num === order[k]) { k++; sfx.tap(); b.disabled = true; b.classList.add('right'); picked.appendChild(el('span', 'scroll-done', String(num))); if (k === order.length) right(); }

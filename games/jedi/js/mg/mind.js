@@ -166,7 +166,7 @@ function forceLift(id, cfg) {
             // pillars
             for (const gt of gates) {
               const gy = gapY(gt), lo = gy - gt.h / 2, hi = gy + gt.h / 2;
-              gt.bot.style.height = Math.max(0, lo) + 'px'; gt.top.style.height = Math.max(0, H - hi) + 'px';
+              const bh = Math.max(0, lo), th = Math.max(0, H - hi); gt.bot.style.height = bh + 'px'; gt.top.style.height = th + 'px'; gt.bot.style.borderWidth = Math.min(30, bh / 2) + 'px 0'; gt.top.style.borderWidth = Math.min(28, th / 3) + 'px 0 ' + Math.min(46, th * 2 / 3) + 'px 0';
               const cy = y + R;
               if (now > bumpT && Math.abs(x - gt.x) < 30 + R * 0.8 && (cy - R * 0.8 < lo || cy + R * 0.8 > hi)) {
                 focus--; drawFocus(); sfx.bad(); bumpT = now + 900; x = gt.x - 30 - R - 20; vy = 0;

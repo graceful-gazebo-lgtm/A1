@@ -680,3 +680,44 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .blk.cfilled { animation: fillThunk .35s ease-out; }
 @keyframes fillThunk { 0% { filter: brightness(1.8); } 100% { filter: none; } }
 .blk-3d { align-self: flex-end; }
+/* Painted board tiles (J-101 bridge, J-102 lava, J-103 asteroid; Dec 16) */
+.blk-board .blk.cfloor, .blk-board .blk.cstart, .blk-board .blk.cgoal, .blk-board .blk.cgap, .blk-board .blk.cfilled, .blk-board .blk.cwall { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; box-shadow: none; }
+.blk-board.ground:not(.dark) .blk.cfloor, .blk-board.ground:not(.dark) .blk.cstart, .blk-board.ground:not(.dark) .blk.cgoal { background-image: url("assets/final/jedi_tile_bridge_floor.webp") !important; }
+.blk-board.ground:not(.dark) .blk.cgap { background-image: url("assets/final/jedi_tile_bridge_gap.webp") !important; }
+.blk-board.ground:not(.dark) .blk.cfilled { background-image: url("assets/final/jedi_tile_bridge_filled.webp") !important; }
+.blk-board.ground:not(.dark) .blk.cwall { background-image: url("assets/final/jedi_tile_bridge_wall.webp") !important; }
+.blk-board.ground.dark .blk.cfloor, .blk-board.ground.dark .blk.cstart, .blk-board.ground.dark .blk.cgoal { background-image: url("assets/final/jedi_tile_lava_floor.webp") !important; }
+.blk-board.ground.dark .blk.cgap { background-image: url("assets/final/jedi_tile_lava_gap.webp") !important; animation: lavaGlow 2.2s ease-in-out infinite alternate; }
+@keyframes lavaGlow { to { filter: brightness(1.18) saturate(1.1); } }
+.blk-board.ground.dark .blk.cfilled { background-image: url("assets/final/jedi_tile_lava_filled.webp") !important; }
+.blk-board.ground.dark .blk.cwall { background-image: url("assets/final/jedi_tile_lava_wall.webp") !important; }
+.blk-board.drift .blk.cfloor, .blk-board.drift .blk.cstart, .blk-board.drift .blk.cgoal { background-image: url("assets/final/jedi_tile_ast_floor.webp") !important; }
+.blk-board.drift .blk.cgap { background-image: url("assets/final/jedi_tile_ast_gap.webp") !important; }
+.blk-board.drift .blk.cfilled { background-image: url("assets/final/jedi_tile_ast_filled.webp") !important; }
+.blk-board.drift .blk.cwall { background-image: url("assets/final/jedi_tile_ast_wall.webp") !important; }
+.blk-board .blk.cgoal { box-shadow: inset 0 0 0 5px rgba(255,225,77,.9), inset 0 0 24px rgba(255,225,77,.5); }
+.blk-board .blk.cstart { box-shadow: inset 0 0 0 3px rgba(127,212,255,.6); }
+/* Force Lift: painted columns (J-104) */
+.lift-gate { background: none !important; box-shadow: none; border-radius: 0; border-style: solid; border-color: transparent; border-width: 30px 0; box-sizing: border-box; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.lift-gate.bot { border-image: url("assets/final/jedi_prop_column.webp") 120 0 120 0 fill / 30px 0 30px 0 / 0 stretch; }
+.lift-gate.top { border-image: url("assets/final/jedi_prop_column_hang.webp") 110 0 190 0 fill / 28px 0 46px 0 / 0 stretch; }
+.lift-area.cave .lift-gate { filter: hue-rotate(190deg) saturate(.55) brightness(.85) drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.lift-area.dark .lift-gate { filter: saturate(.5) brightness(.7) sepia(.3) hue-rotate(-20deg) drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.lift-pad { background: url("assets/final/jedi_prop_pedestal.webp") center bottom / 100% auto no-repeat !important; box-shadow: none !important; border-radius: 0; height: 48px !important; filter: drop-shadow(0 0 10px rgba(140,210,255,.6)); }
+.lift-field.dark .lift-pad { filter: hue-rotate(170deg) drop-shadow(0 0 10px rgba(255,90,70,.6)); }
+/* Catch the Scrap: painted junk (J-100), tumbling as it falls */
+.scrap { background: none; font-size: 0; }
+.scrap img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); animation: scrapTumble 2.4s ease-in-out infinite alternate; }
+@keyframes scrapTumble { from { transform: rotate(calc(var(--spin, 0deg) * -1)); } to { transform: rotate(var(--spin, 0deg)); } }
+.scrap.held img { animation: none; filter: drop-shadow(0 0 16px #7FD4FF) drop-shadow(0 0 6px #7FD4FF); }
+.scrap.heavy.budge img { filter: drop-shadow(0 0 12px #7FD4FF); }
+.scrap.heavy.budge { outline: none; }
+.scrap.smash img { animation: cupSmash .55s ease-out forwards; }
+@keyframes cupSmash { 30% { transform: scale(1.2) rotate(-8deg); filter: brightness(1.5); } 100% { transform: scale(.6) rotate(25deg) translateY(30px); opacity: 0; } }
+/* Scroll Index: real scrolls with the number on the paper tag (J-106) */
+.scroll-tag.has-art { width: 190px; height: 130px; min-width: 0; padding: 0; border: 0; background: url("assets/final/jedi_prop_scrolltag.webp") center / contain no-repeat !important; position: relative; rotate: var(--tilt, 0deg); filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); transition: transform .15s; }
+.scroll-tag.has-art:hover, .scroll-tag.has-art:active { transform: translateY(-6px) scale(1.04); }
+.scroll-tag.has-art .tag-num { position: absolute; left: 41%; width: 28%; top: 50%; text-align: center; font: 800 26px "Space Grotesk"; color: #3a2a12; rotate: calc(var(--tilt, 0deg) * -1); }
+.scroll-tag.has-art.right { background: url("assets/final/jedi_prop_scrolltag.webp") center / contain no-repeat !important; filter: drop-shadow(0 0 14px #5cff8a); opacity: .45; }
+.scroll-tag.has-art.wrong { animation: bustOops .5s; filter: drop-shadow(0 0 14px #ff5c5c); }
+.blk-board.ground .blk.stone, .blk-board.drift:not(.sk) .blk.stone { filter: drop-shadow(0 0 6px rgba(127,212,255,.75)); }
