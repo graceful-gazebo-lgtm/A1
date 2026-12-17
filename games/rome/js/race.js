@@ -158,7 +158,13 @@ export async function createRace(container, cfg, hooks) {
     const sp = car && car.spin > 0 ? 1 - Math.pow(car.spin / 1.25, 2) : 1;
     vis.root.rotation.y = track.heading(s) + vis.cy + (sp < 1 ? sp * Math.PI * 4 : 0);
     vis.pivot.rotation.y = vis.hy - vis.cy;
-    for (const h of vis.horses) h.tick(dt, v);
+    for (const h of vis.horses) h.tick(dt, v, !!(car && car.trot > 0));
+    // the chariot rattles over the sand, hops now and then, and leans a little as it is pulled round
+    if (vis.y0 == null) { vis.y0 = vis.chariot.position.y; vis.bt = Math.random() * 9; vis.roll = 0; }
+    const kk = Math.min(1, v / 10); vis.bt += dt * (4 + v * 1.1);
+    vis.chariot.position.y = vis.y0 + (Math.sin(vis.bt * 1.9) * 0.012 + Math.pow(Math.max(0, Math.sin(vis.bt * 0.63)), 8) * 0.05) * kk;
+    vis.roll += (st * 0.06 * kk - vis.roll) * damp(4, dt);
+    vis.chariot.rotation.z = vis.roll + Math.sin(vis.bt * 1.3) * 0.01 * kk;
     for (const w of vis.wheels) w.rotation.x += (v / vis.wheelR) * dt;
     const curveLean = track.isCurve(s) ? Math.min(1, v / 20) * 0.6 : 0;
     vis.driver.tick(dt, curveLean - st * 0.9, performance.now() / 120, car && car.urge);
@@ -255,7 +261,7 @@ export async function createRace(container, cfg, hooks) {
       const vis = k < 1; if (A.rcGate.visible !== vis) { A.rcGate.visible = vis; A.gates.forEach((g) => { g.visible = vis; }); }
     }
     if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; if (!g.userData.glb) g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
-    if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.position.set(p.x, a.y, p.z); ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
+    if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.rotation.order = 'YXZ'; const walking = a.wait < 0 && !(a.startled > 0); ch.position.set(p.x, a.y + (walking ? Math.abs(Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2)) * (a.kind === 'goat' ? 0.05 : 0.07) : 0), p.z); ch.rotation.x = walking ? Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2) * 0.12 : Math.max(0, Math.sin(t * 2.3 + i * 1.7) - 0.6) * 0.9; ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
     if (rain) { rain.position.copy(camera.position); const pa = rain.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { let y = pa.getY(i) - 26 * dt; if (y < -6) y += 30; pa.setY(i, y); pa.setY(i + 1, y + 0.9); } pa.needsUpdate = true; }
 
     // camera
