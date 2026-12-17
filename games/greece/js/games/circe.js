@@ -59,7 +59,7 @@
       // ----- Part 1 -----
       const grid = document.createElement('div'); grid.className = 'cg';
       const marks = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; // 0 blank, 1 ✗, 2 ✓
-      grid.innerHTML = '<div class="mg-msg" style="font-size:21px">Who drank which potion?</div><table><tr><th></th>' + P.pots.map((p) => '<th class="pot">' + (G.art.url('greece_potion_' + p.n) ? '<img src="' + G.art.url('greece_potion_' + p.n) + '" alt="' + p.n + '" style="height:62px;display:block;margin:auto"><small style="font-size:14px">' + p.n + '</small>' : p.e) + '</th>').join('') + '</tr>' +
+      grid.innerHTML = '<div class="mg-msg" style="font-size:20px">Who drank which potion? Each person drank just ONE. Tap a square once for ✗ (no), twice for ✓ (yes).</div><table><tr><th></th>' + P.pots.map((p) => '<th class="pot">' + (G.art.url('greece_potion_' + p.n) ? '<img src="' + G.art.url('greece_potion_' + p.n) + '" alt="' + p.n + '" style="height:62px;display:block;margin:auto"><small style="font-size:14px">' + p.n + '</small>' : p.e) + '</th>').join('') + '</tr>' +
         P.people.map((n, i) => '<tr><th>' + n + '</th>' + [0, 1, 2].map((j) => '<td class="cell" data-i="' + i + '" data-j="' + j + '"></td>').join('') + '</tr>').join('') + '</table>';
       const check = document.createElement('button'); check.className = 'btn primary'; check.textContent = 'Check my answer'; check.style.cssText = 'display:flex;margin:6px auto 0';
       grid.append(check);
@@ -69,8 +69,12 @@
       grid.querySelectorAll('td.cell').forEach((td) => td.addEventListener('click', () => {
         const i = +td.dataset.i, j = +td.dataset.j;
         marks[i][j] = (marks[i][j] + 1) % 3; ctx.sfx('tap');
-        td.textContent = ['', '✗', '✓'][marks[i][j]]; td.style.color = marks[i][j] === 2 ? '#7fe0a0' : '#ff9a8a';
+        paint(i, j);
+        if (marks[i][j] === 2) { // one ✓ per row and column: the rest of that row and column must be ✗
+          for (let k = 0; k < 3; k++) { if (k !== j && marks[i][k] !== 1) { marks[i][k] = 1; paint(i, k); } if (k !== i && marks[k][j] !== 1) { marks[k][j] = 1; paint(k, j); } }
+        }
       }));
+      function paint(i, j) { const td = grid.querySelector('td[data-i="' + i + '"][data-j="' + j + '"]'); td.textContent = ['', '✗', '✓'][marks[i][j]]; td.style.color = marks[i][j] === 2 ? '#7fe0a0' : '#ff9a8a'; }
       check.onclick = () => {
         const ok = [0, 1, 2].every((i) => marks[i][P.sol[i]] === 2 && [0, 1, 2].filter((j) => marks[i][j] === 2).length === 1);
         if (ok) { ctx.sfx('good'); grid.querySelector('.mg-msg').textContent = 'Solved! The ' + P.pots[P.sol[P.pig]].n + ' potion turned ' + P.people[P.pig] + ' into a pig!'; setTimeout(() => alive && part2(), 1800); }
