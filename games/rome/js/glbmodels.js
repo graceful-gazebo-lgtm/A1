@@ -154,9 +154,9 @@ export async function buildHorseGLB(h, opts = {}) {
         if (u < G_.duty) { sw = 1 - 2 * (u / G_.duty); fold = 0; }                       // stance: straight leg sweeps back
         else { const s_ = (u - G_.duty) / (1 - G_.duty); sw = -1 + 2 * ease(s_); fold = Math.sin(Math.PI * Math.pow(s_, 0.75)); }   // swing: fold early, reach late
         const reach = G_.reach * (front ? 1 : 0.9);
-        acc[L + 'u'] += w * (-sw * reach + (front ? -fold * 0.18 : fold * 0.1) * G_.fold);
-        acc[L + 'l'] += w * (front ? -fold * 1.15 : fold * 0.78) * G_.fold;
-        acc[L + 'h'] += w * (front ? fold * 0.75 : -fold * 0.55) * G_.fold;
+        acc[L + 'u'] += w * (-sw * reach + (front ? -fold * 0.42 : fold * 0.1) * G_.fold);
+        acc[L + 'l'] += w * (front ? fold * 1.25 : fold * 0.78) * G_.fold;   // a horse's front knee folds the cannon back under the forearm
+        acc[L + 'h'] += w * (front ? fold * 0.6 : -fold * 0.55) * G_.fold;
       }
       const a0 = ph * Math.PI * 2;
       if (gi === 2) { pitch += w * Math.sin(a0 - 2.0) * 0.075; lift += w * (0.03 + 0.1 * Math.pow(Math.max(0, Math.sin(a0 - 4.1)), 1.5)); nod += w * Math.sin(a0 - 2.9) * 0.15; }
@@ -169,11 +169,11 @@ export async function buildHorseGLB(h, opts = {}) {
     if (clock > pawAt) { paw = 1; pawAt = clock + 6 + Math.random() * 9; }
     toss = Math.max(0, toss - dt * 1.4); paw = Math.max(0, paw - dt * 0.55);
     const tossA = Math.sin((1 - toss) * Math.PI) * (toss > 0 ? 1 : 0), pawA = paw > 0 ? Math.max(0, Math.sin((1 - paw) * Math.PI * 3)) * Math.sin((1 - paw) * Math.PI) : 0;
-    acc.FLu += idle * pawA * -0.35; acc.FLl += idle * pawA * -0.9; acc.FLh += idle * pawA * 0.5;
+    acc.FLu += idle * pawA * -0.45; acc.FLl += idle * pawA * 0.9; acc.FLh += idle * pawA * 0.5;
     for (const L of LEGS) { set(`Leg${L}_U`, X, acc[L + 'u']); set(`Leg${L}_L`, X, acc[L + 'l']); set(`Leg${L}_H`, X, acc[L + 'h']); }
     const breath = Math.sin(clock * 1.7) * 0.012 * idle;
     set('Body', X, pitch + breath);
-    set('Neck', X, nod - 0.1 * wG[2] * moving + idle * (Math.sin(clock * 0.9) * 0.03 - tossA * 0.22) - pitch * 0.6);
+    set('Neck', X, nod + 0.3 * wG[2] * moving + idle * (Math.sin(clock * 0.9) * 0.03 - tossA * 0.22) - pitch * 0.6);
     set('Head', X, -nod * 0.55 + idle * (tossA * 0.3 + Math.sin(clock * 1.3 + 1) * 0.03));
     // the tail lifts and streams back with speed, and swishes when standing
     const stream = Math.min(1, v / 11);

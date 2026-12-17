@@ -103,7 +103,7 @@
         // banner
         c.fillStyle = 'rgba(20,24,43,.9)'; G.roundRect(c, W / 2 - 260, 14, 520, 64, 16); c.fill();
         c.fillStyle = '#fff'; c.font = '700 34px "Space Grotesk", sans-serif'; c.textAlign = 'center';
-        c.fillText(st.q ? st.q.text + ' = ?' : 'Fly through the right cloud!', W / 2, 58);
+        c.fillText(st.q ? (st.q.text.includes('?') ? st.q.text : st.q.text + ' = ?') : 'Fly through the right cloud!', W / 2, 58);
         c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W - 250, 14, 230, 64, 14); c.fill();
         c.fillStyle = '#ffd166'; c.font = '700 24px "Space Grotesk", sans-serif';
         c.fillText('☁️ ' + st.correct + '/' + need + '   🌿 ' + st.leaves, W - 135, 55);

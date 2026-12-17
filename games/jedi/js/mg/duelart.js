@@ -62,34 +62,52 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
     });
   });
 
+  // which pose to show: while aiming, swap to the loaded pose whose hilt already points closest to the target
+  const AIM_POSES = ['lock', 'lunge', 'strike', 'push', 'sweep', 'block_high', 'overhead', 'block_left', 'block_right'];
+  const shown = (s) => { const want = s === 'idle' && imgs.ready ? 'ready' : s; return imgs[want] ? want : (EXTRA[want] || 'idle'); };
+  const geo = (st) => { const im = imgs[st], a = ANCHORS[who][st]; const w = height * im.naturalWidth / im.naturalHeight; return { im, a, w, ang: Math.atan2((a[0] - a[2]) * w, -(a[1] - a[3]) * height) }; };
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const MAX_TILT = 0.3; // radians the whole body may lean to bring the blade onto the target
+
   function apply() {
-    const want = state === 'idle' && imgs.ready ? 'ready' : state;
-    const st = imgs[want] ? want : (EXTRA[want] || 'idle');
-    const im = imgs[st]; if (!im) return;
-    const a = ANCHORS[who][st];
-    const w = height * im.naturalWidth / im.naturalHeight;
-    el.style.width = w + 'px'; el.dataset.state = st;
-    img.src = im.src;
-    el.style.transform = 'translateX(-50%)' + (mirror ? ' scaleX(-1)' : '');
-    let dx = (a[0] - a[2]) * w, dy = (a[1] - a[3]) * height, L = len;
+    let st = shown(state); if (!imgs[st]) return;
+    let g = geo(st), tilt = 0, L = len, step = 0;
     if (aimPt && aimEl && !mirror) {
-      // point the blade at a spot in the arena (two blades meeting in a block or a saber lock)
+      // The blade always comes straight out of the hilt. To reach a spot (a block, a lock, a hit),
+      // pick the pose whose hilt points nearest to it, then lean the body (about the hand) to close the gap.
+      el.style.rotate = ''; el.style.translate = ''; // measure the upright box, where it stands
       const ar = aimEl.getBoundingClientRect(), sc = ar.width / aimEl.offsetWidth, r = el.getBoundingClientRect();
-      const ex = (r.left - ar.left) / sc + a[0] * w, ey = (r.top - ar.top) / sc + a[1] * height;
-      dx = aimPt.x - ex; dy = aimPt.y - ey; L = Math.max(40, Math.min(len * 1.9, Math.hypot(dx, dy) + aimOver)); // past the point, so the blades cross
+      const base = { x: (r.left - ar.left) / sc + r.width / sc / 2, y: (r.top - ar.top) / sc }; // box top-centre, unaffected by pose width
+      const want = (gg) => { const hx = base.x - gg.w / 2 + gg.a[2] * gg.w, hy = base.y + gg.a[3] * height; const ex = base.x - gg.w / 2 + gg.a[0] * gg.w, ey = base.y + gg.a[1] * height; return { hx, hy, d: Math.hypot(aimPt.x - ex, aimPt.y - ey), ang: Math.atan2(aimPt.x - hx, -(aimPt.y - hy)) }; };
+      let best = st, bw = want(g), bd = Math.abs(wrap(bw.ang - g.ang));
+      AIM_POSES.forEach((p) => { if (!imgs[p] || p === st) return; const gg = geo(p), w2 = want(gg), d2 = Math.abs(wrap(w2.ang - gg.ang)); if (d2 < bd - 0.15) { best = p; bd = d2; bw = w2; } });
+      if (best !== st) { st = best; g = geo(st); }
+      tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, wrap(bw.ang - g.ang)));
+      L = Math.max(40, Math.min(len * 1.9, bw.d + aimOver)); // past the point, so the blades cross
+      // too far for the blade: step in toward the target (a lunge) so the blade really reaches
+      const short = bw.d + Math.min(aimOver, 20) - len * 1.9;
+      if (short > 0) step = Math.sign(aimPt.x - bw.hx) * short;
     }
+    const { im, a, w } = g;
+    el.style.width = w + 'px'; el.dataset.state = st;
+    if (img.src !== new URL(im.src, location.href).href) img.src = im.src;
+    el.style.transform = 'translateX(-50%)' + (mirror ? ' scaleX(-1)' : '');
+    el.style.transformOrigin = (a[2] * 100) + '% ' + (a[3] * 100) + '%';
+    el.style.rotate = tilt ? tilt + 'rad' : '';
+    el.style.translate = step ? Math.round(step) + 'px 0' : '';
     blade.style.height = L + 'px';
     blade.style.left = (a[0] * 100) + '%';
     blade.style.top = 'calc(' + (a[1] * 100) + '% - ' + L + 'px)';
-    blade.style.transform = 'rotate(' + Math.atan2(dx, -dy) + 'rad)';
+    blade.style.transform = 'rotate(' + g.ang + 'rad)';
   }
 
   // where this fighter's emitter is, in arena coordinates
   function emitter(arena) {
-    const want = state === 'idle' && imgs.ready ? 'ready' : state;
-    const st = imgs[want] ? want : (EXTRA[want] || 'idle'); const im = imgs[st]; if (!im) return null;
+    const st = shown(state); const im = imgs[st]; if (!im) return null;
     const a = ANCHORS[who][st], w = height * im.naturalWidth / im.naturalHeight;
+    const rot = el.style.rotate; el.style.rotate = '';
     const ar = arena.getBoundingClientRect(), sc = ar.width / arena.offsetWidth, r = el.getBoundingClientRect();
+    el.style.rotate = rot;
     return { x: (r.left - ar.left) / sc + a[0] * w, y: (r.top - ar.top) / sc + a[1] * height, len };
   }
   return {
