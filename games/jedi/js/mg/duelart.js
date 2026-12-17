@@ -47,7 +47,7 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
   blade.style.height = len + 'px';
   el.appendChild(img); el.appendChild(blade);
   const imgs = {};
-  let state = 'idle', mirror = false, back = 0, aimPt = null, aimEl = null;
+  let state = 'idle', mirror = false, back = 0, aimPt = null, aimEl = null, aimOver = 28;
 
   const ready = manifestReady.then(() => {
     const file = (s) => 'jedi_' + who + '_duel_' + s + '.webp';
@@ -68,7 +68,7 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
     const im = imgs[st]; if (!im) return;
     const a = ANCHORS[who][st];
     const w = height * im.naturalWidth / im.naturalHeight;
-    el.style.width = w + 'px';
+    el.style.width = w + 'px'; el.dataset.state = st;
     img.src = im.src;
     el.style.transform = 'translateX(-50%)' + (mirror ? ' scaleX(-1)' : '');
     let dx = (a[0] - a[2]) * w, dy = (a[1] - a[3]) * height, L = len;
@@ -76,7 +76,7 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
       // point the blade at a spot in the arena (two blades meeting in a block or a saber lock)
       const ar = aimEl.getBoundingClientRect(), sc = ar.width / aimEl.offsetWidth, r = el.getBoundingClientRect();
       const ex = (r.left - ar.left) / sc + a[0] * w, ey = (r.top - ar.top) / sc + a[1] * height;
-      dx = aimPt.x - ex; dy = aimPt.y - ey; L = Math.max(40, Math.min(len * 1.7, Math.hypot(dx, dy) + 28)); // a little past the point, so the blades cross
+      dx = aimPt.x - ex; dy = aimPt.y - ey; L = Math.max(40, Math.min(len * 1.9, Math.hypot(dx, dy) + aimOver)); // past the point, so the blades cross
     }
     blade.style.height = L + 'px';
     blade.style.left = (a[0] * 100) + '%';
@@ -94,7 +94,7 @@ export function makeFighter(who, { height = 460, color = '#3fa9ff', bladeLen = 0
   }
   return {
     el, ready, emitter,
-    aim(pt, arena) { aimPt = pt; aimEl = arena; apply(); },
+    aim(pt, arena, over = 28) { aimPt = pt; aimEl = arena; aimOver = over; apply(); },
     // set a pose; ms = go back to idle after that long
     set(s, opts = {}) {
       clearTimeout(back);

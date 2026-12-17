@@ -7,7 +7,7 @@ import { createOrb } from '../orb3d.js';
 
 // ---------- Catch the Scrap: tap falling tools to stop them with the Force ----------
 register('catch_scrap', async (host, ctx) => {
-  const g = shell(host, { title: 'Catch the Scrap', how: 'Junk is falling from the scrap pile! Tap each piece to stop it in midair with the Force. Big heavy parts need TWO taps. It gets faster and faster. But do NOT touch the teacups, they break! Catch 22 of 30.', side: ctx.side });
+  const g = shell(host, { title: 'Catch the Scrap', how: 'Junk is falling from the scrap pile! Tap each piece to stop it in midair with the Force. Big heavy parts need TWO taps. It gets faster and faster. But do NOT touch the teacups, they break! Catch 40 of 55.', side: ctx.side });
   g.area.classList.add('scrap-area');
   const kid = el('img', 'scrap-kid'); kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; kid.alt = ''; kid.onerror = () => kid.remove();
   g.area.appendChild(kid);
@@ -16,24 +16,26 @@ register('catch_scrap', async (host, ctx) => {
   g.hints(['Tap where the piece IS, not where it was. Aim a little below it when they get fast.', 'Wheels and toolboxes need two quick taps.', 'Teacups are a trick: let them fall.']);
   await g.ready();
   const LIGHT = ['wrench', 'bolt', 'gear', 'spanner', 'cell', 'wire', 'gear', 'wrench'], HEAVY = ['wheel', 'toolbox'];
-  const TOTAL = 30, NEED = 22, sp = ctx.hard ? 0.85 : 1;
+  const TOTAL = 55, NEED = 40, sp = ctx.hard ? 0.85 : 1;
   // Build the drop list: 30 pieces (every 5th is heavy), plus 4 teacups mixed in after the first few.
   const drops = [];
   for (let i = 0; i < TOTAL; i++) drops.push({ ic: i % 5 === 4 ? HEAVY[(i / 5 | 0) % 2] : LIGHT[i % LIGHT.length], heavy: i % 5 === 4, n: i });
-  [7, 14, 21, 27].forEach((k, j) => drops.splice(k + j, 0, { ic: 'teacup', cup: true, n: k }));
+  [7, 15, 23, 31, 38, 44, 50].forEach((k, j) => drops.splice(k + j, 0, { ic: 'teacup', cup: true, n: k }));
   let caught = 0, missed = 0, done = 0, broke = 0, t = 0;
   const stat = () => g.status('Caught ' + caught + ' · ' + (TOTAL - caught - missed) + ' to go' + (broke ? ' · cups broken ' + broke : ''));
   stat();
   let resolved = false;
   await new Promise((resolve) => {
     drops.forEach((d, idx) => {
-      const k = d.n; // difficulty grows with piece number
-      t += (d.cup ? 300 : Math.max(430, 1100 - k * 23)) * sp;
+      const k = d.n, pr = k / (TOTAL - 1); // difficulty grows with piece number, steeply near the end
+      const burst = pr > 0.72 && !d.cup && k % 3 !== 0; // final rush: pieces arrive in pairs and triples
+      t += (d.cup ? 280 : burst ? 140 : 1100 - 780 * Math.pow(pr, 1.3)) * sp;
+      if (k === Math.round((TOTAL - 1) * 0.72) && !d.cup) setTimeout(() => { g.say('Here comes the whole pile! Final rush!'); host.querySelector('.mg')?.classList.add('rush'); }, t - 200);
       setTimeout(() => {
         const it = el('button', 'scrap' + (d.heavy ? ' heavy' : '') + (d.cup ? ' cup' : ''), '<img src="assets/final/jedi_scrap_' + d.ic + '.webp" alt="" draggable="false">');
         it.style.setProperty('--spin', (Math.random() * 60 - 30).toFixed(0) + 'deg');
         it.style.left = (80 + Math.random() * 980) + 'px';
-        it.style.animationDuration = Math.round(Math.max(1500, 3400 - k * 63) * (d.heavy ? 1.1 : 1) * sp) + 'ms';
+        it.style.animationDuration = Math.round((3400 - 2250 * Math.pow(k / (TOTAL - 1), 1.2)) * (d.heavy ? 1.1 : 1) * sp) + 'ms';
         g.area.appendChild(it);
         let over = false, taps = 0;
         const end = (got) => {
@@ -55,7 +57,7 @@ register('catch_scrap', async (host, ctx) => {
   });
   await wait(500);
   const ok = caught >= NEED;
-  return g.finish(ok, 'You caught ' + caught + ' of 30' + (broke ? '' : ' and never touched a teacup') + '!', 'You caught ' + caught + ' of 30. You need 22. The Force is still waking up in you, try again!');
+  return g.finish(ok, 'You caught ' + caught + ' of ' + TOTAL + (broke ? '' : ' and never touched a teacup') + '!', 'You caught ' + caught + ' of ' + TOTAL + '. You need ' + NEED + '. The Force is still waking up in you, try again!');
 });
 
 // ---------- Saber Drills: a training orb flies around Avi and shoots laser bolts; block them ----------
