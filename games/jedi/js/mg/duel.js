@@ -88,7 +88,7 @@ function duel(id, base) {
           pending = null; tell('none'); rivalEl.classList.remove('strike-left', 'strike-up', 'strike-right', 'strike-low');
           if (ok) { sfx.block(); arena.classList.add('flash-ok'); force++; requestAnimationFrame(() => meet()); }
           else if (shieldOn) { shieldOn = false; arena.classList.remove('shielded'); sfx.block(); arena.classList.add('flash-ok'); g.say('Your Force Shield caught it!'); }
-          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; me.set('knockback', { ms: 500 }); }
+          else { sfx.bad(); arena.classList.add('flash-bad'); hearts--; hitsTaken++; zap(rv, me, me.el); setTimeout(() => me.set('knockback', { ms: 500 }), 120); }
           setTimeout(() => arena.classList.remove('flash-ok', 'flash-bad'), 220);
           drawHud(); resolve(ok);
         };
@@ -101,7 +101,7 @@ function duel(id, base) {
       ring.style.left = (380 + Math.random() * 260) + 'px'; ring.style.top = (120 + Math.random() * 160) + 'px';
       ring.hidden = false; ring.style.animationDuration = ms + 'ms';
       let done = false;
-      const end = (hit) => { if (done) return; done = true; ring.hidden = true; rivalEl.classList.remove('stagger'); rv.set('idle'); if (hit) me.set('strike', { ms: 450 }); resolve(hit); };
+      const end = (hit) => { if (done) return; done = true; ring.hidden = true; rivalEl.classList.remove('stagger'); rv.set('idle'); if (hit) { me.set('strike', { ms: 450 }); requestAnimationFrame(() => zap(me, rv, rv.el)); } resolve(hit); };
       ring.onpointerdown = (e) => { e.stopPropagation(); end(true); };
       setTimeout(() => end(false), ms);
     });
@@ -120,7 +120,7 @@ function duel(id, base) {
           setTimeout(() => { if (!done) { done = true; pending = null; resolve(null); } }, ms);
         });
         clearTimeout(switchT); pending = null; show('none');
-        if (r) { me.set('lunge', { ms: 380 }); rv.set('knockback', { ms: 380 }); rivalEl.classList.add('hit'); sfx.good(); setTimeout(() => rivalEl.classList.remove('hit'), 300); g.status('Hit ' + (i + 1) + ' of ' + n); await wait(380); }
+        if (r) { me.set('lunge', { ms: 380 }); requestAnimationFrame(() => zap(me, rv, rv.el)); setTimeout(() => rv.set('knockback', { ms: 380 }), 110); rivalEl.classList.add('hit'); sfx.good(); setTimeout(() => rivalEl.classList.remove('hit'), 300); g.status('Hit ' + (i + 1) + ' of ' + n); await wait(380); }
         else { if (r === false) { me.set('lunge', { ms: 380 }); sfx.block(); requestAnimationFrame(() => meet(360)); g.say(rival + ' parried! Watch their shield.'); } else g.say('Too slow! The opening closed.'); rivalEl.classList.remove('open'); rv.set('idle'); g.status(''); return false; }
       }
       rivalEl.classList.remove('open'); g.status(''); return true;
@@ -129,7 +129,7 @@ function duel(id, base) {
     const lock = async () => {
       g.say('Saber lock!'); rivalEl.classList.add('locked'); me.el.classList.add('locked');
       $('.duel-clash').classList.add('lockmode');
-      const lockT = setInterval(() => { const pt = clashPoint(70); if (!pt) return; pt.x += (Math.random() - 0.5) * 8; pt.y += (Math.random() - 0.5) * 8; me.aim(pt, arena); rv.aim(pt, arena); if (Math.random() < 0.35) spark(pt); }, 90);
+      const lockT = setInterval(() => { const pt = clashPoint(40); if (!pt) return; pt.x += (Math.random() - 0.5) * 8; pt.y += (Math.random() - 0.5) * 8; me.aim(pt, arena, 80); rv.aim(pt, arena, 80); if (Math.random() < 0.35) spark(pt); }, 90);
       $('.duel-clash p').textContent = 'Saber lock! Tap tap tap to push!';
       const won = await clash('lock', cfg.lockPull || 0.55);
       clearInterval(lockT); me.aim(null); rv.aim(null); $('.duel-clash').classList.remove('lockmode');
@@ -149,11 +149,22 @@ function duel(id, base) {
       arena.appendChild(sp); setTimeout(() => sp.remove(), 450);
     };
     const meet = (ms = 320) => {
-      const pt = clashPoint(); if (!pt) return;
-      me.aim(pt, arena); rv.aim(pt, arena); spark(pt);
+      const pt = clashPoint(20); if (!pt) return;
+      me.aim(pt, arena, 75); rv.aim(pt, arena, 75); spark(pt); spark({ x: pt.x + 6, y: pt.y - 4 });
+      sizzle(); arena.classList.remove('jolt'); void arena.offsetWidth; arena.classList.add('jolt');
       setTimeout(() => { me.aim(null); rv.aim(null); }, ms);
     };
-    const knock = () => { guard--; sfx.good(); rivalEl.classList.add('knocked'); setTimeout(() => rivalEl.classList.remove('knocked'), 400); drawHud(); };
+    // where a fighter's chest is, in arena coordinates
+    const torso = (node) => { const ar = arena.getBoundingClientRect(), sc = ar.width / arena.offsetWidth, r = node.getBoundingClientRect(); return { x: (r.left + r.width / 2 - ar.left) / sc, y: (r.top + r.height * 0.42 - ar.top) / sc }; };
+    const sizzle = () => { tone(140, 0.18, 'sawtooth', 0.06); setTimeout(() => tone(95, 0.12, 'square', 0.04), 40); };
+    // a saber strike lands: the attacker's blade reaches the target, sparks, the target buzzes and flashes
+    const zap = (attacker, target, node) => {
+      const pt = torso(node); attacker.aim(pt, arena, 30); spark(pt); sizzle();
+      node.classList.remove('zapped'); void node.offsetWidth; node.classList.add('zapped');
+      arena.classList.remove('shake'); void arena.offsetWidth; arena.classList.add('shake');
+      setTimeout(() => attacker.aim(null), 260); setTimeout(() => node.classList.remove('zapped'), 520);
+    };
+    const knock = () => { guard--; sfx.good(); if (guard <= 0) { arena.classList.add('finale'); setTimeout(() => arena.classList.remove('finale'), 1400); } rivalEl.classList.add('knocked'); setTimeout(() => rivalEl.classList.remove('knocked'), 400); drawHud(); };
     forceBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       if (force < 3 || !running) return;
