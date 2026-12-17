@@ -56,4 +56,5 @@
     AviAudio.music(name);
   }, 400);
   window.addEventListener('pagehide', () => AviAudio.music(null, { fade: 0.3 }));
+  window.addEventListener('pageshow', (e) => { if (e.persisted) last = ''; }); // came back to this page: pick the music again
 })();

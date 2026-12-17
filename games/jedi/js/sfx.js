@@ -88,7 +88,7 @@ const rich = {
     return kit('whoosh');
   },
   zap() { return kit('blaster'); },
-  tap() { return kit('tap'); },
+  tap() { return scene() === 'duel' ? kit('saber_swing', { vol: 0.45, pitch: 1.3 }) : kit('tap'); },
   chirp() { return kit('droid'); },
   beep() { return kit('droid', { pitch: 0.7 }); },
   ignite() { return kit('saber_on'); },

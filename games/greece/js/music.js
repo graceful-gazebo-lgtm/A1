@@ -49,4 +49,5 @@
     A.music(n);
   }, 400);
   window.addEventListener('pagehide', () => A.music(null, { fade: 0.3 }));
+  window.addEventListener('pageshow', (e) => { if (e.persisted) last = ''; }); // came back to this page: pick the music again
 })();

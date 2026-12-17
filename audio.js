@@ -41,7 +41,9 @@
     ctx = new C();
     master = ctx.createDynamicsCompressor();
     master.threshold.value = -14; master.knee.value = 12; master.ratio.value = 3;
-    master.connect(ctx.destination);
+    const limit = ctx.createDynamicsCompressor(); // safety limiter: lots of effects at once never clip
+    limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.15;
+    master.connect(limit); limit.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
     muffleF = ctx.createBiquadFilter(); muffleF.type = 'lowpass'; muffleF.frequency.value = 20000; muffleF.Q.value = 0.5; muffleF.connect(musicBus);
     themeBus = ctx.createGain(); themeBus.connect(muffleF);

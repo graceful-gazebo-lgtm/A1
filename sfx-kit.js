@@ -16,7 +16,7 @@
   function init() {
     if (out) return true;
     ctx = A.ctx(); if (!ctx) return false;
-    out = ctx.createGain(); out.connect(A.fx());
+    out = ctx.createGain(); out.gain.value = 0.75; out.connect(A.fx());
     const verb = ctx.createConvolver(); verb.buffer = ir(1.6);
     roomSend = ctx.createGain(); roomSend.gain.value = 0.08;
     out.connect(roomSend); roomSend.connect(verb); verb.connect(A.fx());
@@ -323,6 +323,7 @@
     setTimeout(() => { try { g.disconnect(); } catch (e) {} }, ((opts.when || 0) + 6) * 1000);
   };
   A.sfxNames = () => Object.keys(S);
+  A.ambienceNow = () => [...amb.keys()];
   A.loopNames = () => Object.keys(L);
   A.loop = loop;
   A.ambience = ambience;

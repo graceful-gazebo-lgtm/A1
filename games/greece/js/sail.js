@@ -32,7 +32,7 @@
       const y = (py - r.top) / r.height * H;
       st.lane = Math.max(0, Math.min(LANES - 1, Math.floor((y - top) / ((bottom - top) / LANES))));
     }
-    const down = (e) => { setLaneFromY(e.clientY); G.audio.sfx('tap'); };
+    const down = (e) => { setLaneFromY(e.clientY); if (!G.audio.kit('oar', { vol: 0.7 })) G.audio.sfx('tap'); };
     const move = (e) => { if (e.buttons || e.pointerType === 'touch') setLaneFromY(e.clientY); };
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
 

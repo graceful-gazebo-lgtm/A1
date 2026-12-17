@@ -28,6 +28,7 @@
     A.duck(d); if (A.muffle) A.muffle(d < 1); if (A.intensity) A.intensity(heat); A.music(n);
   }, 400);
   window.addEventListener('pagehide', () => A.music(null, { fade: 0.3 }));
+  window.addEventListener('pageshow', (e) => { if (e.persisted) last = ''; }); // came back to this page: pick the music again
 
   // engine.js sfx(kind) calls these when present
   const K = (name, o) => { if (A.sfx) A.sfx(name, o); };
