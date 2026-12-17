@@ -120,27 +120,71 @@ export async function buildHorseGLB(h, opts = {}) {
     if (sculpt) pl.scale.setScalar(0.6);
     attachAt(B.Head, pl, sculpt ? new THREE.Vector3(0, 2.1, -0.7) : new THREE.Vector3(0, 2.18, -0.98), model);
   }
-  let ph = Math.random();
+  // ---- gaits. Each leg runs a cycle: stance (hoof on the ground, sweeping back) then swing (fold, reach forward).
+  // The horse walks, trots or gallops by speed; an out-of-breath team is told to trot whatever its speed.
+  let ph = Math.random(), clock = Math.random() * 20, tossAt = 3 + Math.random() * 6, toss = 0, pawAt = 5 + Math.random() * 8, paw = 0;
+  const wG = [0, 0, 0];   // smoothed weights of walk, trot, gallop
   const q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
   const set = (n, ax, a) => { const b = B[n]; if (!b) return; b.quaternion.copy(rest[n]).multiply(q.setFromAxisAngle(ax, a)); };
-  const OFF = { FL: 0.0, FR: 0.12, HL: 0.52, HR: 0.64 };
-  g.tick = (dt, v) => {
-    const k = Math.min(1, v / 8); // 0 standing .. 1 full gallop
-    ph = (ph + dt * (0.5 + v * 0.1)) % 1;
-    for (const L in OFF) {
-      const a = (ph + OFF[L]) * Math.PI * 2, front = L[0] === 'F';
-      const swing = Math.sin(a) * (front ? 0.55 : 0.5) * k;
-      const lift = Math.max(0, Math.cos(a)) * k;
-      set(`Leg${L}_U`, X, swing);
-      set(`Leg${L}_L`, X, front ? -lift * 1.1 : lift * 0.9);
-      set(`Leg${L}_H`, X, front ? lift * 0.6 : -lift * 0.5);
+  const LEGS = ['FL', 'FR', 'HL', 'HR'];
+  const GAITS = [
+    { off: { HL: 0, FL: 0.25, HR: 0.5, FR: 0.75 }, duty: 0.62, reach: 0.26, fold: 0.5 },    // walk: four even beats
+    { off: { HL: 0, FR: 0.03, HR: 0.5, FL: 0.53 }, duty: 0.44, reach: 0.4, fold: 0.85 },    // trot: diagonal pairs
+    { off: { HL: 0, HR: 0.1, FL: 0.36, FR: 0.47 }, duty: 0.3, reach: 0.62, fold: 1.15 }     // gallop: hind, hind, fore, fore, then all four in the air
+  ];
+  const ease = (x) => x * x * (3 - 2 * x);
+  const acc = {};
+  g.tick = (dt, v, forceTrot) => {
+    clock += dt;
+    const k = Math.min(1, v / 6);
+    // which gait: blend weights follow the speed, quickly but without popping
+    const tw = forceTrot ? [0, 1, 0] : [1 - ease(Math.min(1, Math.max(0, (v - 2.2) / 1.4))), 0, ease(Math.min(1, Math.max(0, (v - 6.2) / 1.6)))];
+    if (!forceTrot) tw[1] = Math.max(0, 1 - tw[0] - tw[2]);
+    for (let i = 0; i < 3; i++) wG[i] += (tw[i] - wG[i]) * Math.min(1, dt * 6);
+    const moving = Math.min(1, v / 0.8);
+    ph = (ph + dt * Math.min(2.75, 0.75 + v * 0.135) * (0.25 + 0.75 * moving)) % 1;
+    for (const L of LEGS) { acc[L + 'u'] = 0; acc[L + 'l'] = 0; acc[L + 'h'] = 0; }
+    let pitch = 0, lift = 0, nod = 0;
+    for (let gi = 0; gi < 3; gi++) {
+      const w = wG[gi] * moving; if (w < 0.002) continue;
+      const G_ = GAITS[gi];
+      for (const L of LEGS) {
+        const u = (ph + 1 - G_.off[L]) % 1, front = L[0] === 'F';
+        let sw, fold;
+        if (u < G_.duty) { sw = 1 - 2 * (u / G_.duty); fold = 0; }                       // stance: straight leg sweeps back
+        else { const s_ = (u - G_.duty) / (1 - G_.duty); sw = -1 + 2 * ease(s_); fold = Math.sin(Math.PI * Math.pow(s_, 0.75)); }   // swing: fold early, reach late
+        const reach = G_.reach * (front ? 1 : 0.9);
+        acc[L + 'u'] += w * (-sw * reach + (front ? -fold * 0.18 : fold * 0.1) * G_.fold);
+        acc[L + 'l'] += w * (front ? -fold * 1.15 : fold * 0.78) * G_.fold;
+        acc[L + 'h'] += w * (front ? fold * 0.75 : -fold * 0.55) * G_.fold;
+      }
+      const a0 = ph * Math.PI * 2;
+      if (gi === 2) { pitch += w * Math.sin(a0 - 2.0) * 0.075; lift += w * (0.03 + 0.1 * Math.pow(Math.max(0, Math.sin(a0 - 4.1)), 1.5)); nod += w * Math.sin(a0 - 2.9) * 0.15; }
+      else if (gi === 1) { pitch += w * Math.sin(a0 * 2) * 0.012; lift += w * Math.abs(Math.sin(a0 * 2 + 0.6)) * 0.055; nod += w * Math.sin(a0 * 2 + 1) * 0.03; }
+      else { pitch += w * Math.sin(a0 * 2) * 0.01; lift += w * Math.abs(Math.sin(a0 * 2)) * 0.012; nod += w * Math.sin(a0 * 2 + 0.5) * 0.075; }
     }
-    const a0 = ph * Math.PI * 2;
-    set('Body', X, Math.sin(a0 * 2) * 0.04 * k);
-    set('Neck', X, Math.sin(a0 * 2 + 1) * 0.08 * k);
-    set('Head', X, -Math.sin(a0 * 2 + 1) * 0.05 * k);
-    set('Tail1', Z, Math.sin(performance.now() / 300) * 0.15 + 0.3 * k);
-    model.position.y = Math.abs(Math.sin(a0 * 2)) * 0.06 * k;
+    // standing still: breathing, a head toss now and then, one hoof pawing the sand, a lazy tail
+    const idle = 1 - moving;
+    if (clock > tossAt) { toss = 1; tossAt = clock + 4 + Math.random() * 7; }
+    if (clock > pawAt) { paw = 1; pawAt = clock + 6 + Math.random() * 9; }
+    toss = Math.max(0, toss - dt * 1.4); paw = Math.max(0, paw - dt * 0.55);
+    const tossA = Math.sin((1 - toss) * Math.PI) * (toss > 0 ? 1 : 0), pawA = paw > 0 ? Math.max(0, Math.sin((1 - paw) * Math.PI * 3)) * Math.sin((1 - paw) * Math.PI) : 0;
+    acc.FLu += idle * pawA * -0.35; acc.FLl += idle * pawA * -0.9; acc.FLh += idle * pawA * 0.5;
+    for (const L of LEGS) { set(`Leg${L}_U`, X, acc[L + 'u']); set(`Leg${L}_L`, X, acc[L + 'l']); set(`Leg${L}_H`, X, acc[L + 'h']); }
+    const breath = Math.sin(clock * 1.7) * 0.012 * idle;
+    set('Body', X, pitch + breath);
+    set('Neck', X, nod - 0.1 * wG[2] * moving + idle * (Math.sin(clock * 0.9) * 0.03 - tossA * 0.22) - pitch * 0.6);
+    set('Head', X, -nod * 0.55 + idle * (tossA * 0.3 + Math.sin(clock * 1.3 + 1) * 0.03));
+    // the tail lifts and streams back with speed, and swishes when standing
+    const stream = Math.min(1, v / 11);
+    set('Tail1', X, stream * 0.8 + lift * 1.2);
+    b_tail(stream);
+    model.position.y = lift;
+  };
+  const b_tail = (stream) => {
+    const t1 = B.Tail1, t2 = B.Tail2;
+    if (t1) t1.quaternion.multiply(q.setFromAxisAngle(Z, Math.sin(clock * (2.2 + stream * 9)) * (0.16 - stream * 0.08)));
+    if (t2) t2.quaternion.copy(rest.Tail2).multiply(q.setFromAxisAngle(X, stream * 0.5 + Math.sin(clock * (2.2 + stream * 9) - 1.2) * 0.1)).multiply(q.setFromAxisAngle(Z, Math.sin(clock * (2.2 + stream * 9) - 0.9) * 0.2));
   };
   g.userData.glb = true;
   return g;
