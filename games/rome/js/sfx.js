@@ -63,6 +63,29 @@ export const sfx = {
   splash: () => { thump(400, 0.15, 0, 0.25); }
 };
 
+// ---------- richer versions from the shared effects kit (../../sfx-kit.js), used when it's loaded ----------
+const kit = (name, o) => { if (window.AviAudio && AviAudio.sfx && !muted()) { AviAudio.sfx(name, o); return true; } return false; };
+const sting = (k) => { if (window.AviAudio && AviAudio.sting && !muted()) { AviAudio.sting(k, 'rome'); return true; } return false; };
+const RICH = {
+  horn: () => kit('cornu'),
+  gate_open: () => kit('clank') && kit('thud', { when: 0.05 }) && kit('creak', { when: 0.1 }),
+  bump: () => kit('thud', { vol: 0.8 }) && kit('crunch', { vol: 0.6 }) && kit('creak', { when: 0.05 }),
+  scrape: () => { RICH_BASE.scrape(); return kit('creak'); },
+  whinny: () => kit('neigh'),
+  chicken: () => kit('chicken'),
+  goat: () => kit('baa', { vol: 1.2 }),
+  splash: () => kit('splash', { size: 0.9 }),
+  coin: () => kit('coin'),
+  wreath: () => kit('twinkle'),
+  burst: () => kit('crash') && kit('gasp', { when: 0.1 }),
+  clunk: () => kit('clank', { vol: 0.8 }),
+  win: () => sting('win') && kit('cheer', { when: 0.2 }),
+  lose: () => sting('lose') && kit('aww', { when: 0.1, vol: 0.8 }),
+  star: () => sting('star')
+};
+const RICH_BASE = Object.assign({}, sfx);
+Object.keys(RICH).forEach((k) => { sfx[k] = () => { if (muted()) return; if (!RICH[k]()) RICH_BASE[k](); }; });
+
 // ---------- continuous race sounds ----------
 let loops = null;
 export function startRaceLoops() {
@@ -80,6 +103,7 @@ export function startRaceLoops() {
   loops = { crowdSrc, cg, wSrc, wg, wf, hoofT: 0, swell: 0 };
 }
 export function stopRaceLoops() {
+  if (window.AviAudio && AviAudio.intensity) AviAudio.intensity(0);
   if (!loops) return;
   try { loops.crowdSrc.stop(); loops.wSrc.stop(); } catch (e) {}
   loops = null;
@@ -89,6 +113,7 @@ export function raceLoops(dt, speed, excite) {
   if (!loops || !ctx) return;
   const m = muted() ? 0 : 1;
   loops.swell = Math.max(0, loops.swell - dt * 0.5);
+  if (window.AviAudio && AviAudio.intensity) { const h = excite > 0.75 ? 2 : 1; if (h !== loops.heat) { loops.heat = h; AviAudio.intensity(h); } }
   loops.cg.gain.setTargetAtTime(m * (0.05 + 0.1 * excite + 0.12 * loops.swell), ctx.currentTime, 0.2);
   loops.wg.gain.setTargetAtTime(m * Math.min(0.25, speed / 70), ctx.currentTime, 0.1);
   loops.wf.frequency.setTargetAtTime(120 + speed * 6, ctx.currentTime, 0.1);
@@ -97,16 +122,20 @@ export function raceLoops(dt, speed, excite) {
     loops.hoofT -= dt;
     if (loops.hoofT <= 0) {
       const stride = 0.62 - Math.min(0.3, speed * 0.012);
-      [0, 0.07, 0.19, 0.26].forEach((w) => thump(70 + Math.random() * 20, 0.16 + Math.min(0.12, speed / 160), w, 0.06));
+      const hv = 0.35 + Math.min(0.4, speed / 50);
+      [0, 0.07, 0.19, 0.26].forEach((w) => { if (!kit('clop', { when: w, vol: hv, pitch: 0.8 + Math.random() * 0.3 })) thump(70 + Math.random() * 20, 0.16 + Math.min(0.12, speed / 160), w, 0.06); });
+      if (Math.random() < 0.08) kit('creak', { vol: 0.5 }); // the chariot rattles
+      if (excite > 0.6 && Math.random() < 0.12) kit('applause', { n: 10, vol: 0.6 });
       loops.hoofT = stride;
     }
   }
 }
-export function crowdSwell(k = 1) { if (loops) loops.swell = Math.min(1.5, loops.swell + k); }
+export function crowdSwell(k = 1) { if (loops) loops.swell = Math.min(1.5, loops.swell + k); if (k >= 1) kit('cheer', { size: k >= 1.5 ? 1.4 : 0.8, vol: 0.7 }); }
 
 // ---------- music: playful stable loop, epic race loop (decision R43) ----------
 let music = null;
 export function playMusic(kind) {
+  if (window.AviAudio && AviAudio.ambience) AviAudio.ambience(kind === 'stable' ? ['stable', 'meadow'] : ['crowd'], { vol: kind === 'stable' ? 0.7 : 0.9 });
   if (window.AviAudio && AviAudio.has('rome_' + kind)) { if (music) { clearInterval(music.id); music = null; } AviAudio.music('rome_' + kind); return; } // richer score in ../../music-themes.js
   const a = ac(); if (!a) return;
   if (music && music.kind === kind) return;

@@ -313,10 +313,9 @@
     opts = opts || {};
     const fn = S[name];
     if (!fn || !A.soundOn() || !init()) return;
-    const now = ctx.currentTime;
-    if (now - (lastAt[name] || -1) < 0.03) return; // the same sound fired twice in one frame
-    lastAt[name] = now;
-    const t = now + 0.01 + (opts.when || 0);
+    const now = ctx.currentTime, t = now + 0.01 + (opts.when || 0);
+    if (Math.abs(t - (lastAt[name] == null ? -9 : lastAt[name])) < 0.03) return; // the same sound fired twice in one frame
+    lastAt[name] = t;
     const g = ctx.createGain(); g.gain.value = opts.vol == null ? 1 : opts.vol;
     let d = g;
     if (opts.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, opts.pan)); g.connect(p); p.connect(out); } else g.connect(out);
