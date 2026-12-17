@@ -161,6 +161,10 @@ function axesOf(o) {
   const a = [Math.abs(up.x), Math.abs(up.y), Math.abs(up.z)];
   return { q: o.quaternion.clone(), s: o.scale.clone(), up, right, vAxis: ['x', 'y', 'z'][a.indexOf(Math.max(...a))] };
 }
+// Outfits whose sleeves or robe hang wide: hold the arms out a little so the hands clear the cloth (radians).
+const ARM_SPREAD = { jedi: 0.09 };
+function fwdAxis(o) { return new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(); }
+
 function turn(o, r, yaw, pitch) {
   if (!o || !r) return;
   o.quaternion.multiply(tmpQ.setFromAxisAngle(r.up, yaw)).multiply(tmpQ.setFromAxisAngle(r.right, pitch));
@@ -190,6 +194,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       const morph = (name, v) => { if (hm && hm.morphTargetDictionary && name in hm.morphTargetDictionary) hm.morphTargetInfluences[hm.morphTargetDictionary[name]] = v; };
       morph('HatHair', FULL_HATS.includes(current.hat) ? 1 : 0);
       morph('BandHair', current.hat === 'headband' ? 1 : 0);
+      morph('LaurelHair', current.hat === 'laurel' ? 1 : 0); // curls tucked under the leaves
       // Tint only the clothes: materials named *_tint or *_robe. Older bodies with one material get the whole tint.
       Object.values(m.bodies).forEach((b) => {
         if (!b) return;
@@ -292,6 +297,7 @@ export function createAvatarView(canvas, params, opts = {}) {
     m.lidRest = m.lidsUp.map(axesOf);
     m.headRest = m.headBone ? axesOf(m.headBone) : null;
     m.neckRest = m.neckBone ? axesOf(m.neckBone) : null;
+    m.arms = [['UpperArmL', 'UpperArm.L', 1], ['UpperArmR', 'UpperArm.R', -1]].map(([a, b, sgn]) => { const o = find([a, b], isBone); return o ? { o, axis: fwdAxis(o), sgn } : null; }).filter(Boolean);
     m.mixer = new THREE.AnimationMixer(sc);
     m.clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
     m.active = null;
@@ -400,6 +406,8 @@ export function createAvatarView(canvas, params, opts = {}) {
       if (m.neckRest) m.neckBone.quaternion.copy(m.neckRest.q);
       m.mixer.update(dt);
       shortenNeck(m);
+      const spread = ARM_SPREAD[current.outfit] || 0;
+      if (spread) m.arms.forEach((a) => a.o.quaternion.multiply(tmpQ.setFromAxisAngle(a.axis, spread * a.sgn)));
       root.rotation.y = s.yaw * 0.45 + s.spin;
       turn(m.neckBone, m.neckRest, s.yaw * 0.25, s.pitch * 0.4);
       turn(m.headBone, m.headRest, s.yaw * 0.35, s.pitch * 0.6);
