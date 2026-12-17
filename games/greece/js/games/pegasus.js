@@ -1,4 +1,4 @@
-// Pegasus sky flight (Mount Helicon): drag to steer, collect laurel leaves, fly through the cloud with the right answer.
+// Pegasus sky flight (Mount Helicon): chase view from behind; drag left/right to steer into the cloud with the right answer.
 (function () {
   const W = 1180;
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -31,74 +31,109 @@
 
   G.games.pegasus = {
     start(host, ctx) {
+      // Chase view (Dec 17, Julian: "fly into the gates"): Pegasus seen from behind near the bottom,
+      // answer clouds rise from the horizon and rush toward the screen in 3 lanes. Drag/tap left-right to steer.
       const cv = document.createElement('canvas'); cv.className = 'mg';
       const H = host.clientHeight || 740; cv.width = W * 2; cv.height = H * 2; host.append(cv);
       const c = cv.getContext('2d'); c.scale(2, 2);
       const need = 5, ts = ctx.timeScale || 0.6;
-      const speed = 260 * (ts === 0 ? 0.6 : Math.max(ts, 0.6)) * (ctx.round === 3 ? 1.1 : 1);
-      const lanes = [H * 0.25, H * 0.52, H * 0.79];
-      const st = { y: H / 2, ty: H / 2, t: 0, leaves: 0, correct: 0, items: [], q: null, gateX: null, nextGate: 3, nextLeaf: 1, msg: 'Drag up and down to fly!', msgT: 3 };
+      const FAR = 14, NEAR = 1, HY = H * 0.36, PY = H * 0.74, LANE = 330;  // horizon y, Pegasus y, lane spacing at z=1
+      const zSpeed = 2.6 * (ts === 0 ? 0.6 : Math.max(ts, 0.6)) * (ctx.round === 3 ? 1.1 : 1);
+      const proj = (x, z, lift = 0) => { const k = 1 / z; return { x: W / 2 + x * LANE * k, y: HY + (PY - HY - lift) * k, k }; };
+      const st = { x: 0, tx: 0, vx: 0, t: 0, leaves: 0, correct: 0, items: [], q: null, nextGate: 2.5, nextLeaf: 0.8, msg: 'Drag left and right to steer!', msgT: 3 };
       let raf = 0, last = performance.now(), alive = true;
-      const setY = (e) => { const r = cv.getBoundingClientRect(); st.ty = Math.max(60, Math.min(H - 50, (e.clientY - r.top) / r.height * H)); };
-      cv.addEventListener('pointerdown', setY);
-      cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setY(e); });
-      const clouds = Array.from({ length: 8 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 0.4 + Math.random() * 0.6 }));
+      const setX = (e) => { const r = cv.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W; st.tx = Math.max(-1.25, Math.min(1.25, (px - W / 2) / LANE)); };
+      cv.addEventListener('pointerdown', setX);
+      cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setX(e); });
+      // scenery clouds drift past on both sides
+      const scen = Array.from({ length: 10 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (2.2 + Math.random() * 2.5), z: 1 + Math.random() * FAR, lift: -80 + Math.random() * 380, n: i % 3 + 1 }));
 
       function spawnGate() {
         st.q = question(ctx.round);
-        // thinking time: the sum shows first, the answer clouds arrive a few seconds later
-        st.q.gateAt = st.t + (ctx.timeScale === 0 ? 6 : ctx.round === 1 ? 2.5 : 3.5);
-        st.msg = st.q.text.includes('?') ? st.q.text + '   (what is ?)' : st.q.text + ' = ?'; st.msgT = 99;
+        // thinking time: the sum shows first, the answer clouds appear on the horizon a few seconds later
+        st.q.gateAt = st.t + (ctx.timeScale === 0 ? 5 : ctx.round === 1 ? 1.5 : 2.5);
       }
       function update(dt) {
         st.t += dt;
-        st.y += (st.ty - st.y) * Math.min(1, dt * 8);
-        clouds.forEach((k) => { k.x -= speed * 0.3 * k.s * dt; if (k.x < -150) { k.x = W + 100; k.y = Math.random() * H; } });
+        const ox = st.x; st.x += (st.tx - st.x) * Math.min(1, dt * 7); st.vx = (st.x - ox) / Math.max(dt, 0.001);
+        scen.forEach((k) => { k.z -= zSpeed * 0.8 * dt; if (k.z < 0.6) { k.z = FAR + Math.random() * 3; k.x = (Math.random() < 0.5 ? 1 : -1) * (2.2 + Math.random() * 2.5); } });
         if (!st.q && st.t > st.nextGate) spawnGate();
-        if (st.q && st.q.gateAt && st.t > st.q.gateAt) { st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: W + 120, y: lanes[i] })); st.q.gateAt = 0; }
-        if (st.t > st.nextLeaf) { st.nextLeaf = st.t + 0.5 + Math.random() * 0.6; st.items.push({ kind: 'leaf', x: W + 40, y: rnd(70, H - 60) }); }
+        if (st.q && st.q.gateAt && st.t > st.q.gateAt) { st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: i - 1, z: FAR })); st.q.gateAt = 0; }
+        if (st.t > st.nextLeaf) { st.nextLeaf = st.t + 0.7 + Math.random() * 0.8; st.items.push({ kind: 'leaf', x: rnd(-1, 1), z: FAR, lift: rnd(0, 90) }); }
+        const lane = Math.max(-1, Math.min(1, Math.round(st.x)));
         let gateResolved = false;
         st.items.forEach((it) => {
-          it.x -= speed * dt;
+          it.z -= zSpeed * dt;
           if (it.done) return;
-          if (it.kind === 'leaf' && Math.abs(it.x - 230) < 40 && Math.abs(it.y - st.y) < 45) { it.done = true; st.leaves++; ctx.sfx('coin'); }
-          if (it.kind === 'gate' && it.x < 240 && !gateResolved) {
-            // decide which gate he flew through: the nearest lane
-            const lane = lanes.reduce((bi, y, i) => (Math.abs(y - st.y) < Math.abs(lanes[bi] - st.y) ? i : bi), 0);
+          if (it.kind === 'leaf' && it.z < 1.15) { it.done = true; if (it.x === lane) { it.got = true; st.leaves++; ctx.sfx('coin'); } }
+          if (it.kind === 'gate' && it.z < 1.15 && !gateResolved) {
             const gates = st.items.filter((g) => g.kind === 'gate' && !g.done);
-            const hit = gates.find((g) => g.y === lanes[lane]);
+            const hit = gates.find((g) => g.x === lane);
             gates.forEach((g) => { g.done = true; g.flash = g === hit ? (hit.v === st.q.ans ? 'good' : 'bad') : (g.v === st.q.ans ? 'show' : ''); });
             gateResolved = true;
-            if (hit && hit.v === st.q.ans) { st.correct++; ctx.sfx('good'); st.msg = ['Yes!', 'Neeeigh! Correct!', 'Great flying!', 'Right on!'][st.correct % 4]; }
+            if (hit && hit.v === st.q.ans) { st.correct++; ctx.sfx('good'); G.fx && G.fx.burst && G.fx.burst(W / 2, PY - 60); st.msg = ['Yes!', 'Neeeigh! Correct!', 'Great flying!', 'Right on!'][st.correct % 4]; }
             else { ctx.sfx('bad'); st.msg = 'Oops! ' + (st.q.text.includes('?') ? st.q.text.replace('?', st.q.ans) : st.q.text + ' = ' + st.q.ans); }
-            st.msgT = 1.8; st.q = null; st.nextGate = st.t + 3.5;
+            st.msgT = 2; st.q = null; st.nextGate = st.t + 2.2;
             if (st.correct >= need) { st.msg = 'Pegasus does a happy loop!'; setTimeout(() => { if (!alive) return; if (ctx.round === 3) ctx.trophy('cloud_rider'); ctx.done({}); }, 1200); alive = 'ending'; }
           }
         });
-        st.items = st.items.filter((it) => it.x > -120);
+        st.items = st.items.filter((it) => it.z > 0.45);
         st.msgT -= dt;
+      }
+      function cloudImg(n, x, y, w, alpha) {
+        const ci = ctx.art.img('greece_cloud_' + n);
+        c.globalAlpha = alpha;
+        if (ctx.art.ready(ci)) { const h = w * ci.naturalHeight / ci.naturalWidth; c.drawImage(ci, x - w / 2, y - h / 2, w, h); }
+        else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, w / 2, w / 3, 0, 0, Math.PI * 2); c.fill(); }
+        c.globalAlpha = 1;
       }
       function draw() {
         const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5aa8e0'); g.addColorStop(1, '#cfe8f8');
         c.fillStyle = g; c.fillRect(0, 0, W, H);
         const bgi = ctx.art.img('greece_bg_island_helicon');
-        if (ctx.art.ready(bgi)) { const sc = Math.max(W / bgi.naturalWidth, H / bgi.naturalHeight), bw = bgi.naturalWidth * sc, bh = bgi.naturalHeight * sc; c.drawImage(bgi, (W - bw) / 2, (H - bh) / 2, bw, bh); c.fillStyle = 'rgba(255,240,220,.12)'; c.fillRect(0, 0, W, H); }
-        c.font = '90px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        clouds.forEach((k, ki) => { const ci = ctx.art.img('greece_cloud_' + (ki % 3 + 1)); if (ctx.art.ready(ci)) { const w = 120 + 160 * k.s, h = w * ci.naturalHeight / ci.naturalWidth; c.globalAlpha = 0.85; c.drawImage(ci, k.x - w / 2, k.y - h / 2, w, h); } else { c.globalAlpha = 0.6; c.font = (80 * k.s + 40) + 'px sans-serif'; c.fillText('☁️', k.x, k.y); } });
-        c.globalAlpha = 1;
-        st.items.forEach((it) => {
-          if (it.kind === 'leaf') { if (!it.done) { const li = ctx.art.img('greece_item_laurel'); if (ctx.art.ready(li)) { c.save(); c.translate(it.x, it.y); c.rotate(Math.sin(st.t * 3 + it.x / 50) * 0.3); c.drawImage(li, -28, -26, 56, 52); c.restore(); } else { c.font = '40px sans-serif'; c.fillText('🌿', it.x, it.y); } } return; }
-          c.fillStyle = it.flash === 'good' ? '#7fe0a0' : it.flash === 'bad' ? '#ff9a8a' : it.flash === 'show' ? '#ffe08a' : '#ffffff';
-          const gi = ctx.art.img('greece_cloud_2');
-          if (ctx.art.ready(gi)) { const w = 210, h = w * gi.naturalHeight / gi.naturalWidth; c.drawImage(gi, it.x - w / 2, it.y - h / 2 - 6, w, h); if (it.flash) { c.globalAlpha = 0.55; c.beginPath(); c.ellipse(it.x, it.y, 80, 52, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; } }
-          else { c.beginPath(); c.ellipse(it.x, it.y, 85, 62, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#8ab0d0'; c.lineWidth = 4; c.stroke(); }
-          c.fillStyle = '#1f3a5a'; c.font = '700 44px "Space Grotesk", sans-serif'; c.fillText(it.v, it.x, it.y + 2);
+        if (ctx.art.ready(bgi)) {
+          // the mountain sways gently as Pegasus banks
+          const sc = Math.max(W / bgi.naturalWidth, H / bgi.naturalHeight) * 1.12, bw = bgi.naturalWidth * sc, bh = bgi.naturalHeight * sc;
+          c.save(); c.translate(W / 2, H / 2); c.rotate(-st.vx * 0.012); c.drawImage(bgi, -bw / 2 - st.x * 40, -bh / 2, bw, bh); c.restore();
+          c.fillStyle = 'rgba(255,240,220,.12)'; c.fillRect(0, 0, W, H);
+        }
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        // everything with depth, far to near
+        const all = scen.map((k) => ({ s: 1, k })).concat(st.items.map((it) => ({ s: 0, k: it }))).sort((a, b) => b.k.z - a.k.z);
+        all.forEach(({ s, k }) => {
+          const fade = Math.min(1, (FAR + 1 - k.z) / 3);
+          if (s) { const p = proj(k.x, k.z, k.lift); cloudImg(k.n, p.x, p.y, 420 * p.k, 0.85 * fade); return; }
+          if (k.kind === 'leaf') {
+            if (k.got) return;
+            const p = proj(k.x, k.z, 150 + k.lift), sz = 90 * p.k, li = ctx.art.img('greece_item_laurel');
+            c.globalAlpha = fade;
+            if (ctx.art.ready(li)) { c.save(); c.translate(p.x, p.y); c.rotate(Math.sin(st.t * 3 + k.x) * 0.4); c.drawImage(li, -sz / 2, -sz / 2, sz, sz * 0.93); c.restore(); }
+            else { c.font = sz + 'px sans-serif'; c.fillText('🌿', p.x, p.y); }
+            c.globalAlpha = 1; return;
+          }
+          // answer cloud gate
+          const p = proj(k.x, k.z, 120), w = 300 * p.k, gi = ctx.art.img('greece_cloud_2');
+          c.globalAlpha = fade * (k.z < 1.3 ? Math.max(0, (k.z - 0.45) / 0.85) : 1);
+          if (ctx.art.ready(gi)) c.drawImage(gi, p.x - w / 2, p.y - w * gi.naturalHeight / gi.naturalWidth / 2, w, w * gi.naturalHeight / gi.naturalWidth);
+          else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(p.x, p.y, w / 2, w / 3, 0, 0, Math.PI * 2); c.fill(); }
+          if (k.flash) { c.fillStyle = k.flash === 'good' ? '#7fe0a0' : k.flash === 'bad' ? '#ff9a8a' : '#ffe08a'; c.globalAlpha *= 0.55; c.beginPath(); c.ellipse(p.x, p.y, w * 0.38, w * 0.25, 0, 0, Math.PI * 2); c.fill(); c.globalAlpha = fade; }
+          c.fillStyle = '#1f3a5a'; c.font = '700 ' + Math.round(68 * p.k) + 'px "Space Grotesk", sans-serif'; c.fillText(k.v, p.x, p.y + 4 * p.k);
+          c.globalAlpha = 1;
         });
-        // Pegasus
-        const u = ctx.art.url('greece_char_pegasus');
-        if (u && !st.img) { st.img = new Image(); st.img.src = u; }
-        if (st.img && st.img.complete && st.img.naturalWidth) { const ph = 170, pw = ph * st.img.naturalWidth / st.img.naturalHeight; c.drawImage(st.img, 235 - pw / 2, st.y - ph * 0.6 + Math.sin(st.t * 6) * 4, pw, ph); }
-        else { c.font = '90px sans-serif'; c.save(); c.translate(230, st.y + Math.sin(st.t * 8) * 4); c.scale(-1, 1); c.fillText('🐎', 0, 0); c.restore(); c.font = '50px sans-serif'; c.fillText('🪽', 225, st.y - 40 + Math.sin(st.t * 12) * 6); }
+        // Pegasus from behind (wings flap between two frames when the back-view art exists)
+        const px = W / 2 + st.x * LANE, bank = Math.max(-0.35, Math.min(0.35, st.vx * 0.05)), bob = Math.sin(st.t * 5) * 6;
+        const flap = Math.sin(st.t * 7) > 0;
+        const back = ctx.art.img(flap ? 'greece_char_pegasus_back' : 'greece_char_pegasus_back2');
+        const back1 = ctx.art.img('greece_char_pegasus_back');
+        const im = ctx.art.ready(back) ? back : ctx.art.ready(back1) ? back1 : ctx.art.img('greece_char_pegasus');
+        c.save(); c.translate(px, PY + bob); c.rotate(bank);
+        c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 95, 90, 16, 0, 0, Math.PI * 2); c.fill();
+        if (ctx.art.ready(im)) {
+          const isBack = im !== ctx.art.img('greece_char_pegasus'), ph = isBack ? 230 : 190, pw = ph * im.naturalWidth / im.naturalHeight;
+          if (!isBack) c.scale(1, 1 + (flap ? 0.03 : -0.03));
+          c.drawImage(im, -pw / 2, -ph * 0.6, pw, ph);
+        } else { c.font = '110px sans-serif'; c.fillText('🐎', 0, 0); }
+        c.restore();
         c.textBaseline = 'alphabetic';
         // banner
         c.fillStyle = 'rgba(20,24,43,.9)'; G.roundRect(c, W / 2 - 260, 14, 520, 64, 16); c.fill();
@@ -107,7 +142,7 @@
         c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W - 250, 14, 230, 64, 14); c.fill();
         c.fillStyle = '#ffd166'; c.font = '700 24px "Space Grotesk", sans-serif';
         c.fillText('☁️ ' + st.correct + '/' + need + '   🌿 ' + st.leaves, W - 135, 55);
-        if (!st.q && st.msgT > 0 && st.t > 0.5) { c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W / 2 - 230, H - 90, 460, 56, 14); c.fill(); c.fillStyle = '#fff'; c.font = '700 26px "Space Grotesk", sans-serif'; c.fillText(st.msg, W / 2, H - 52); }
+        if (!st.q && st.msgT > 0 && st.t > 0.5) { c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W / 2 - 230, 96, 460, 56, 14); c.fill(); c.fillStyle = '#fff'; c.font = '700 26px "Space Grotesk", sans-serif'; c.fillText(st.msg, W / 2, 134); }
       }
       function frame(now) {
         if (!alive) return;

@@ -39,7 +39,7 @@ G.ISLANDS = [
   },
   {
     id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 248, y: 335, token: 'Silver feather', card: 'pegasus',
-    howTo: 'Drag up and down to steer Pegasus. Grab laurel leaves. When a sum appears, fly through the cloud with the right answer.',
+    howTo: 'Drag left and right to steer Pegasus. Grab laurel leaves. When a sum appears, watch the answer clouds rush toward you and fly into the right one.',
     rounds: ['Sums within 20', 'Adding and taking away', 'Sums within 100'],
     story: [
       { who: 'glaukos', text: "Mount Helicon, home of the Muses. And look up! That's Pegasus, the winged horse, doing loop-the-loops." },
@@ -55,7 +55,7 @@ G.ISLANDS = [
   },
   {
     id: 'aeaea', name: 'Aeaea', who: 'Circe', char: 'circe', game: 'circe', x: 573, y: 178, token: 'Potion of undoing',
-    howTo: 'First, use the clues to work out which sailor drank which potion. Each sailor drank just one potion. Tap a square once for ✗ (no) and twice for ✓ (yes). Then pour the cure: tap vials of 100, 10 and 1 drops until you hit the exact number.',
+    howTo: 'First, use the clues to work out which sailor drank which potion. Each sailor drank just one potion: drag each bottle onto the sailor who drank it. Then pour the cure: tap vials of 100, 10 and 1 drops until you hit the exact number.',
     rounds: ['Easy clues, small cure', 'Trickier clues, bigger cure', 'Tough clues, top-up cure'],
     story: [
       { who: 'glaukos', text: "Aeaea. Circe's island. Odysseus told you about this place, remember? She turned his crew into pigs." },
