@@ -103,12 +103,12 @@
           cure.querySelector('#cuDrops').textContent = total() + ' drops';
           cure.querySelector('#cuMsg').innerHTML = (start ? 'Circe already poured <b>' + start + '</b> drops. ' : '') + 'The cure needs exactly <b>' + target + '</b> drops.';
         };
-        cure.querySelectorAll('.vials .btn').forEach((b) => b.onclick = () => { if (poured.length > 40) return; poured.push(+b.dataset.v); ctx.note(+b.dataset.v === 100 ? 'C4' : +b.dataset.v === 10 ? 'G4' : 'C5'); render(); });
+        cure.querySelectorAll('.vials .btn').forEach((b) => b.onclick = () => { if (poured.length > 40) return; poured.push(+b.dataset.v); ctx.sfx('potion'); ctx.note(+b.dataset.v === 100 ? 'C4' : +b.dataset.v === 10 ? 'G4' : 'C5'); render(); });
         cure.querySelector('#cuUndo').onclick = () => { poured.pop(); ctx.sfx('tap'); render(); };
         cure.querySelector('#cuPour').onclick = () => {
           const t = total();
           if (t === target) {
-            ctx.sfx('good'); cure.querySelector('#cuMsg').textContent = 'POOF! ' + P.people[P.pig] + ' is a fisherman again!';
+            ctx.sfx('poof'); cure.querySelector('#cuMsg').textContent = 'POOF! ' + P.people[P.pig] + ' is a fisherman again!';
             setTimeout(() => { if (!alive) return; if (wrongChecks === 0) ctx.trophy('potion_pro'); ctx.done({}); }, 1600);
           } else { ctx.sfx('bad'); cure.querySelector('#cuMsg').innerHTML = 'Bubble bubble... that\'s ' + t + ', but we need ' + target + '. ' + (t > target ? 'Too much! Undo some.' : 'A bit more.'); }
         };

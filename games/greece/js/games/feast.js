@@ -146,7 +146,7 @@
           const bad = o.clues.map((c, k) => (c.test(v) ? -1 : k)).filter((k) => k >= 0);
           say();
           if (!bad.length) {
-            ctx.sfx('good'); $('feMsg').textContent = pick(['Delicious!', 'Perfect!', 'Exactly right!', 'A feast fit for a god!']);
+            ctx.sfx('feast_ok'); $('feMsg').textContent = pick(['Delicious!', 'Perfect!', 'Exactly right!', 'A feast fit for a god!']);
             i++; $('feGo').onclick = null;
             later(() => (i < orders ? plate() : r === 3 ? seating() : ctx.done({ perfect: mistakes === 0 })), 1200);
           } else {
@@ -193,7 +193,7 @@
           const bad = P.clues.map((c, k) => (c.test(q) ? -1 : k)).filter((k) => k >= 0);
           say();
           if (!bad.length) {
-            ctx.sfx('good'); puzzles++; $('feGo').onclick = null;
+            ctx.sfx('feast_ok'); puzzles++; $('feGo').onclick = null;
             $('feMsg').textContent = puzzles < 2 ? 'Everyone is happy! One more table...' : 'The whole feast is seated. Let the party begin!';
             later(() => (puzzles < 2 ? seating() : ctx.done({ perfect: mistakes === 0 })), 1400);
           } else {

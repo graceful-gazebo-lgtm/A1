@@ -63,7 +63,7 @@
         const near = Math.abs(it.x - bx) < (it.r || 40) && Math.abs(it.y - by) < (it.ry || 42);
         if (near && (it.active === undefined || it.active)) {
           if (it.kind === 'coin') { it.dead = true; st.coins++; G.audio.sfx('coin'); }
-          else { it.hit = true; st.hits++; st.shake = 0.4; G.audio.sfx('bonk'); opts.onHit && opts.onHit(it, api); }
+          else { it.hit = true; st.hits++; st.shake = 0.4; G.audio.sfx(it.kind === 'head' ? 'scylla' : 'rock'); opts.onHit && opts.onHit(it, api); }
         }
       });
       st.items = st.items.filter((it) => it.x > -120 && !it.dead);
@@ -174,7 +174,7 @@
       intro.append(go); host.append(intro);
       host.style.background = theme.sea;
       go.onclick = () => {
-        intro.remove();
+        intro.remove(); G.audio.sfx('set_sail');
         let nextSpawn = 0.8, nextBolt = 3;
         G.runner({
           host, boat: o.boat, theme, duration: 30, bg: 'greece_bg_sail_' + kind, bgHorizon: kind === 'sirens' ? 0.45 : 0, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
@@ -187,7 +187,7 @@
               for (let i = 0; i < 3; i++) a.add({ kind: 'coin', emoji: '🪙', x: 1260 + 60 + i * 70, y: a.laneY(cl), size: 38, r: 34 });
               if (kind === 'sirens' && Math.random() < 0.25) a.add({ kind: 'deco', emoji: '🐬', x: 1300, y: a.top - 20, size: 50, active: false });
             }
-            if (kind === 'storm' && t > nextBolt) { nextBolt = t + 4 + Math.random() * 3; a.st.flash = 0.7; G.audio.sfx('stone'); }
+            if (kind === 'storm' && t > nextBolt) { nextBolt = t + 4 + Math.random() * 3; a.st.flash = 0.7; G.audio.sfx('lightning'); }
             if (kind === 'sirens') a.st.pull = -60 * (0.5 + 0.5 * Math.sin(t * 0.8)); // song tugs the boat upward
           },
           onHit(it, a) { if (a.st.coins > 0) a.st.coins--; },

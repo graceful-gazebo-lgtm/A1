@@ -61,7 +61,7 @@
         st.items.forEach((it) => {
           it.x -= speed * dt;
           if (it.done) return;
-          if (it.kind === 'leaf' && Math.abs(it.x - 230) < 40 && Math.abs(it.y - st.y) < 45) { it.done = true; st.leaves++; ctx.sfx('coin'); }
+          if (it.kind === 'leaf' && Math.abs(it.x - 230) < 40 && Math.abs(it.y - st.y) < 45) { it.done = true; st.leaves++; ctx.sfx('leaf'); }
           if (it.kind === 'gate' && it.x < 240 && !gateResolved) {
             // decide which gate he flew through: the nearest lane
             const lane = lanes.reduce((bi, y, i) => (Math.abs(y - st.y) < Math.abs(lanes[bi] - st.y) ? i : bi), 0);

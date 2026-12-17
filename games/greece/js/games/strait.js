@@ -7,6 +7,7 @@
       const runLen = [0, 20, 25, 30][r], dashes = [0, 1, 2, 3][r];
       let totalHits = 0, alive = true, runner = null;
       const startRun = () => {
+        G.audio.sfx('set_sail');
         host.querySelectorAll('canvas, .mg-center').forEach((e) => e.remove());
         let next = 1, nextHead = 3;
         runner = G.runner({
@@ -21,6 +22,7 @@
             if (t > nextHead && t < runLen - 3) {
               nextHead = t + (r === 1 ? 4 : r === 2 ? 3.2 : 2.6);
               const lane = Math.floor(Math.random() * 3);
+              G.audio.kit('growl', { pitch: 1.2 });
               // Scylla head: shadow for 1.2 s at the boat's x, then grabs for 0.7 s
               a.add({ kind: 'head', x: 230, speed: 0, y: a.laneY(lane), life: 0, active: false, r: 60, ry: 50,
                 update(dt) { this.life += dt * ts; this.active = this.life > 1.2 && this.life < 1.9; if (this.life > 2.1) this.dead = true; },
@@ -70,10 +72,10 @@
           if (locked) return;
           const p = +box.dataset.p;
           if (p > 0.40 && p < 0.60) {
-            done++; ctx.sfx('good'); count();
+            done++; ctx.sfx('dash'); count();
             box.querySelector('#wpMsg').textContent = done < dashes ? 'Whoosh! Wait for the next calm...' : 'Through the strait!';
             if (done >= dashes) { locked = true; setTimeout(() => { cancelAnimationFrame(raf); if (!alive) return; if (totalHits === 0) ctx.trophy('steady_captain'); ctx.done({ perfect: totalHits === 0 }); }, 1100); }
-          } else { totalHits++; ctx.bonk('Spun around! Wait for the green.'); }
+          } else { totalHits++; G.audio.sfx('whirl_fail'); ctx.bonk('Spun around! Wait for the green.'); }
         };
         ctx.setHint(() => ctx.toast('Watch the needle swing. Tap DASH just as it reaches the middle.'));
         raf = requestAnimationFrame(frame);

@@ -64,9 +64,9 @@
         $('hyClub').disabled = heads < 3; $('hyTorch').disabled = torches < 1 || heads < 1;
       }
       function act(kind) {
-        if (kind === 'club') { heads -= 2; ctx.sfx('bonk'); }
+        if (kind === 'club') { heads -= 2; ctx.sfx('club'); }
         if (kind === 'torch') { heads -= 1; torches--; ctx.sfx('whoosh'); }
-        if (kind === 'sword') { heads += 1; ctx.sfx('hiss'); }
+        if (kind === 'sword') { heads += 1; ctx.sfx('head_grow'); }
         moves++;
         const p = list[i];
         if (headArt && kind !== 'sword') { surprised++; setTimeout(() => { surprised--; if (alive && heads > 0) render(); }, 700); }
