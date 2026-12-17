@@ -43,7 +43,13 @@ export async function createJediAvi(canvas, opts = {}) {
     if (/^Hat_/.test(o.name)) o.visible = false;
     if (o.isMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary.HatHair] = 0;
   });
-  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_jedi') && o.material) o.material.color.set(robeTint()); });
+  const { hasMaskTint, setMaskTint } = await import(ROOT + 'avatarTint.js');
+  sc.traverse((o) => {
+    if (!(o.isMesh && o.name.startsWith('Body_jedi') && o.material)) return;
+    const t = robeTint();
+    if (hasMaskTint(o.material)) setMaskTint(o.material, t.toLowerCase() === '#ffffff' ? null : new THREE.Color(t)); // Dec 17 model: tint the robe only
+    else o.material.color.set(t);
+  });
   // GLTFLoader drops the dots from names (UpperArm.R becomes UpperArmR)
   // the robe he equipped in the hub wardrobe tints the 3D robes (ids from catalog.js)
   function robeTint() {

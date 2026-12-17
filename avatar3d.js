@@ -5,6 +5,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { hasMaskTint, setMaskTint } from './avatarTint.js';
 import * as Fallback from './avatarProcedural.js';
 
 const BASE = new URL('.', import.meta.url).href;
@@ -124,10 +126,23 @@ function fallbackParams(p) {
   return { shirt, hat: p.hat === 'nemes' ? 'crown' : p.hat };
 }
 
-function lights(scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.5));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2, 4, 3); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9ec5ff, 1.0); rim.position.set(-3, 3, -2); scene.add(rim);
+// Studio light: a soft room reflection (gives skin, cloth and metal their sheen) plus a warm key,
+// a cool rim and a low fill. Neutral tone mapping keeps the outfit colours true.
+function lights(scene, renderer) {
+  if (renderer) {
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    } catch (e) { /* no environment: lights alone still work */ }
+  }
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x3d4a63, 0.9));
+  const key = new THREE.DirectionalLight(0xfff1e0, 2.1); key.position.set(2, 4, 3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-3, 1.5, 3); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0x9ec5ff, 1.3); rim.position.set(-3, 3, -2.5); scene.add(rim);
 }
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -151,7 +166,7 @@ export function createAvatarView(canvas, params, opts = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  lights(scene);
+  lights(scene, renderer);
   const camera = new THREE.PerspectiveCamera(opts.fov || 30, 1, 0.1, 50);
   const camY = opts.camY ?? 1.25, camZ = opts.camZ ?? 6.2;
   camera.position.set(0, camY + 0.3, camZ);
@@ -177,6 +192,8 @@ export function createAvatarView(canvas, params, opts = {}) {
         const tintable = mats.filter((mt) => /_(tint|robe)$/i.test(mt.name || ''));
         const col = (current.outfitColor || '').toLowerCase();
         tintable.forEach((mt) => {
+          // Dec 17 bodies: painted texture + per-pixel cloth mask (avatarTint.js); white = the painted colours
+          if (hasMaskTint(mt)) { setMaskTint(mt, (!col || col === '#ffffff') ? null : new THREE.Color(col)); return; }
           if (!mt.userData.base) mt.userData.base = mt.color.clone(); // default colour lives in baseColorFactor (grey shading texture)
           if (!col || col === '#ffffff') mt.color.copy(mt.userData.base); else mt.color.set(col);
         });
