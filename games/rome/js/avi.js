@@ -52,6 +52,7 @@ export async function buildAviDriver(opts = {}) {
   const bone = (n) => { const m = n.replace('.', ''); let f = null; sc.traverse((o) => { if (!f && o.isBone && (o.name === n || o.name === m)) f = o; }); return f; };
   const B = {};
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Chest', 'Spine', 'Head', 'Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R'].forEach((n) => { B[n] = bone(n); });
+  const headY0 = B.Head ? B.Head.position.y : 0;
   // leather helmet on the head bone (unless he wears the laurel crown)
   if (!opts.laurel && B.Head) {
     let helm;
@@ -103,6 +104,7 @@ export async function buildAviDriver(opts = {}) {
     group: holder, height: H,
     tick(dt, lean = 0, bounce = 0, urge = false) {
       mixer.update(dt);
+      if (B.Head) B.Head.position.y = headY0 * 0.6; // shorter neck, same as the hub (avatar3d.js NECK_K)
       if (cheering > 0) { cheering -= dt; holder.updateMatrixWorld(true); return; }
       holder.rotation.z = -lean * 0.25;
       sc.position.y = Math.abs(Math.sin(bounce)) * 0.03;

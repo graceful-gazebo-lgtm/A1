@@ -148,6 +148,11 @@ function lights(scene, renderer) {
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tmpQ = new THREE.Quaternion();
 
+const NECK_K = 0.6; // fraction of the rest neck length kept (Julian: the neck looked too long)
+function shortenNeck(m) {
+  if (m && m.headBone && m.headY0 != null) m.headBone.position.y = m.headY0 * NECK_K;
+}
+
 // Each part's own "up" and "right" axes, so turns follow the viewer's axes whatever the rig's bone axes are.
 function axesOf(o) {
   const inv = o.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -320,6 +325,9 @@ export function createAvatarView(canvas, params, opts = {}) {
       m.anchors = anchors; m.acc = [];
       if (m.headBone) m.hatRestLocal = m.headBone.matrixWorld.clone().invert().multiply(sc.matrixWorld); // avi model space -> head bone, at rest
     }
+    // shorter neck: drop the head along the neck bone (the neck tube is skinned to Neck + Head, so it shortens with it).
+    // Done after the rest-pose anchors above, so GLB hats still land on the lowered head.
+    if (m.headBone) { m.headY0 = m.headBone.position.y; shortenNeck(m); }
     playIdle(0);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005;
@@ -391,6 +399,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       if (m.headRest) m.headBone.quaternion.copy(m.headRest.q);
       if (m.neckRest) m.neckBone.quaternion.copy(m.neckRest.q);
       m.mixer.update(dt);
+      shortenNeck(m);
       root.rotation.y = s.yaw * 0.45 + s.spin;
       turn(m.neckBone, m.neckRest, s.yaw * 0.25, s.pitch * 0.4);
       turn(m.headBone, m.headRest, s.yaw * 0.35, s.pitch * 0.6);
