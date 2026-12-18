@@ -8,7 +8,7 @@ window.HUB_CATALOG = {
   outfits: [
     { id: 'outfit:everyday', name: 'Everyday', body: 'default', price: 0, fixedColor: true },
     { id: 'outfit:jedi_robe', name: 'Jedi robe', body: 'jedi', earn: { game: 'jedi', flag: 'lightDone', how: 'Finish the Light side of Jedi Trials' } },
-    { id: 'outfit:sith_cloak', name: 'Sith cloak', body: 'jedi', tint: '#5a5560', earn: { game: 'jedi', flag: 'darkDone', how: 'Finish the Dark side of Jedi Trials' }, placeholder: true },
+    { id: 'outfit:sith_cloak', name: 'Sith cloak', body: 'jedi', tint: '#2e2a33', earn: { game: 'jedi', flag: 'darkDone', how: 'Finish the Dark side of Jedi Trials' }, placeholder: true },
     { id: 'outfit:grey_wanderer', name: 'Grey wanderer cape', body: 'jedi', tint: '#a8a8a8', fixedColor: true, earn: { game: 'jedi', flag: 'epilogue', how: 'Find the secret Jedi epilogue' }, placeholder: true },
     { id: 'outfit:sailor', name: "Greek sailor's tunic", body: 'greek', earn: { game: 'greece', flag: 'completed', how: 'Reach the feast on Olympus' } },
     { id: 'outfit:hoplite', name: 'Hoplite armor', body: 'greek', tint: '#e8c46a', earn: { game: 'greece', flag: 'hoplite', how: 'Earn 18 stars in Voyage of the Gods' }, placeholder: true },
