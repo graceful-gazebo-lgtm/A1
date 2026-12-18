@@ -43,7 +43,17 @@
       const st = { x: 0, tx: 0, vx: 0, t: 0, leaves: 0, correct: 0, items: [], q: null, nextGate: 2.5, nextLeaf: 0.8, msg: 'Drag left and right to steer!', msgT: 3 };
       let raf = 0, last = performance.now(), alive = true;
       const setX = (e) => { const r = cv.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W; st.tx = Math.max(-1.25, Math.min(1.25, (px - W / 2) / LANE)); };
-      cv.addEventListener('pointerdown', setX);
+      // Dec 18 (Julian: clouds came too fast to do the sum): answer clouds fly in, then WAIT at a readable
+      // distance. They only rush in when the player taps one (or after a long, generous wait).
+      const HOLD = 1.7, holdFor = ctx.timeScale === 0 ? 1e9 : ctx.round === 1 ? 20 : ctx.round === 2 ? 30 : 40;
+      cv.addEventListener('pointerdown', (e) => {
+        setX(e);
+        const gates = st.items.filter((g) => g.kind === 'gate' && !g.done && g.z <= HOLD + 0.01);
+        if (!gates.length || st.go) return;
+        const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+        const hit = gates.find((g) => { const p = proj(g.x, g.z, 120); return Math.abs(px - p.x) < 150 * p.k + 30 && Math.abs(py - p.y) < 110 * p.k + 30; });
+        if (hit) { st.tx = hit.x; st.go = true; ctx.sfx('tap'); }
+      });
       cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setX(e); });
       // scenery clouds drift past on both sides
       const scen = Array.from({ length: 10 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (2.2 + Math.random() * 2.5), z: 1 + Math.random() * FAR, lift: -80 + Math.random() * 380, n: i % 3 + 1 }));
@@ -58,12 +68,17 @@
         const ox = st.x; st.x += (st.tx - st.x) * Math.min(1, dt * 7); st.vx = (st.x - ox) / Math.max(dt, 0.001);
         scen.forEach((k) => { k.z -= zSpeed * 0.8 * dt; if (k.z < 0.6) { k.z = FAR + Math.random() * 3; k.x = (Math.random() < 0.5 ? 1 : -1) * (2.2 + Math.random() * 2.5); } });
         if (!st.q && st.t > st.nextGate) spawnGate();
-        if (st.q && st.q.gateAt && st.t > st.q.gateAt) { st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: i - 1, z: FAR })); st.q.gateAt = 0; }
+        if (st.q && st.q.gateAt && st.t > st.q.gateAt) { st.q.opts.forEach((v, i) => st.items.push({ kind: 'gate', v, x: i - 1, z: FAR })); st.q.gateAt = 0; st.go = false; st.holdT = 0; }
         if (st.t > st.nextLeaf) { st.nextLeaf = st.t + 0.7 + Math.random() * 0.8; st.items.push({ kind: 'leaf', x: rnd(-1, 1), z: FAR, lift: rnd(0, 90) }); }
         const lane = Math.max(-1, Math.min(1, Math.round(st.x)));
         let gateResolved = false;
         st.items.forEach((it) => {
-          it.z -= zSpeed * dt;
+          if (it.kind === 'gate' && !it.done && !st.go) { // fly in fast, then hover and wait for a tap
+            it.z = Math.max(HOLD, it.z - zSpeed * 2.2 * dt);
+            if (it.z <= HOLD) { st.holdT += dt / 3; if (st.holdT > holdFor) st.go = true; }
+            return;
+          }
+          it.z -= zSpeed * (it.kind === 'gate' ? 1.3 : 1) * dt;
           if (it.done) return;
           if (it.kind === 'leaf' && it.z < 1.15) { it.done = true; if (it.x === lane) { it.got = true; st.leaves++; ctx.sfx('leaf'); } }
           if (it.kind === 'gate' && it.z < 1.15 && !gateResolved) {
@@ -112,7 +127,7 @@
             c.globalAlpha = 1; return;
           }
           // answer cloud gate
-          const p = proj(k.x, k.z, 120), w = 300 * p.k, gi = ctx.art.img('greece_cloud_2');
+          const p = proj(k.x, k.z, 120 + (k.done || st.go ? 0 : Math.sin(st.t * 2 + k.x * 2) * 14)), w = 300 * p.k, gi = ctx.art.img('greece_cloud_2');
           c.globalAlpha = fade * (k.z < 1.3 ? Math.max(0, (k.z - 0.45) / 0.85) : 1);
           if (ctx.art.ready(gi)) c.drawImage(gi, p.x - w / 2, p.y - w * gi.naturalHeight / gi.naturalWidth / 2, w, w * gi.naturalHeight / gi.naturalWidth);
           else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(p.x, p.y, w / 2, w / 3, 0, 0, Math.PI * 2); c.fill(); }
@@ -143,6 +158,7 @@
         c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W - 250, 14, 230, 64, 14); c.fill();
         c.fillStyle = '#ffd166'; c.font = '700 24px "Space Grotesk", sans-serif';
         c.fillText('☁️ ' + st.correct + '/' + need + '   🌿 ' + st.leaves, W - 135, 55);
+        if (st.q && !st.q.gateAt && !st.go && st.items.some((g) => g.kind === 'gate' && !g.done && g.z <= HOLD + 0.01)) { c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W / 2 - 250, 96, 500, 50, 14); c.fill(); c.fillStyle = '#ffd166'; c.font = '700 23px "Space Grotesk", sans-serif'; c.fillText('Take your time. Tap the right cloud to fly into it!', W / 2, 129); }
         if (!st.q && st.msgT > 0 && st.t > 0.5) { c.fillStyle = 'rgba(20,24,43,.85)'; G.roundRect(c, W / 2 - 230, 96, 460, 56, 14); c.fill(); c.fillStyle = '#fff'; c.font = '700 26px "Space Grotesk", sans-serif'; c.fillText(st.msg, W / 2, 134); }
       }
       function frame(now) {

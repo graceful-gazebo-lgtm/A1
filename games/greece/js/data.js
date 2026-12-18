@@ -39,7 +39,7 @@ G.ISLANDS = [
   },
   {
     id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 248, y: 335, token: 'Silver feather', card: 'pegasus',
-    howTo: 'Drag left and right to steer Pegasus. Grab laurel leaves. When a sum appears, watch the answer clouds rush toward you and fly into the right one.',
+    howTo: 'Drag left and right to steer Pegasus. Grab laurel leaves. When a sum appears, three answer clouds float up and wait for you. Take your time, then tap the right cloud to fly into it.',
     rounds: ['Sums within 20', 'Adding and taking away', 'Sums within 100'],
     story: [
       { who: 'glaukos', text: "Mount Helicon, home of the Muses. And look up! That's Pegasus, the winged horse, doing loop-the-loops." },
