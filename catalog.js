@@ -8,10 +8,10 @@ window.HUB_CATALOG = {
   outfits: [
     { id: 'outfit:everyday', name: 'Everyday', body: 'default', price: 0, fixedColor: true },
     { id: 'outfit:jedi_robe', name: 'Jedi robe', body: 'jedi', earn: { game: 'jedi', flag: 'lightDone', how: 'Finish the Light side of Jedi Trials' } },
-    { id: 'outfit:sith_cloak', name: 'Sith cloak', body: 'jedi', tint: '#2e2a33', earn: { game: 'jedi', flag: 'darkDone', how: 'Finish the Dark side of Jedi Trials' }, placeholder: true },
-    { id: 'outfit:grey_wanderer', name: 'Grey wanderer cape', body: 'jedi', tint: '#a8a8a8', fixedColor: true, earn: { game: 'jedi', flag: 'epilogue', how: 'Find the secret Jedi epilogue' }, placeholder: true },
+    { id: 'outfit:sith_cloak', name: 'Sith cloak', body: 'sith', tint: '#25232a', fixedColor: true, earn: { game: 'jedi', flag: 'darkDone', how: 'Finish the Dark side of Jedi Trials' } },
+    { id: 'outfit:grey_wanderer', name: 'Grey wanderer cape', body: 'grey', tint: '#8c8782', fixedColor: true, earn: { game: 'jedi', flag: 'epilogue', how: 'Find the secret Jedi epilogue' } },
     { id: 'outfit:sailor', name: "Greek sailor's tunic", body: 'greek', earn: { game: 'greece', flag: 'completed', how: 'Reach the feast on Olympus' } },
-    { id: 'outfit:hoplite', name: 'Hoplite armor', body: 'greek', tint: '#e8c46a', earn: { game: 'greece', flag: 'hoplite', how: 'Earn 18 stars in Voyage of the Gods' }, placeholder: true },
+    { id: 'outfit:hoplite', name: 'Hoplite armor', body: 'hoplite', tint: '#e8c46a', fixedColor: true, earn: { game: 'greece', flag: 'hoplite', how: 'Earn 18 stars in Voyage of the Gods' } },
     { id: 'outfit:explorer', name: "Explorer's outfit", body: 'explorer', earn: { game: 'egypt', flag: 'completed', how: 'Escape the Tomb of the Scribe' } },
     { id: 'outfit:scribe', name: "Scribe's outfit", body: 'scribe', tint: '#fff4dc', earn: { game: 'egypt', flag: 'scribe', how: 'Earn all 12 stars in Tomb of the Scribe' } },
     { id: 'outfit:charioteer', name: 'Charioteer', body: 'roman', earn: { game: 'rome', flag: 'villageCup', how: 'Win the Village Cup' } },
@@ -24,7 +24,7 @@ window.HUB_CATALOG = {
     { id: 'hat:nemes', name: 'Pharaoh headdress', model: 'nemes', price: 60 },
     { id: 'hat:explorer', name: "Explorer's hat", model: 'explorer', earn: { game: 'egypt', flag: 'hat', how: 'Clear chamber 2 in Tomb of the Scribe' } },
     { id: 'hat:laurel', name: 'Laurel crown', model: 'laurel', earn: { game: 'greece', flag: 'completed', also: { game: 'rome', flag: 'champion' }, how: 'Reach Olympus, or become Champion of Rome' } },
-    { id: 'hat:medusa', name: 'Medusa snake hair', model: 'medusa', earn: { game: 'greece', flag: 'medusa', how: 'Beat Medusa in Voyage of the Gods' }, placeholder: true },
+    { id: 'hat:medusa', name: 'Medusa snake hair', model: 'medusa', earn: { game: 'greece', flag: 'medusa', how: 'Beat Medusa in Voyage of the Gods' } },
     { id: 'hat:plumed_helmet', name: 'Roman helmet', model: 'plumed', earn: { game: 'rome', flag: 'allEvents', how: 'Pass all 16 chariot events' } },
     { id: 'hat:jedi_hood', name: 'Jedi hood', model: 'jedi_hood', earn: { game: 'jedi', flag: 'lightDone', how: 'Finish the Light side of Jedi Trials' } }
   ],

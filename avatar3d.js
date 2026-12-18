@@ -1,4 +1,5 @@
-// Avi's 3D avatar: the Pixar-style Blender model (models/avi.glb), with outfits, hats and tints.
+// Avi's 3D avatar: the Pixar-style Blender model (models/avi/: a core file plus one file per outfit and hat,
+// see aviParts.js), with outfits, hats and tints. Only the outfit and hat he is wearing are downloaded.
 // Falls back to the simple shape-built avatar (avatarProcedural.js) if the model can't load.
 // Used by the hub (look-at-the-card animation) and the Customize screen. Games can reuse it:
 //   import { createAvatarView } from '../../avatar3d.js';
@@ -7,10 +8,10 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { hasMaskTint, setMaskTint } from './avatarTint.js';
+import { aviUrl, attachAviPart, AVI_BODY_BOX, AVI_CAP_BOX } from './aviParts.js';
 import * as Fallback from './avatarProcedural.js';
 
 const BASE = new URL('.', import.meta.url).href;
-const MODEL_URL = BASE + 'models/avi.glb';
 const SCALE = 1.95; // model is 1.25 m tall; scale to match the hub's camera framing
 
 // unlock: which game must be finished to wear it (null = always available)
@@ -91,7 +92,7 @@ function paletteMesh() {
   return g;
 }
 
-const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman', 'scribe'];
+const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman', 'scribe', 'sith', 'grey', 'hoplite'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
 const IDLE_CLIPS = ['Idle', 'Idle_Crossed', 'Idle_Think', 'Idle_Hips'];
 // Headband stripe: navy on light bands, white on dark ones.
@@ -108,21 +109,21 @@ function loadHat(id) {
   return hatCache[id].then((g) => (g ? g.scene.clone(true) : null));
 }
 
-let loaderPromise = null;
-function loadModel() {
-  if (!loaderPromise) {
-    const draco = new DRACOLoader().setDecoderPath(BASE + 'vendor/draco/');
-    const loader = new GLTFLoader().setDRACOLoader(draco);
-    // fetch once; each view parses its own copy so it gets its own skeleton and materials
-    loaderPromise = fetch(MODEL_URL).then((r) => { if (!r.ok) throw new Error('avatar model ' + r.status); return r.arrayBuffer(); })
-      .then((buf) => ({ parse: () => loader.parseAsync(buf.slice(0), BASE + 'models/') }));
+// Each file is fetched once; each view parses its own copy so it gets its own skeleton and materials.
+let gltfLoader = null;
+const partCache = {};
+function loadPart(part) { // 'core', 'body_jedi', 'hat_cap'
+  if (!gltfLoader) gltfLoader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(BASE + 'vendor/draco/'));
+  if (!partCache[part]) {
+    partCache[part] = fetch(aviUrl(BASE, part)).then((r) => { if (!r.ok) throw new Error('avatar ' + part + ' ' + r.status); return r.arrayBuffer(); });
+    partCache[part].catch(() => { delete partCache[part]; }); // a failed download can be tried again
   }
-  return loaderPromise.then((m) => m.parse());
+  return partCache[part].then((buf) => gltfLoader.parseAsync(buf.slice(0), BASE + 'models/avi/'));
 }
 
 // Map the options onto the fallback avatar so it still reflects the choice.
 function fallbackParams(p) {
-  const shirt = { default: '#3d6fb5', jedi: '#c9b38a', greek: '#f4efe6', explorer: '#6b8f4e', roman: '#c43c2c' }[p.outfit] || '#3d6fb5';
+  const shirt = { default: '#3d6fb5', jedi: '#c9b38a', greek: '#f4efe6', explorer: '#6b8f4e', roman: '#c43c2c', sith: '#2e2a33', grey: '#a8a8a8', hoplite: '#e8c46a' }[p.outfit] || '#3d6fb5';
   return { shirt, hat: p.hat === 'nemes' ? 'crown' : p.hat };
 }
 
@@ -187,9 +188,14 @@ export function createAvatarView(canvas, params, opts = {}) {
   let alive = true, mode = 'loading', fb = null, m = null;
   const root = new THREE.Group(); scene.add(root);
 
-  function applyParams() {
+  function applyParams(partOnly) { // partOnly: an outfit or hat file just arrived; accessories are already in place
     if (mode === 'glb') {
-      BODIES.forEach((b) => { if (m.bodies[b]) m.bodies[b].visible = current.outfit === b; });
+      // outfits and hats arrive on demand; he keeps the last outfit on until the new one is ready
+      needPart('bodies', BODIES.includes(current.outfit) ? current.outfit : 'default');
+      if (HATS.includes(current.hat)) needPart('hats', current.hat);
+      const wantBody = BODIES.includes(current.outfit) ? current.outfit : 'default';
+      if (m.bodies[wantBody]) m.shownBody = wantBody;
+      BODIES.forEach((b) => { if (m.bodies[b]) m.bodies[b].visible = m.shownBody === b; });
       HATS.forEach((h) => { if (m.hats[h]) m.hats[h].visible = current.hat === h; });
       const hm = m.headMesh;
       const morph = (name, v) => { if (hm && hm.morphTargetDictionary && name in hm.morphTargetDictionary) hm.morphTargetInfluences[hm.morphTargetDictionary[name]] = v; };
@@ -215,7 +221,7 @@ export function createAvatarView(canvas, params, opts = {}) {
         if (!o.isMesh || !o.material) return;
         o.material.color.set(o.material.name === 'headband_stripe' ? stripe : current.hatColor);
       }));
-      rebuildAccessories();
+      if (!partOnly) rebuildAccessories();
     } else if (mode === 'fallback') {
       root.remove(fb.root);
       fb = Fallback.buildAvatar(fallbackParams(current));
@@ -223,13 +229,29 @@ export function createAvatarView(canvas, params, opts = {}) {
     }
   }
 
+  // Fetch an outfit ('bodies') or built-in hat ('hats') the first time it is worn, then show it.
+  function addPart(kind, id, gltf) {
+    const node = attachAviPart(m.sc, gltf.scene)[0] || null;
+    if (node) node.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material = o.material.clone(); } });
+    m[kind][id] = node;
+    return node;
+  }
+  function needPart(kind, id) {
+    if (m[kind][id] || m.pending[kind + id]) return;
+    m.pending[kind + id] = loadPart((kind === 'bodies' ? 'body_' : 'hat_') + id).then((gltf) => {
+      if (!alive) return;
+      addPart(kind, id, gltf);
+      applyParams(true);
+    }).catch((e) => { console.warn('avatar part', id, e); setTimeout(() => { delete m.pending[kind + id]; }, 4000); });
+  }
+
   // Placeholder accessories follow a bone: anchor = bone, offset measured at rest pose.
   let accToken = 0;
-  // The Jedi hood follows the robe colour (Sith cloak, grey wanderer, picked tints) when worn with a Jedi-body outfit.
+  // The Jedi hood follows the robe colour when worn with a Jedi robe (picked tint), the Sith cloak or the grey wanderer cape.
   function tintHood() {
     if (!m || !m.glbHat || current.hat !== 'jedi_hood') return;
     const col = (current.outfitColor || '').toLowerCase();
-    const on = current.outfit === 'jedi' && col && col !== '#ffffff';
+    const on = ['jedi', 'sith', 'grey'].includes(current.outfit) && col && col !== '#ffffff';
     m.glbHat.traverse((o) => { if (o.isMesh && hasMaskTint(o.material)) setMaskTint(o.material, on ? new THREE.Color(col) : null); });
   }
 
@@ -289,15 +311,17 @@ export function createAvatarView(canvas, params, opts = {}) {
     root.add(fb.root);
   }
 
-  loadModel().then((gltf) => {
+  const firstBody = BODIES.includes(current.outfit) ? current.outfit : 'default';
+  Promise.all([loadPart('core'), loadPart('body_' + firstBody).catch((e) => { console.warn('avatar outfit', firstBody, e); return null; })]).then(([gltf, bodyGltf]) => {
     if (!alive) return;
     const sc = gltf.scene;
     sc.scale.setScalar(SCALE);
     const find = (names, test) => { let f = null; sc.traverse((o) => { if (!f && names.includes(o.name) && test(o)) f = o; }); return f; };
     const isMesh = (o) => o.isMesh, isBone = (o) => o.isBone;
     m = {
-      bodies: Object.fromEntries(BODIES.map((b) => [b, find(['Body_' + b, 'Body_' + b + '001', 'Body_' + b + '.001'], (o) => !o.isBone)])), // mesh, or group of meshes when split into materials
-      hats: Object.fromEntries(HATS.map((h) => [h, find(['Hat_' + h], (o) => !o.isBone)])), // a hat can be a mesh or a group of meshes (headband)
+      sc, pending: {}, shownBody: null,
+      bodies: Object.fromEntries(BODIES.map((b) => [b, null])), // filled as outfits load: a mesh, or a group of meshes when split into materials
+      hats: Object.fromEntries(HATS.map((h) => [h, null])), // a hat can be a mesh or a group of meshes (headband)
       headMesh: null,
       headBone: find(['Head'], isBone),
       neckBone: find(['Neck'], isBone),
@@ -312,6 +336,7 @@ export function createAvatarView(canvas, params, opts = {}) {
         if (!m.headMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) m.headMesh = o;
       }
     });
+    if (bodyGltf) addPart('bodies', firstBody, bodyGltf);
     root.add(sc);
     sc.updateMatrixWorld(true);
     m.eyeRest = m.eyes.map(axesOf);
@@ -330,8 +355,9 @@ export function createAvatarView(canvas, params, opts = {}) {
       const box = new THREE.Box3(), wp = new THREE.Vector3(), wq = new THREE.Quaternion();
       const bone = (n) => { let f = null; sc.traverse((o) => { if (!f && o.isBone && o.name === n) f = o; }); return f; };
       const hips = bone('Hips'), chest = bone('Chest') || bone('Spine');
-      const bodyBox = m.bodies.default ? box.setFromObject(m.bodies.default).clone() : new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.3), new THREE.Vector3(0.5, 1.6, 0.3));
-      const capBox = m.hats.cap ? new THREE.Box3().setFromObject(m.hats.cap) : null;
+      // rest-pose bounds of the everyday outfit and the ball cap, measured once from the model (aviParts.js)
+      const restBox = (b) => new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max)).applyMatrix4(sc.matrixWorld);
+      const bodyBox = restBox(AVI_BODY_BOX), capBox = restBox(AVI_CAP_BOX);
       const anchors = { hips, chest, bodyW: bodyBox.max.x - bodyBox.min.x };
       const restInv = (b) => b.getWorldQuaternion(wq).clone().invert();
       if (m.headBone) {

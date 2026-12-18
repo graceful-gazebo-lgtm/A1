@@ -17,7 +17,7 @@ A static web app (plain HTML/CSS/JS, no build step) for iPad in landscape.
   - Size: 1200 x 800 (3:2), JPG or PNG, under ~400 KB each.
   - Keep the main subject in the middle 80%: edges get trimmed a little on some iPads.
   - No text in the image (the title is drawn under it).
-- `avatar3d.js`: loads Avi's 3D model (`models/avi.glb`, Blender, Draco-compressed) with Three.js from `vendor/`. Outfits, hats, tints and which game unlocks each are in `AVATAR_OPTIONS`. Games can import `createAvatarView` to show the same character. If the model can't load, `avatarProcedural.js` draws a simple stand-in.
+- `avatar3d.js`: loads Avi's 3D model (`models/avi/`: `core.glb` plus one file per outfit and hat, put together by `aviParts.js`; made from the Blender export with `python3 tools/split_avi.py export.glb models/avi`, which also strips Blender's scene settings; Draco-compressed) with Three.js from `vendor/`. Outfits, hats, tints and which game unlocks each are in `AVATAR_OPTIONS`. Games can import `createAvatarView` to show the same character. If the model can't load, `avatarProcedural.js` draws a simple stand-in.
 - Outfits and some hats unlock when a game saves `Hub.saveProgress('<game id>', { completed: true })`. Parent mode has "Unlock all outfits and hats".
 - `avatar.svg`: fallback badge picture before Avi customizes his character.
 - `games/<id>/index.html`: one folder per game (placeholders for now).
