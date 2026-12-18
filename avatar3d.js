@@ -91,7 +91,7 @@ function paletteMesh() {
   return g;
 }
 
-const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman', 'scribe'];
+const BODIES = ['default', 'jedi', 'greek', 'explorer', 'roman', 'scribe', 'sith', 'grey', 'hoplite'];
 const HATS = ['cap', 'explorer', 'headband', 'laurel', 'nemes'];
 const IDLE_CLIPS = ['Idle', 'Idle_Crossed', 'Idle_Think', 'Idle_Hips'];
 // Headband stripe: navy on light bands, white on dark ones.
@@ -122,7 +122,7 @@ function loadModel() {
 
 // Map the options onto the fallback avatar so it still reflects the choice.
 function fallbackParams(p) {
-  const shirt = { default: '#3d6fb5', jedi: '#c9b38a', greek: '#f4efe6', explorer: '#6b8f4e', roman: '#c43c2c' }[p.outfit] || '#3d6fb5';
+  const shirt = { default: '#3d6fb5', jedi: '#c9b38a', greek: '#f4efe6', explorer: '#6b8f4e', roman: '#c43c2c', sith: '#2e2a33', grey: '#a8a8a8', hoplite: '#e8c46a' }[p.outfit] || '#3d6fb5';
   return { shirt, hat: p.hat === 'nemes' ? 'crown' : p.hat };
 }
 
@@ -225,11 +225,11 @@ export function createAvatarView(canvas, params, opts = {}) {
 
   // Placeholder accessories follow a bone: anchor = bone, offset measured at rest pose.
   let accToken = 0;
-  // The Jedi hood follows the robe colour (Sith cloak, grey wanderer, picked tints) when worn with a Jedi-body outfit.
+  // The Jedi hood follows the robe colour when worn with a Jedi robe (picked tint), the Sith cloak or the grey wanderer cape.
   function tintHood() {
     if (!m || !m.glbHat || current.hat !== 'jedi_hood') return;
     const col = (current.outfitColor || '').toLowerCase();
-    const on = current.outfit === 'jedi' && col && col !== '#ffffff';
+    const on = ['jedi', 'sith', 'grey'].includes(current.outfit) && col && col !== '#ffffff';
     m.glbHat.traverse((o) => { if (o.isMesh && hasMaskTint(o.material)) setMaskTint(o.material, on ? new THREE.Color(col) : null); });
   }
 
