@@ -5,10 +5,12 @@
   const LEVELS = [
     { map: ['..S..S.', 'A..S..E', '.S..S..', '...S...', 'S.....S'], pat: { type: 'col', from: 1, to: 5 } },
     { map: ['.S...S.', 'A..S...', '.S..S.E', '...S...', '.S...S.'], pat: { type: 'row', from: 0, to: 4 } },
-    { map: ['S.S.S.S', 'A......', '.S.S.SE', '.......', 'S.S.S.S'], pat: { type: 'checker' } },
+    // Round 2 (eased Dec 18, Julian: "very difficult"): still one sweeping hand, but boulders make you plan a route.
+    { map: ['..S#S..', 'A.S..S.', '.S.#..E', '..S.S..', 'S...#.S'], pat: { type: 'col', from: 1, to: 5 } },
+    { map: ['.S..#S.', 'A..S...', '#.S.S.E', '.S...S.', '...#S..'], pat: { type: 'row', from: 0, to: 4 } },
+    // Round 3: two hands at once.
     { map: ['..S#S..', 'A.S..S.', '.S.#..E', '..S.S..', 'S...#.S'], pat: { type: 'col2', from: 1, to: 5 } },
-    { map: ['.S..#S.', 'A..S...', '#.S.S.E', '.S...S.', '...#S..'], pat: { type: 'row2', from: 0, to: 4 } },
-    { map: ['S..S..S', 'A.#.#..', '.S...SE', '..#S#..', 'S..S..S'], pat: { type: 'cross', from: 1, to: 5 } }
+    { map: ['.S..#S.', 'A..S...', '#.S.S.E', '.S...S.', '...#S..'], pat: { type: 'row2', from: 0, to: 4 } }
   ];
   const bounce = (t, a, b) => { const n = b - a; if (n <= 0) return a; const m = t % (2 * n); return a + (m <= n ? m : 2 * n - m); };
 
@@ -59,7 +61,7 @@
       function load() {
         lv = levels[li]; P = parse(lv); pos = { ...P.start }; t = 0;
         gridEl.style.gridTemplateColumns = 'repeat(' + P.W + ', 96px)';
-        msg.textContent = 'Cave ' + (li + 1) + ' of 2: reach the boat ⛵. Red squares get patted next!';
+        msg.textContent = 'Cave ' + (li + 1) + ' of 2: reach the boat ⛵. Red = where his hand lands on your next move. Sheep are always safe!';
         render();
       }
       function render(handOn) {
