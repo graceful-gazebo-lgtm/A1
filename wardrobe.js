@@ -67,6 +67,41 @@ async function saber3dPreview(host, params) {
   } catch (e) { /* keep the SVG drawing */ }
 }
 
+// 3D Stable preview: the real chariot and horses from the chariot game, in front of the painted stable yard.
+let st3 = null, stReq = 0;
+async function stable3dPreview(host, st) {
+  const req = ++stReq;
+  try {
+    const [THREE, G, D] = await Promise.all([import('./vendor/three.module.min.js'), import('./games/rome/js/glbmodels.js'), import('./games/rome/js/data.js')]);
+    const col = { red: '#c43c2c', blue: '#2f6fb0', green: '#2f8f4e', white: '#f4efe6', gold: '#e8c04a', purple: '#7b4bc4' };
+    // the two best horses Avi owns pull the chariot (the starter pair until he buys others)
+    const sum = (id) => D.HORSES[id].spd + D.HORSES[id].sta + D.HORSES[id].han;
+    const ids = (st.horses || []).filter((h) => D.HORSES[h]).sort((a, b) => sum(b) - sum(a)).concat(['starter_a', 'starter_b']).slice(0, 2);
+    const g = await G.buildShowTeam({ team: ids.map((id) => D.HORSES[id]), level: st.chariotLevel || 1, paint: st.paint, emblem: st.emblem, plume: col[st.plume], blanket: col[st.blanket] });
+    if (req !== stReq || !host.isConnected) return;
+    if (!st3) {
+      const cv = document.createElement('canvas'); cv.width = 900; cv.height = 900;
+      const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 1.5)); const k = new THREE.DirectionalLight(0xfff0d8, 2.2); k.position.set(4, 6, 5); sc.add(k);
+      const cam = new THREE.PerspectiveCamera(29, 1, 0.1, 60); cam.position.set(8.6, 2.7, 6.6); cam.lookAt(0, 1.15, 2.15);
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x2a1a0c, transparent: true, opacity: 0.2, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.set(1.25, 2.9, 1); sh.position.set(0, 0.01, 1.6); sc.add(sh);
+      st3 = { cv, r, sc, cam, holder: null, raf: 0 };
+      cv.style.cssText = 'width:100%;max-width:640px;aspect-ratio:1;display:block;margin:0 auto;border-radius:16px;background:url(games/rome/assets/stable_yard.jpg) center/cover';
+    }
+    if (st3.holder) st3.sc.remove(st3.holder);
+    st3.sc.add(g); st3.holder = g;
+    host.innerHTML = ''; host.appendChild(st3.cv);
+    cancelAnimationFrame(st3.raf); let last = performance.now();
+    const loop = (now) => {
+      if (!st3.cv.isConnected || st3.holder !== g) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      (g.userData.horses || []).forEach((h) => { if (h.tick) h.tick(dt, 0); else if (h.userData.tick) h.userData.tick(dt, 0); });
+      st3.r.render(st3.sc, st3.cam); st3.raf = requestAnimationFrame(loop);
+    };
+    loop(last);
+  } catch (e) { console.warn('[hub] stable preview', e); /* keep the drawing */ }
+}
+
 export function saberSVG(sab) {
   const cat = C().saber, s = Object.assign({ emitter: 'classic_ring', switch: 'single_button', grip: 'ribbed_rubber', pommel: 'round_cap', accents: 'none', metal: 'silver', blade: 'blue' }, sab || {});
   const metal = (cat.metals.find((m) => m[0] === s.metal) || cat.metals[0])[2];
@@ -299,7 +334,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       part('emblem', c.emblems, 'Chariot emblem');
       section('Chariot paint (free)', [swatches(c.paints, st.paint, (col) => { Hub.setWardrobe('stable', { paint: col }); if (look.acc.cape) onAvatarChange(avatarParams(look)); }, 'Paint')], false);
       part('plume', c.plumes, 'Horse plume'); part('blanket', c.blankets, 'Horse blanket');
-      preview2d.innerHTML = stableSVG(Hub.stable());
+      if (!(st3 && st3.cv.parentNode === preview2d)) preview2d.innerHTML = stableSVG(Hub.stable());
+      stable3dPreview(preview2d, Hub.stable()); // the real 3D team replaces the drawing once loaded
     }
   };
 

@@ -421,6 +421,21 @@ export async function buildViewTeam(q) {
   return g;
 }
 
+// The player's chariot and horses with no driver, for the hub wardrobe's Stable preview.
+// o: { team: [horse defs], level, paint, emblem, plume, blanket } (colours as hex strings). userData.horses can be ticked.
+export async function buildShowTeam(o) {
+  const g = new THREE.Group(), em = o.emblem || 'none', paint = o.paint || '#c43c2c';
+  const tex = em !== 'none' ? (await import('./models.js')).emblemTexture(em, paint) : null;
+  g.add(await buildChariotGLB(o.level || 1, paint, em, tex, 0));
+  const n = o.team.length, sp = n === 4 ? 0.68 : 0.86, horses = [];
+  for (let i = 0; i < n; i++) { const h = await buildHorseGLB(o.team[i], { plume: o.plume, blanket: o.blanket }); h.position.set((i - (n - 1) / 2) * sp, 0, 2.95); g.add(h); horses.push(h); }
+  const wood = new THREE.MeshLambertMaterial({ color: '#6b4423' });
+  const yoke = new THREE.Mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), wood); yoke.position.set(0, 1.25, 3.55); g.add(yoke);
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), wood); pole.position.set(0, 0.95, 2.3); g.add(pole);
+  g.userData.horses = horses;
+  return g;
+}
+
 // ---------------------------------------------------------------- stadium pieces sculpted from Julian's concept art
 // rc_gates (4 arched stalls, door plane at z = 0, banners face +Z), rc_stand (one grandstand section, front wall at
 // z = 0, depth towards -Z), rc_spina (one 31 m centre-barrier section along X). track.js bends and tiles them.
