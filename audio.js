@@ -8,6 +8,7 @@
 (function () {
   if (window.AviAudio) return;
   let ctx = null, master = null, musicBus = null, fxBus = null, verb = null, unlocked = false;
+  let themeBus = null, muffleF = null, intens = 0, stingUntil = 0; // adaptive score: duck under stings, muffle, extra drum layer
   let current = null, wanted = null, duckLevel = 1, timer = 0;
   const THEMES = {};
 
@@ -40,10 +41,14 @@
     ctx = new C();
     master = ctx.createDynamicsCompressor();
     master.threshold.value = -14; master.knee.value = 12; master.ratio.value = 3;
-    master.connect(ctx.destination);
+    const limit = ctx.createDynamicsCompressor(); // safety limiter: lots of effects at once never clip
+    limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.15;
+    master.connect(limit); limit.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+    muffleF = ctx.createBiquadFilter(); muffleF.type = 'lowpass'; muffleF.frequency.value = 20000; muffleF.Q.value = 0.5; muffleF.connect(musicBus);
+    themeBus = ctx.createGain(); themeBus.connect(muffleF);
     fxBus = ctx.createGain(); fxBus.gain.value = 0.9; fxBus.connect(master);
-    verb = ctx.createConvolver(); verb.buffer = impulse(2.6); verb.connect(musicBus);
+    verb = ctx.createConvolver(); verb.buffer = impulse(2.6); verb.connect(themeBus);
     apply();
     return ctx;
   }
@@ -365,7 +370,7 @@
       }
       return this;
     },
-    build() { return { bpm: this.bpm, spb: this.spb, len: this.pos, events: this.events, tracks: this.tracks, ambs: this.ambs }; }
+    build() { return { bpm: this.bpm, spb: this.spb, bar: this.bar, len: this.pos, events: this.events, tracks: this.tracks, ambs: this.ambs }; }
   };
 
   // ---------- player ----------
@@ -374,7 +379,7 @@
     if (!def || !ctx) return;
     const th = typeof def === 'function' ? (THEMES[name] = def(Builder)) : def;
     const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, ctx.currentTime); out.gain.exponentialRampToValueAtTime(th.gain || 1, ctx.currentTime + (th.fadeIn || 1.2));
-    out.connect(musicBus);
+    out.connect(themeBus);
     const tracks = {};
     Object.keys(th.tracks).forEach((k) => {
       const tr = th.tracks[k], g = ctx.createGain(); g.gain.value = tr.vol;
@@ -413,9 +418,56 @@
         const sw = (p.th.swing && p.step % 2 === 1) ? stepDur * p.th.swing : 0;
         try { inst(p.next + sw, e.m == null ? 440 : hz(e.m), e.len * stepDur, e.vel, t.g, t.tr); } catch (err) {}
       }
+      if (intens > 0) try { layer(p, p.next, p.step, stepDur); } catch (err) {}
       p.next += stepDur; p.step++;
       if (p.step >= p.th.len) { p.step = 0; p.pass++; }
     }
+  }
+
+  // ---------- adaptive layer: extra drums when the action heats up (intensity 1 or 2) ----------
+  const KITS = { // [big drum, mid drum, shimmer]
+    jedi: ['taiko', 'timpani', 'hat'], greece: ['frame', 'tek', 'tamb'], egypt: ['frame', 'tek', 'sistrum'],
+    rome: ['taiko', 'snare', 'hat'], hub: ['kick', 'clap', 'shaker']
+  };
+  function kitFor(name) { return KITS[String(name).split('_')[0]] || ['kick', 'snare', 'hat']; }
+  function layer(p, t, step, stepDur) {
+    if (!p.layer) { p.layer = ctx.createGain(); p.layer.gain.value = 0.55; p.layer.connect(p.out); }
+    const th = p.th, spb = th.spb || 4, bar = th.bar || spb * 4, k = kitFor(p.name), L = p.layer;
+    const inBar = step % bar, beat = inBar % spb === 0, half = spb >= 2 && inBar % spb === spb / 2;
+    const fill = intens >= 2 && Math.floor(step / bar) % 4 === 3 && inBar >= bar - spb;
+    if (fill) { I.tom(t, 110 + (inBar % spb) * 25, stepDur, 0.55, L); return; }
+    if (inBar === 0) I[k[0]](t, 70, stepDur, intens >= 2 ? 0.95 : 0.75, L);
+    else if (inBar === bar / 2) I[k[1]](t, 98, stepDur, 0.6, L);
+    else if (intens >= 2 && beat) I[k[0]](t, 70, stepDur, 0.5, L);
+    if (intens >= 2 && half) I[k[2]](t, 0, stepDur, 0.7, L);
+  }
+  // ---------- stingers: short musical flourishes over the music (music ducks under them) ----------
+  const STINGS = {
+    jedi: { inst: 'horn', drum: 'timpani', win: ['D4', 'A4', 'D5', 'F#5', 'A5'], lose: ['A4', 'F4', 'D4', 'C#4'], star: ['A5', 'D6'], reveal: ['D4', 'A4', 'E5'], danger: ['D3', 'Eb3', 'D3', 'Eb3'] },
+    greece: { inst: 'harp', drum: 'frame', win: ['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5'], lose: ['A4', 'G4', 'E4', 'D4'], star: ['A5', 'D6', 'F#6'], reveal: ['D5', 'E5', 'A5'], danger: ['D3', 'Eb3', 'D3', 'Eb3'] },
+    egypt: { inst: 'harp', drum: 'frame', win: ['D4', 'Eb4', 'F#4', 'A4', 'D5', 'F#5'], lose: ['A4', 'G4', 'F#4', 'Eb4'], star: ['A5', 'D6', 'F#6'], reveal: ['D5', 'Eb5', 'A5'], danger: ['D3', 'Eb3', 'D3', 'Eb3'] },
+    rome: { inst: 'brass', drum: 'snare', win: ['G4', 'C5', 'E5', 'G5', 'C6'], lose: ['G4', 'F4', 'D4', 'B3'], star: ['G5', 'C6'], reveal: ['C5', 'G5', 'C6'], danger: ['C3', 'Db3', 'C3', 'Db3'] },
+    hub: { inst: 'celesta', drum: 'clap', win: ['C5', 'E5', 'G5', 'C6', 'E6'], lose: ['G5', 'E5', 'C5', 'B4'], star: ['G6', 'C7'], reveal: ['C6', 'G6', 'C7'], danger: ['C4', 'Db4', 'C4', 'Db4'] }
+  };
+  function sting(kind, style) {
+    if (!ensure() || !prefs().sound) return;
+    style = style || (current ? String(current.name).split('_')[0] : 'hub');
+    const S = STINGS[style] || STINGS.hub, notes = S[kind]; if (!notes) return;
+    const t = ctx.currentTime + 0.03, gap = kind === 'lose' ? 0.22 : kind === 'danger' ? 0.32 : 0.11;
+    const len = notes.length * gap + (kind === 'win' ? 0.9 : 0.5);
+    notes.forEach((n, i) => {
+      const last = i === notes.length - 1, d = last ? (kind === 'win' ? 1.1 : 0.6) : gap * 1.4;
+      const v = kind === 'danger' ? 0.8 : 0.85;
+      I[kind === 'danger' ? 'strings' : S.inst](t + i * gap, hz(midi(n)), d, v, fxBus);
+      if (kind === 'win' && last) { I[S.inst](t + i * gap, hz(midi(n) - 12), d, 0.6, fxBus); I[S.inst](t + i * gap, hz(midi(n) - 5), d, 0.5, fxBus); }
+    });
+    if (kind === 'win') { I[S.drum](t, 98, 0.2, 0.8, fxBus); I[S.drum](t + (notes.length - 1) * gap, 98, 0.2, 1, fxBus); I.swell(t, 0, (notes.length - 1) * gap, 0.8, fxBus); }
+    if (kind === 'danger') I.timpani(t, 73, 1, 0.8, fxBus);
+    if (kind === 'lose') I[S.drum](t + (notes.length - 1) * gap, 80, 0.2, 0.5, fxBus);
+    // duck the score under it, then bring it back
+    const now = ctx.currentTime; stingUntil = Math.max(stingUntil, now + len);
+    themeBus.gain.cancelScheduledValues(now); themeBus.gain.setTargetAtTime(0.3, now, 0.05);
+    themeBus.gain.setTargetAtTime(1, stingUntil, 0.4);
   }
 
   // ---------- public API ----------
@@ -449,15 +501,33 @@
       master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.knee.value = 12; master.ratio.value = 3; master.connect(ctx.destination);
       musicBus = ctx.createGain(); musicBus.gain.value = 0.6 * 0.55; musicBus.connect(master);
       fxBus = ctx.createGain(); verb = ctx.createConvolver(); verb.buffer = impulse(2.6); verb.connect(musicBus);
+      const savedTB = themeBus; themeBus = musicBus;
       current = null; start(name); const p = current; p.next = 0.05; scheduleUntil(p, secs);
       const buf = await ctx.startRendering();
       Object.keys(plucks).forEach((k) => delete plucks[k]);
-      [ctx, master, musicBus, fxBus, verb, current, noiseBuf, unlocked] = saved;
+      [ctx, master, musicBus, fxBus, verb, current, noiseBuf, unlocked] = saved; themeBus = savedTB;
       return buf;
     },
-    duck(level) { duckLevel = level == null ? 1 : level; apply(); }
+    duck(level) { duckLevel = level == null ? 1 : level; apply(); },
+    // adaptive score: 0 calm, 1 adds a big drum on the downbeats, 2 full drive (drums on every beat, shimmer, fills)
+    intensity(n) { intens = Math.max(0, Math.min(2, n | 0)); },
+    getIntensity() { return intens; },
+    // muffle the music (pause screens, underwater, dreams); true / false or a cutoff in Hz
+    muffle(on) { if (!ensure()) return; const f = on === true ? 650 : typeof on === 'number' ? on : 20000; muffleF.frequency.setTargetAtTime(f, ctx.currentTime, 0.25); },
+    // short musical flourish in the current game's style: 'win' | 'lose' | 'star' | 'reveal' | 'danger'
+    sting,
+    // for sfx-kit.js (shared helpers, not for games)
+    _k: { noise: () => noise(), burst: (...a) => burst(...a), env: (...a) => env(...a), osc: (...a) => osc(...a) }
   };
   // other tabs/pages (the hub's parent mode) can change settings: re-read them when we come back
   window.addEventListener('storage', () => apply());
   window.addEventListener('focus', () => apply());
+  // load the sound-effects library (sfx-kit.js sits next to this file)
+  try {
+    const me = document.currentScript, src = me && me.src.replace(/audio\.js(\?.*)?$/, 'sfx-kit.js');
+    if (src && src !== me.src) {
+      if (document.readyState === 'loading') document.write('<script src="' + src + '"><\/script>');
+      else { const s = document.createElement('script'); s.src = src; document.head.appendChild(s); }
+    }
+  } catch (e) {}
 })();

@@ -67,7 +67,7 @@ export const C1 = {
           tap(ctx, sel) {
             if (ctx.flag('torch' + i)) { toast('It crackles warmly.'); return; }
             if (sel !== 'firedrill') { toast(ctx.has('firedrill') ? 'Tap the fire-drill in your bag first, then the torch.' : 'An unlit torch. If only you had fire...'); return; }
-            ctx.flag('torch' + i, true); sfx('ok');
+            ctx.flag('torch' + i, true); sfx('torch'); sfx('ok');
             if (ctx.flag('torch1') && ctx.flag('torch2')) {
               ctx.flag('lit', true); ctx.take('firedrill'); trophy('first_light');
               discover('fire', 'Fire-drills', 'Egyptians made fire by spinning a stick against wood with a bow. Tomb painters worked by lamplight, burning oil with a little salt so it wouldn\'t smoke.');
@@ -246,10 +246,10 @@ export const C2 = {
         { id: 'wall', x: 360, y: 90, w: 460, h: 120, face: () => lineEl(SET2.slice(0, 8), 30, 'ltr', { grey: true }), label: 'Wall of signs', tap: (ctx) => ctx.puzzle(fallenPuzzle(ctx)) },
         { id: 'guardian', x: 960, y: 230, w: 150, h: 230, face: (ctx) => (ctx.solved('name') ? '🗿' : '😴'), label: (ctx) => (ctx.solved('name') ? 'Guardian (awake)' : 'Guardian (asleep)'),
           tap(ctx) {
-            if (!ctx.solved('fallen')) { toast('Zzzz... The guardian is fast asleep.'); return; }
+            if (!ctx.solved('fallen')) { sfx('snore'); toast('Zzzz... The guardian is fast asleep.'); return; }
             if (!ctx.solved('name')) { ctx.puzzle(namePuzzle(ctx)); return; }
             if (!ctx.solved('champollion') || !ctx.solved('boyking')) { talk(['Guardian: "Hmph. Show me you know the names of the kings, and the key is yours."']); return; }
-            if (!ctx.flag('gotKey')) { ctx.flag('gotKey', true); ctx.give('ankh'); talk(['Guardian: "You know your kings. Take the ankh key, the sign of life." He sneezes. Dust everywhere.']); return; }
+            if (!ctx.flag('gotKey')) { ctx.flag('gotKey', true); ctx.give('ankh'); setTimeout(() => sfx('sneeze'), 1200); talk(['Guardian: "You know your kings. Take the ankh key, the sign of life." He sneezes. Dust everywhere.']); return; }
             toast('The guardian gives you a dusty thumbs-up.');
           } },
         { id: 'ptolemy', x: 120, y: 250, w: 130, h: 210, face: '🗿', label: 'PTOLEMY', when: (ctx) => ctx.solved('name'), tap: (ctx) => ctx.puzzle(champPuzzle(ctx)) },

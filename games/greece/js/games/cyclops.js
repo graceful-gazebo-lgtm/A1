@@ -79,7 +79,7 @@
       }
       function step(x, y) {
         if (busy) return;
-        busy = true; pos = { x, y }; ctx.sfx('tap');
+        busy = true; pos = { x, y }; ctx.sfx('step');
         if (x === P.exit.x && y === P.exit.y) {
           ctx.sfx('good'); render();
           li++;
