@@ -47,8 +47,7 @@ export async function createRace(container, cfg, hooks) {
       const hm = await tryG(() => G.buildHorseGLB(h, ho), () => M.buildHorse(h, ho));
       hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95 - PZ); pivot.add(hm); horses.push(hm);
     }
-    pivot.add(M.mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55 - PZ));
-    pivot.add(M.mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), '#6b4423', 0, 0.95, 2.3 - PZ)); // the pole
+    pivot.add(G.buildYoke(n, sp, 2.95 - PZ));   // shaped yoke on the neck collars, and the pole
     // reins from the driver's hands to the horses
     const reinMat = new THREE.LineBasicMaterial({ color: '#3a2414' });
     const reinGeo = new THREE.BufferGeometry(); reinGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));

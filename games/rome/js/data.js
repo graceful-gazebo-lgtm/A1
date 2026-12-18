@@ -90,7 +90,7 @@ export const CIRCUITS = [
       // a touch harder than the Harbour Race, with a cluttered track.
       { id: 'a3', type: 'race', title: 'Crowded Quay', laps: 3, rivals: ['pompilia', 'septimus'], wind: true, debris: true, hard: 1.01,
         how: 'A ship has just unloaded and crates, barrels and baskets are all over the track. Steer round them, mind the sea wind, and finish in the top 2 to pass.' },
-      { id: 'a4', type: 'cup', title: 'Lighthouse Cup', laps: 4, rivals: ['pompilia', 'septimus', 'brutus'], wind: true, sand: true, how: 'Brutus again. Top 3 takes you to Antioch.' }
+      { id: 'a4', type: 'cup', title: 'Lighthouse Cup', laps: 4, rivals: ['pompilia', 'septimus', 'brutus'], wind: true, sand: true, hard: 1.02, how: 'Brutus again. Top 3 takes you to Antioch.' }
     ]
   },
   {
