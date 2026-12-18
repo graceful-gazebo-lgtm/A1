@@ -148,6 +148,7 @@ function lights(scene, renderer) {
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tmpQ = new THREE.Quaternion();
 
+const HOOD_GAIN = 45; // hood texture: 1 / median linear luminance of its cloth (like the robes' shadeGain)
 const NECK_K = 0.6; // fraction of the rest neck length kept (Julian: the neck looked too long)
 function shortenNeck(m) {
   if (m && m.headBone && m.headY0 != null) m.headBone.position.y = m.headY0 * NECK_K;
@@ -223,6 +224,14 @@ export function createAvatarView(canvas, params, opts = {}) {
 
   // Placeholder accessories follow a bone: anchor = bone, offset measured at rest pose.
   let accToken = 0;
+  // The Jedi hood follows the robe colour (Sith cloak, grey wanderer, picked tints) when worn with a Jedi-body outfit.
+  function tintHood() {
+    if (!m || !m.glbHat || current.hat !== 'jedi_hood') return;
+    const col = (current.outfitColor || '').toLowerCase();
+    const on = current.outfit === 'jedi' && col && col !== '#ffffff';
+    m.glbHat.traverse((o) => { if (o.isMesh && hasMaskTint(o.material)) setMaskTint(o.material, on ? new THREE.Color(col) : null); });
+  }
+
   function rebuildAccessories() {
     if (mode !== 'glb' || !m.anchors) return;
     const token = ++accToken;
@@ -237,7 +246,9 @@ export function createAvatarView(canvas, params, opts = {}) {
         if (!hat) { if (want === 'plumed') add(plumedHelmet(A.headR, tint), m.headBone, A.hatOffset, A.headQ); if (want === 'medusa') add(medusaHat(A.headR), m.headBone, A.hatOffset, A.headQ); return; }
         m.hatRestLocal.decompose(hat.position, hat.quaternion, hat.scale);
         hat.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material && o.material.name === 'crest_red' && tint && tint.toLowerCase() !== '#ffffff') { o.material = o.material.clone(); o.material.color.set(tint); } } });
+        if (want === 'jedi_hood') hat.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.userData.tintMask = 1; o.material.userData.shadeGain = HOOD_GAIN; } });
         m.headBone.add(hat); m.glbHat = hat;
+        tintHood();
       });
     }
     const acc = current.acc || {};
