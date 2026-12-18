@@ -103,7 +103,7 @@ G.ISLANDS = [
   },
   {
     id: 'lerna', name: 'Lerna', who: 'The Hydra', char: 'hydra', game: 'hydra', x: 290, y: 478, token: 'Torch of Lerna', card: 'hydra',
-    howTo: 'Every swamp has a Hydra with a number of heads. CLUB: 3 heads off, but 1 grows back (−2). TORCH: 1 head off for good (−1), uses a torch. SWORD: 1 head off, but 2 grow back (+1). Get to exactly zero heads.',
+    howTo: 'Get the Hydra down to exactly 0 heads. CLUB: knocks off 3 heads, then 1 grows back (2 fewer). SWORD: cuts off 1 head, then 2 grow back (1 more). TORCH: burns 1 head and nothing grows back, but you only have a few. Watch the sum after every swing, and save a torch for the very last head!',
     rounds: ['Small Hydras', 'Bigger Hydras', 'Huge Hydras, few moves'],
     story: [
       { who: 'glaukos', text: "The swamp of Lerna. Smells like old socks and bad decisions. That's where the Hydra lives." },

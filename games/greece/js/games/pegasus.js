@@ -121,17 +121,18 @@
           c.globalAlpha = 1;
         });
         // Pegasus from behind (wings flap between two frames when the back-view art exists)
-        const px = W / 2 + st.x * LANE, bank = Math.max(-0.35, Math.min(0.35, st.vx * 0.05)), bob = Math.sin(st.t * 5) * 6;
-        const flap = Math.sin(st.t * 7) > 0;
+        // The two back-view frames share one canvas (rump at 50% x, 53.3% y), so swapping them flaps the wings in place.
+        const ph0 = (st.t * 1.5) % 1, flap = ph0 < 0.55;   // wings up a little longer than down
+        const px = W / 2 + st.x * LANE, bank = Math.max(-0.35, Math.min(0.35, st.vx * 0.05)), bob = (flap ? 6 : -8) + Math.sin(st.t * 3) * 3;
         const back = ctx.art.img(flap ? 'greece_char_pegasus_back' : 'greece_char_pegasus_back2');
         const back1 = ctx.art.img('greece_char_pegasus_back');
+        ctx.art.img('greece_char_pegasus_back2');
         const im = ctx.art.ready(back) ? back : ctx.art.ready(back1) ? back1 : ctx.art.img('greece_char_pegasus');
         c.save(); c.translate(px, PY + bob); c.rotate(bank);
-        c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 95, 90, 16, 0, 0, Math.PI * 2); c.fill();
         if (ctx.art.ready(im)) {
-          const isBack = im !== ctx.art.img('greece_char_pegasus'), ph = isBack ? 230 : 190, pw = ph * im.naturalWidth / im.naturalHeight;
-          if (!isBack) c.scale(1, 1 + (flap ? 0.03 : -0.03));
-          c.drawImage(im, -pw / 2, -ph * 0.6, pw, ph);
+          const isBack = im !== ctx.art.img('greece_char_pegasus'), ph = isBack ? 400 : 190, pw = ph * im.naturalWidth / im.naturalHeight;
+          if (isBack) c.drawImage(im, -pw / 2, -ph * 0.533, pw, ph);
+          else { c.scale(1, 1 + (flap ? 0.03 : -0.03)); c.drawImage(im, -pw / 2, -ph * 0.6, pw, ph); }
         } else { c.font = '110px sans-serif'; c.fillText('🐎', 0, 0); }
         c.restore();
         c.textBaseline = 'alphabetic';
