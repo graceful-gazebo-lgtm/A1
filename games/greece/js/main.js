@@ -91,7 +91,7 @@
     svg += '</svg>';
     m.insertAdjacentHTML('beforeend', svg);
     // Ithaca (home)
-    const home = el('div', 'isle home done', '<div class="dot">🏠</div><b>Ithaca</b>'); home.style.left = HOME.x + 'px'; home.style.top = HOME.y + 'px'; m.append(home);
+    const home = el('div', 'isle home done', '<div class="dot">' + (art.url('greece_marker_ithaca') ? '<img class="pic" src="' + art.url('greece_marker_ithaca') + '" alt="">' : '🏠') + '</div><b>Ithaca</b>'); home.style.left = HOME.x + 'px'; home.style.top = HOME.y + 'px'; m.append(home);
     ALL.forEach((isl) => {
       if (isl.id === 'underworld' && !S.feastDone && !api.allOpen()) return;
       const open = isOpen(isl.id);
@@ -99,8 +99,9 @@
       const n = el('button', 'isle' + (open ? '' : ' locked') + (done ? ' done' : '') + (isl.id === nextId && open && !done ? ' next' : ''));
       n.style.left = isl.x + 'px'; n.style.top = isl.y + 'px';
       const st = S.stars[isl.id] || 0;
-      const face = open && !isl.icon && art.url(art.charName(isl.char));
-      n.innerHTML = '<div class="dot">' + (!open ? (art.url('greece_cloud_3') ? '<img src="' + art.url('greece_cloud_3') + '" alt="" style="width:62px;height:auto">' : '☁️') : face ? '<img src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
+      const pic = open && art.url('greece_marker_' + isl.id); // painted place picture (Olympus) instead of an emoji icon
+      const face = pic || (open && !isl.icon && art.url(art.charName(isl.char)));
+      n.innerHTML = '<div class="dot">' + (!open ? (art.url('greece_cloud_3') ? '<img src="' + art.url('greece_cloud_3') + '" alt="" style="width:62px;height:auto">' : '☁️') : face ? '<img' + (pic ? ' class="pic"' : '') + ' src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
       n.onclick = () => {
         audio.unlock();
         if (!open) {
@@ -182,6 +183,7 @@
     pot.onclick = () => { S.pots[isl.id] = true; save(); api.addGems(G.GEMS.potPerIsland, 'drachma pot'); audio.sfx('coin'); toast('You found a hidden pot of drachmas! +' + G.GEMS.potPerIsland + ' 💎'); pot.hidden = true; };
   }
 
+  let noHelp = false; // ?nohelp=1 on a test link skips the how-to-play card
   function play(isl, k) {
     show('play');
     $('playTitle').textContent = isl.name + ' · Round ' + k;
@@ -204,7 +206,24 @@
     $('quitBtn').onclick = () => { cleanup(); finished = true; rounds(isl); };
     const g = G.games[isl.game];
     if (!g) { host.append(el('div', 'empty', 'This mini-game is being built.')); return; }
-    stopFn = g.start(host, ctx) || null;
+    // Short "how to play" card before every mini-game (Julian, Dec 18): goal, how it works, what this round adds.
+    const begin = () => { if (!finished) stopFn = g.start(host, ctx) || null; };
+    const b = G.BRIEF[isl.game];
+    if (!b || noHelp) return begin();
+    const m = el('div', 'modal brief-modal');
+    const box = el('div', 'brief');
+    const face = art.url(art.charName ? art.charName(isl.char) : 'greece_char_' + isl.char);
+    box.innerHTML = (face ? '<img class="brief-face" src="' + face + '" alt="">' : '') +
+      '<div class="kicker">' + isl.name + ' · Round ' + k + ' · How to play</div>' +
+      '<h2>' + b.title + '</h2>' +
+      '<div class="brief-goal"><b>Goal:</b> ' + b.goal + '</div>' +
+      '<ul>' + b.how.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+      (b.rounds && b.rounds[k - 1] ? '<div class="brief-round"><b>This round:</b> ' + b.rounds[k - 1] + '</div>' : '');
+    const go = el('button', 'btn primary', "Let's go!");
+    go.onclick = () => { audio.sfx('tap'); m.remove(); begin(); };
+    box.append(go); m.append(box); host.append(m);
+    const oldClean = cleanup; // leaving while the card is up
+    $('quitBtn').onclick = () => { m.remove(); oldClean(); finished = true; rounds(isl); };
   }
 
   function roundWon(isl, k, result) {
@@ -410,6 +429,7 @@
     // Test links: ?play=<islandId>&round=<1-3> jumps straight into a mini-game; ?sail=storm|sirens runs a sail leg.
     const q = new URLSearchParams(location.search);
     const qp = q.get('play'), qs = q.get('sail');
+    noHelp = q.get('nohelp') === '1';
     if ((qp && byId(qp)) || qs === 'storm' || qs === 'sirens') {
       slotN = 1; S = api.loadSlot(1) || newSlot();
       S.lexicon = S.lexicon || {}; S.seen = S.seen || {}; S.pots = S.pots || {}; S.introDone = true;

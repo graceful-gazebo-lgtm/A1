@@ -3,7 +3,7 @@
 import { SIGNS, SET1, SET2, SOUND_SIGNS, WORDS, CARTOUCHES, GODS, TRUE_SAYINGS, SILLY_SAYINGS, wordById, g } from './data.js';
 import { h, signEl, lineEl, cartoucheEl, numberEl } from './glyph.js';
 import { S, save, sfx, toast, talk, learnSigns, learnWord, discover, keypad, numpad, choices, trophy, timerMode, addGems, PORTRAITS } from './engine.js';
-import { ITEMS } from './scene.js';
+import { ITEMS, artOr, showBackdrop } from './scene.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -28,6 +28,7 @@ export const C1 = {
   n: 1, name: 'Antechamber', puzzles: ['scrollcase', 'direction', 'doorpad'],
   intro: [
     { who: 'narrator', text: 'The stone door grinds shut behind you. It is very dark. Somewhere, something flutters.' },
+    { who: 'avi', text: 'Hmm... is somebody in here?' },
     { who: 'ba', text: 'Oh! A visitor! After three thousand years! I am Ba, the spirit of Senu, the royal scribe who painted this whole tomb. Beautifully, I might add.' },
     { who: 'ba', text: 'The doors only open for someone who can read. Let\'s get some light in here first. Try those jars.' }
   ],
@@ -42,6 +43,29 @@ export const C1 = {
   views: {
     main: {
       bg: (ctx) => (ctx.flag('lit') ? 'antechamber_lit' : 'antechamber_dark'),
+      // where things sit once the painted room (E-02a) is in: on its niche, doorway and blank wall
+      // where things sit on each painting: the dim room (E-02a) and the lit room (E-02b)
+      artLayout: {
+        antechamber_dark: {
+          niche: { x: 312, y: 200, w: 120, h: 170 },
+          door: { x: 500, y: 300, w: 180, h: 270, paintedOn: true },
+          line: { x: 815, y: 470, w: 220, h: 90 },
+          basket: { x: 270, y: 650, w: 100, h: 90 }
+        },
+        antechamber_lit: {
+          torch1: { x: 0, y: 327, w: 150, h: 290, paintedOn: true },
+          torch2: { x: 160, y: 327, w: 150, h: 290, paintedOn: true },
+          jar0: { x: 0, y: 640, w: 130, h: 150, paintedOn: true },
+          jar1: { x: 180, y: 640, w: 135, h: 150, paintedOn: true },
+          jar2: { x: 405, y: 515, w: 115, h: 245, paintedOn: true },
+          jar3: { x: 530, y: 556, w: 105, h: 205, paintedOn: true },
+          niche: { x: 350, y: 180, w: 120, h: 230, paintedOn: true },
+          door: { x: 745, y: 290, w: 235, h: 400, paintedOn: true },
+          line: { x: 490, y: 250, w: 170, h: 100 },
+          basket: { x: 985, y: 700, w: 95, h: 90 },
+          secret: { x: 1110, y: 690, w: 50, h: 45 }
+        }
+      },
       decor(box, ctx) {
         if (!ctx.flag('lit')) box.appendChild(h('div', 'dark-veil' + (ctx.flag('torch1') || ctx.flag('torch2') ? ' half' : '')));
         // the wall of grey signs
@@ -63,6 +87,7 @@ export const C1 = {
         })),
         ...[1, 2].map((i) => ({
           id: 'torch' + i, x: i === 1 ? 120 : 960, y: 150, w: 90, h: 130,
+          light: (ctx) => !!ctx.flag('torch' + i), art: (ctx) => (ctx.flag('torch' + i) ? 'egypt_obj_torch_lit' : 'egypt_obj_torch_unlit'),
           face: (ctx) => (ctx.flag('torch' + i) ? '🔥' : '🪔'), label: 'Torch',
           tap(ctx, sel) {
             if (ctx.flag('torch' + i)) { toast('It crackles warmly.'); return; }
@@ -77,7 +102,7 @@ export const C1 = {
           }
         })),
         {
-          id: 'niche', x: 470, y: 140, w: 150, h: 130, face: '📦', label: 'Niche', when: (ctx) => ctx.flag('lit'),
+          id: 'niche', art: 'egypt_obj_scrollcase', x: 470, y: 140, w: 150, h: 130, face: '📦', label: 'Niche', when: (ctx) => ctx.flag('lit'),
           tap: (ctx) => ctx.puzzle(scrollPuzzle(ctx))
         },
         {
@@ -85,15 +110,15 @@ export const C1 = {
           when: (ctx) => ctx.solved('scrollcase'), tap: (ctx) => ctx.puzzle(directionPuzzle(ctx))
         },
         {
-          id: 'door', x: 520, y: 330, w: 120, h: 210, face: '🚪', label: 'Sealed door', when: (ctx) => ctx.flag('lit'),
+          id: 'door', x: 520, y: 330, w: 120, h: 210, art: 'egypt_ui_door_stone', face: '🚪', label: 'Sealed door', when: (ctx) => ctx.flag('lit'),
           tap(ctx) {
             if (!ctx.solved('scrollcase') || !ctx.solved('direction')) { talk(['The door has a keypad of signs. You\'ll need to learn them first. Find my scroll, and read the wall.']); return; }
             ctx.puzzle(doorPuzzle(ctx));
           }
         },
-        { id: 'secret', secret: true, x: 1010, y: 560, w: 60, h: 50, face: '🪲', cls: 'tiny', hideLabel: true, when: (ctx) => ctx.flag('lit'),
+        { id: 'secret', secret: true, x: 1010, y: 560, w: 60, h: 50, art: 'egypt_obj_secret_scarab', face: '🪲', cls: 'tiny', hideLabel: true, when: (ctx) => ctx.flag('lit'),
           tap(ctx) { ctx.secret(); talk(['A scarab beetle! Egyptians thought scarabs rolled the sun across the sky, the way they roll balls of dung. You found this room\'s secret!']); discover('scarab', 'Scarabs', 'The scarab beetle stood for the sun god Khepri, the rising sun. Scarab charms were everywhere in Egypt.'); } },
-        { id: 'basket', x: 820, y: 470, w: 90, h: 90, face: '🧺', label: 'Basket', when: (ctx) => ctx.flag('lit'),
+        { id: 'basket', art: 'egypt_obj_basket', x: 820, y: 470, w: 90, h: 90, face: '🧺', label: 'Basket', when: (ctx) => ctx.flag('lit'),
           tap: () => toast('A reed basket full of dried figs. Three thousand years old. Better not.') }
       ]
     }
@@ -228,6 +253,7 @@ export const C2 = {
   n: 2, name: 'Hall of Names', puzzles: ['fallen', 'name', 'champollion', 'boyking'],
   intro: [
     { who: 'narrator', text: 'A long hall of royal statues. At the far end, a stone guardian snores. Actually snores.' },
+    { who: 'avi', text: 'Is that statue... snoring?' },
     { who: 'ba', text: 'The Hall of Names! Signs have fallen off the wall over the centuries. Put them back and you\'ll know every sound sign there is.' }
   ],
   hint(ctx) {
@@ -241,10 +267,21 @@ export const C2 = {
   views: {
     main: {
       bg: 'hall_names',
+      artLayout: { hall_names: {
+        wall: { x: 455, y: 222, w: 280, h: 90 },
+        guardian: { x: 515, y: 330, w: 160, h: 235 },
+        cleo: { x: 5, y: 250, w: 115, h: 195 },
+        ptolemy: { x: 205, y: 255, w: 110, h: 195 },
+        tut: { x: 1045, y: 250, w: 130, h: 195 },
+        door: { x: 1050, y: 160, w: 82, h: 225, paintedOn: true, cls: 'label-top' },
+        secret: { x: 860, y: 520, w: 50, h: 45 },
+        _lights: [{ x: 280, y: 250, r: 340 }, { x: 907, y: 250, r: 340 }]
+      } },
       decor(box) { box.appendChild(h('div', 'door-slab')); },
       spots: [
         { id: 'wall', x: 360, y: 90, w: 460, h: 120, face: () => lineEl(SET2.slice(0, 8), 30, 'ltr', { grey: true }), label: 'Wall of signs', tap: (ctx) => ctx.puzzle(fallenPuzzle(ctx)) },
-        { id: 'guardian', x: 960, y: 230, w: 150, h: 230, face: (ctx) => (ctx.solved('name') ? '🗿' : '😴'), label: (ctx) => (ctx.solved('name') ? 'Guardian (awake)' : 'Guardian (asleep)'),
+        { id: 'guardian', art: (ctx) => (ctx.solved('name') ? 'egypt_char_guardian_awake' : 'egypt_char_guardian_asleep'), x: 960, y: 230, w: 150, h: 230, face: (ctx) => (ctx.solved('name') ? '🗿' : '😴'), label: (ctx) => (ctx.solved('name') ? 'Guardian (awake)' : 'Guardian (asleep)'),
+          react: (ctx) => (ctx.solved('name') ? [['egypt_char_guardian_sneeze', 900]] : null),
           tap(ctx) {
             if (!ctx.solved('fallen')) { sfx('snore'); toast('Zzzz... The guardian is fast asleep.'); return; }
             if (!ctx.solved('name')) { ctx.puzzle(namePuzzle(ctx)); return; }
@@ -252,15 +289,15 @@ export const C2 = {
             if (!ctx.flag('gotKey')) { ctx.flag('gotKey', true); ctx.give('ankh'); setTimeout(() => sfx('sneeze'), 1200); talk(['Guardian: "You know your kings. Take the ankh key, the sign of life." He sneezes. Dust everywhere.']); return; }
             toast('The guardian gives you a dusty thumbs-up.');
           } },
-        { id: 'ptolemy', x: 120, y: 250, w: 130, h: 210, face: '🗿', label: 'PTOLEMY', when: (ctx) => ctx.solved('name'), tap: (ctx) => ctx.puzzle(champPuzzle(ctx)) },
-        { id: 'cleo', x: 270, y: 250, w: 130, h: 210, face: '🗿', label: 'CLEOPATRA', when: (ctx) => ctx.solved('name'), tap: (ctx) => ctx.puzzle(champPuzzle(ctx)) },
-        { id: 'tut', x: 760, y: 250, w: 140, h: 210, face: '👑', label: 'The boy king', when: (ctx) => ctx.solved('champollion'), tap: (ctx) => ctx.puzzle(boyPuzzle(ctx)) },
-        { id: 'door', x: 530, y: 330, w: 120, h: 210, face: '🚪', label: 'Door',
+        { id: 'ptolemy', art: 'egypt_char_statue_king', x: 120, y: 250, w: 130, h: 210, face: '🗿', label: 'PTOLEMY', when: (ctx) => ctx.solved('name'), tap: (ctx) => ctx.puzzle(champPuzzle(ctx)) },
+        { id: 'cleo', art: 'egypt_char_statue_queen', x: 270, y: 250, w: 130, h: 210, face: '🗿', label: 'CLEOPATRA', when: (ctx) => ctx.solved('name'), tap: (ctx) => ctx.puzzle(champPuzzle(ctx)) },
+        { id: 'tut', art: 'egypt_char_statue_boyking', x: 760, y: 250, w: 140, h: 210, face: '👑', label: 'The boy king', when: (ctx) => ctx.solved('champollion'), tap: (ctx) => ctx.puzzle(boyPuzzle(ctx)) },
+        { id: 'door', x: 530, y: 330, w: 120, h: 210, art: 'egypt_ui_door_stone', face: '🚪', label: 'Door',
           tap(ctx, sel) {
             if (sel === 'ankh') { ctx.take('ankh'); ctx.flag('doorOpen', true); sfx('door'); talk(['The ankh key fits! The door swings open.']).then(() => ctx.finish()); return; }
             toast(ctx.has('ankh') ? 'Tap the ankh key in your bag, then the door.' : 'Locked. There\'s an ankh-shaped keyhole.');
           } },
-        { id: 'secret', secret: true, x: 430, y: 470, w: 60, h: 50, face: '✏️', cls: 'tiny', hideLabel: true,
+        { id: 'secret', secret: true, x: 430, y: 470, w: 60, h: 50, art: 'egypt_obj_secret_doodle', face: '✏️', cls: 'tiny', hideLabel: true,
           tap(ctx) { ctx.secret(); talk(['Behind the statue: a doodle of a grumpy boss, scratched by a bored workman! Real tomb workers left doodles like this on bits of stone. You found the secret!']); discover('doodle', 'Workmen\'s doodles', 'Tomb workers sketched cats, kings and even their bosses on flakes of limestone called ostraca. Thousands have been found.'); } }
       ]
     }
@@ -411,6 +448,7 @@ export const C3 = {
   n: 3, name: 'Treasury', puzzles: ['count', 'ledger', 'trade', 'crew', 'fewest'],
   intro: [
     { who: 'narrator', text: 'Chests, jars, gold rings and sacks of grain, piled to the ceiling.' },
+    { who: 'avi', text: 'Whoa! That\'s a LOT of treasure!' },
     { who: 'ba', text: 'The king\'s treasury! A scribe\'s real job was counting things. Bread, beer, grain, tools. Let me teach you Egyptian numbers.' }
   ],
   hint(ctx) {
@@ -423,15 +461,25 @@ export const C3 = {
   views: {
     main: {
       bg: 'treasury',
+      artLayout: { treasury: {
+        chest: { x: 1020, y: 365, w: 160, h: 255, paintedOn: true },
+        great: { x: 0, y: 485, w: 215, h: 275, paintedOn: true },
+        tally: { x: 690, y: 575, w: 260, h: 85, paintedOn: true },
+        goat: { x: 345, y: 600, w: 110, h: 110 },
+        bread: { x: 480, y: 600, w: 110, h: 110 },
+        door: { x: 530, y: 170, w: 120, h: 140 },
+        secret: { x: 590, y: 548, w: 45, h: 40 },
+        _lights: [{ x: 10, y: 180, r: 380 }, { x: 1175, y: 180, r: 380 }]
+      } },
       decor(box) { box.appendChild(h('div', 'door-slab')); },
       spots: [
-        { id: 'chest', x: 90, y: 380, w: 150, h: 130, face: '🧰', label: 'Open chest', tap: (ctx) => ctx.puzzle(countPuzzle(ctx)) },
-        { id: 'tally', x: 300, y: 170, w: 160, h: 120, face: '📋', label: 'Tally board', when: (ctx) => ctx.solved('count'), tap: (ctx) => ctx.puzzle(ledgerPuzzle(ctx)) },
-        { id: 'goat', x: 760, y: 400, w: 120, h: 120, face: '🐐', label: 'Trader\'s goat', when: (ctx) => ctx.solved('ledger'), tap: (ctx) => ctx.puzzle(tradePuzzle(ctx)) },
-        { id: 'bread', x: 920, y: 400, w: 120, h: 120, face: '🍞', label: 'Baker\'s basket', when: (ctx) => ctx.solved('trade'), tap: (ctx) => ctx.puzzle(crewPuzzle(ctx)) },
-        { id: 'door', x: 530, y: 330, w: 120, h: 210, face: '🔐', label: 'Number lock', tap(ctx) { if (!ctx.solved('crew')) { talk(['A number lock! Practice on the treasure first. Start with the open chest.']); return; } ctx.puzzle(fewestPuzzle(ctx)); } },
-        { id: 'great', x: 1000, y: 150, w: 130, h: 120, face: '💰', label: 'Great chest', when: (ctx) => ctx.solved('ledger'), tap: (ctx) => ctx.puzzle(bigPuzzle(ctx)) },
-        { id: 'secret', secret: true, x: 250, y: 560, w: 60, h: 50, face: '🐭', cls: 'tiny', hideLabel: true,
+        { id: 'chest', art: 'egypt_obj_chest_open', x: 90, y: 380, w: 150, h: 130, face: '🧰', label: 'Open chest', tap: (ctx) => ctx.puzzle(countPuzzle(ctx)) },
+        { id: 'tally', art: 'egypt_obj_tallyboard', x: 300, y: 170, w: 160, h: 120, face: '📋', label: 'Tally board', when: (ctx) => ctx.solved('count'), tap: (ctx) => ctx.puzzle(ledgerPuzzle(ctx)) },
+        { id: 'goat', art: 'egypt_item_goat', x: 760, y: 400, w: 120, h: 120, face: '🐐', label: 'Trader\'s goat', when: (ctx) => ctx.solved('ledger'), tap: (ctx) => ctx.puzzle(tradePuzzle(ctx)) },
+        { id: 'bread', art: 'egypt_item_bread', x: 920, y: 400, w: 120, h: 120, face: '🍞', label: 'Baker\'s basket', when: (ctx) => ctx.solved('trade'), tap: (ctx) => ctx.puzzle(crewPuzzle(ctx)) },
+        { id: 'door', x: 530, y: 330, w: 120, h: 210, art: 'egypt_obj_numberlock', face: '🔐', label: 'Number lock', tap(ctx) { if (!ctx.solved('crew')) { talk(['A number lock! Practice on the treasure first. Start with the open chest.']); return; } ctx.puzzle(fewestPuzzle(ctx)); } },
+        { id: 'great', art: 'egypt_obj_great_chest', x: 1000, y: 150, w: 130, h: 120, face: '💰', label: 'Great chest', when: (ctx) => ctx.solved('ledger'), tap: (ctx) => ctx.puzzle(bigPuzzle(ctx)) },
+        { id: 'secret', secret: true, x: 250, y: 560, w: 60, h: 50, art: 'egypt_obj_secret_mouse', face: '🐭', cls: 'tiny', hideLabel: true,
           tap(ctx) { ctx.secret(); talk(['A mouse, nibbling the king\'s grain! Egyptians kept cats partly to chase mice like this one. You found the secret!']); discover('mouse', 'Mice and cats', 'Grain stores attracted mice, which is one reason Egyptians loved cats. Some cats were even mummified.'); } }
       ]
     }
@@ -554,6 +602,7 @@ export const C4 = {
   onStart(ctx) { if (!ctx.flag('gaveWeights')) { ctx.flag('gaveWeights', true); ctx.cs.inv.push('weights'); save(); } }, // carried over from the treasury
   intro: [
     { who: 'narrator', text: 'A huge pillared hall. Six empty niches line the walls. The ceiling is dark blue, painted with stars.' },
+    { who: 'avi', text: 'Are those stars painted on the ceiling?' },
     { who: 'ba', text: 'The Hall of the Gods! And at the back, the Hall of Judgment, where every heart is weighed. This is the last door, Avi.' }
   ],
   hint(ctx) {
@@ -566,29 +615,42 @@ export const C4 = {
   views: {
     gallery: {
       bg: 'gallery_gods',
+      artLayout: { gallery_gods: {
+        niches: { x: 155, y: 276, w: 875, h: 210, paintedOn: true },
+        ceiling: { x: 200, y: 0, w: 800, h: 140, paintedOn: true },
+        secret: { x: 990, y: 640, w: 50, h: 45 }
+      } },
       arrows: [{ side: 'right', label: 'Hall of Judgment', to: 'judgment' }],
       spots: [
-        { id: 'niches', x: 200, y: 200, w: 520, h: 180, face: '🏛️', label: 'Six empty niches', tap: (ctx) => ctx.puzzle(godsPuzzle(ctx)) },
-        { id: 'ceiling', x: 760, y: 40, w: 300, h: 130, face: '✨', label: 'Star ceiling', when: (ctx) => ctx.solved('gods'), tap: (ctx) => ctx.puzzle(starsPuzzle(ctx)) },
-        { id: 'secret', secret: true, x: 1080, y: 520, w: 60, h: 50, face: '🐈', cls: 'tiny', hideLabel: true,
+        { id: 'niches', art: 'egypt_obj_niche', x: 200, y: 200, w: 520, h: 180, face: '🏛️', label: 'Six empty niches', tap: (ctx) => ctx.puzzle(godsPuzzle(ctx)) },
+        { id: 'ceiling', art: 'egypt_obj_star_ceiling_panel', x: 760, y: 40, w: 300, h: 130, face: '✨', label: 'Star ceiling', when: (ctx) => ctx.solved('gods'), tap: (ctx) => ctx.puzzle(starsPuzzle(ctx)) },
+        { id: 'secret', secret: true, x: 1080, y: 520, w: 60, h: 50, art: 'egypt_obj_secret_bastet', face: '🐈', cls: 'tiny', hideLabel: true,
           tap(ctx) { ctx.secret(); talk(['A little cat statue, hiding in the shadows: Bastet, goddess of cats, homes and protection! You found the secret!']); discover('bastet', 'Bastet', 'Bastet was a goddess shown as a cat or a woman with a cat\'s head. She protected homes, mothers and children.'); } }
       ]
     },
     judgment: {
       bg: 'hall_judgment',
+      artLayout: { hall_judgment: {
+        judges: { x: 915, y: 175, w: 265, h: 290, paintedOn: true },
+        osiris: { x: 0, y: 330, w: 160, h: 260 },
+        scales: { x: 270, y: 430, w: 170, h: 220 },
+        ammit: { x: 790, y: 520, w: 130, h: 120 },
+        door: { x: 455, y: 300, w: 285, h: 305, paintedOn: true },
+        _lights: [{ x: 357, y: 260, r: 360 }, { x: 840, y: 260, r: 360 }]
+      } },
       arrows: [{ side: 'left', label: 'Gallery', to: 'gallery' }],
       decor(box) { box.appendChild(h('div', 'door-slab')); },
       spots: [
-        { id: 'judges', x: 60, y: 150, w: 260, h: 150, face: '🧑‍⚖️', label: 'The judges', tap: (ctx) => ctx.puzzle(judgesPuzzle(ctx)) },
-        { id: 'scales', x: 360, y: 300, w: 170, h: 200, face: '⚖️', label: 'The scales',
+        { id: 'judges', art: 'egypt_char_judge_1_seated', x: 60, y: 150, w: 260, h: 150, face: '🧑‍⚖️', label: 'The judges', tap: (ctx) => ctx.puzzle(judgesPuzzle(ctx)) },
+        { id: 'scales', art: 'egypt_obj_scales', x: 360, y: 300, w: 170, h: 200, face: '⚖️', label: 'The scales',
           tap(ctx) {
             if (!ctx.solved('judges')) { talk(['First the judges must question you. Then the weighing.']); return; }
             if (!ctx.solved('stars')) { talk(['The feather of Ma\'at goes on the other pan. It\'s hidden in the star ceiling, back in the gallery.']); return; }
             ctx.puzzle(scalesPuzzle(ctx));
           } },
-        { id: 'osiris', x: 860, y: 170, w: 150, h: 200, face: '🌿', label: 'Osiris', tap: () => talk(['Osiris, lord of the afterlife, sits on his throne. His skin is green, the colour of new plants and new life. He nods at you, very slightly.']) },
-        { id: 'ammit', x: 590, y: 420, w: 130, h: 110, face: '🐊', label: 'Ammit', tap: () => talk(['Ammit: crocodile head, lion front, hippo back. She eats the hearts of people who lived badly.', 'She hasn\'t eaten in three thousand years. She looks very hopeful. Sorry, Ammit.']) },
-        { id: 'door', x: 1030, y: 300, w: 120, h: 220, face: '🚪', label: 'The great door',
+        { id: 'osiris', art: 'egypt_char_osiris_seated', x: 860, y: 170, w: 150, h: 200, face: '🌿', label: 'Osiris', tap: () => talk(['Osiris, lord of the afterlife, sits on his throne. His skin is green, the colour of new plants and new life. He nods at you, very slightly.']) },
+        { id: 'ammit', art: 'egypt_char_ammit_sulk', react: [['egypt_char_ammit_hopeful', 2600], ['egypt_char_ammit_sigh', 2000]], x: 590, y: 420, w: 130, h: 110, face: '🐊', label: 'Ammit', tap: () => talk(['Ammit: crocodile head, lion front, hippo back. She eats the hearts of people who lived badly.', 'She hasn\'t eaten in three thousand years. She looks very hopeful. Sorry, Ammit.']) },
+        { id: 'door', x: 1030, y: 300, w: 120, h: 220, art: 'egypt_ui_door_stone', face: '🚪', label: 'The great door',
           tap(ctx) { if (!ctx.solved('scales')) { talk(['The great door won\'t open until your heart is weighed.']); return; } ctx.puzzle(finalPuzzle(ctx)); } }
       ]
     }
@@ -633,7 +695,7 @@ function godsPuzzle(ctx) {
           const gd = GODS.find((x) => x.id === id);
           const faded = id === 'ra' || id === 'horus';
           const n = h('button', 'niche' + (faded ? ' faded' : ''));
-          n.innerHTML = placed[i] ? `<span class="god-emoji">${GODS.find((x) => x.id === placed[i]).emoji}</span><b>${GODS.find((x) => x.id === placed[i]).name}</b>` : `<small>${faded ? 'faded...' : gd.niche}</small>`;
+          n.innerHTML = placed[i] ? `${artOr('egypt_char_god_' + placed[i], GODS.find((x) => x.id === placed[i]).emoji)}<b>${GODS.find((x) => x.id === placed[i]).name}</b>` : `<small>${faded ? 'faded...' : gd.niche}</small>`;
           n.onclick = () => {
             if (placed[i]) { delete placed[i]; sfx('tap'); draw(); return; }
             if (!sel) { toast('Pick a statue first.'); return; }
@@ -647,7 +709,7 @@ function godsPuzzle(ctx) {
           nichesEl.appendChild(n);
         });
         GODS.filter((gd) => !Object.values(placed).includes(gd.id)).forEach((gd) => {
-          const t = h('button', 'statue' + (sel === gd.id ? ' sel' : ''), `<span class="god-emoji">${gd.emoji}</span><b>${gd.name}</b><small>${gd.look}<br>god of ${gd.rules}</small>`);
+          const t = h('button', 'statue' + (sel === gd.id ? ' sel' : ''), `${artOr('egypt_char_god_' + gd.id, gd.emoji)}<b>${gd.name}</b><small>${gd.look}<br>god of ${gd.rules}</small>`);
           t.onclick = () => { sel = gd.id; sfx('tap'); draw(); };
           tray.appendChild(t);
         });
@@ -735,7 +797,7 @@ function judgesPuzzle(ctx) {
         const i = ctx.flag('judgeI') || 0;
         body.innerHTML = '';
         const q = qs[i];
-        body.appendChild(h('div', 'judgehead', `<span class="judge">🧑‍⚖️</span><div><b>Judge ${i + 1} of 6</b><br>${q.q}</div>`));
+        body.appendChild(h('div', 'judgehead', `${artOr('egypt_char_judge_' + (i % 3 + 1) + '_seated', '🧑‍⚖️', 'judge')}<div><b>Judge ${i + 1} of 6</b><br>${q.q}</div>`));
         if (q.sign) body.appendChild(signEl(q.sign, { size: 90 }));
         if (q.cart) body.appendChild(cartoucheEl(CARTOUCHES[q.cart].groups, 46));
         if (q.num) body.appendChild(numberEl(q.num, 42));
@@ -849,9 +911,11 @@ function finalPuzzle(ctx) {
     },
     solveDelay: 2400,
     async onSolved() {
+      showBackdrop('egypt_bg_sunrise');
       await talk([
         { who: 'narrator', text: 'The great door swings open. Sunrise pours over the hills of the Valley of the Kings.' },
         { who: 'ba', text: 'You did it, Avi. You read your way out, like a true scribe. Senu would be proud. I am proud. Very, very proud.' },
+        { who: 'avi', text: 'We did it, Ba! Thank you!' },
         { who: 'ba', text: 'Take my palette. And now... I think I\'ll go and see the sun.' },
         { who: 'narrator', text: 'Ba spreads his wings and flies up, up, into the sunrise.' }
       ]);
@@ -860,11 +924,28 @@ function finalPuzzle(ctx) {
   };
 }
 export const CHAMBERS = { 1: C1, 2: C2, 3: C3, 4: C4 };
-// Tester deep links (?puzzle=<id>): chamber number and the puzzle's builder.
-export const TEST_PUZZLES = {
-  scrollcase: [1, scrollPuzzle], direction: [1, directionPuzzle], doorpad: [1, doorPuzzle],
-  fallen: [2, fallenPuzzle], name: [2, namePuzzle], champollion: [2, champPuzzle], boyking: [2, boyPuzzle],
-  count: [3, countPuzzle], ledger: [3, ledgerPuzzle], trade: [3, tradePuzzle], crew: [3, crewPuzzle], lock: [3, fewestPuzzle], greatchest: [3, bigPuzzle],
-  gods: [4, godsPuzzle], stars: [4, starsPuzzle], judges: [4, judgesPuzzle], scales: [4, scalesPuzzle], finaldoor: [4, finalPuzzle]
-};
 export { revealWord, sameSounds, keysOf };
+
+// ---------- tester jump list (used by ?puzzle=<id>): chamber, view, how to open it,
+// and the earlier steps of that chamber to mark done so the scene matches.
+const C1PRE = (ctx) => { ctx.flag('gotDrill', true); ctx.flag('torch1', true); ctx.flag('torch2', true); ctx.flag('lit', true); };
+export const PUZZLES = {
+  scrollcase: { n: 1, view: 'main', make: scrollPuzzle, before: [], prep: C1PRE },
+  direction: { n: 1, view: 'main', make: directionPuzzle, before: ['scrollcase'], prep: (ctx) => { C1PRE(ctx); learnSigns(SET1); } },
+  doorpad: { n: 1, view: 'main', make: doorPuzzle, before: ['scrollcase', 'direction'], prep: (ctx) => { C1PRE(ctx); learnSigns(SET1); } },
+  fallen: { n: 2, view: 'main', make: fallenPuzzle, before: [] },
+  name: { n: 2, view: 'main', make: namePuzzle, before: ['fallen'] },
+  champollion: { n: 2, view: 'main', make: champPuzzle, before: ['fallen', 'name'] },
+  boyking: { n: 2, view: 'main', make: boyPuzzle, before: ['fallen', 'name', 'champollion'] },
+  count: { n: 3, view: 'main', make: countPuzzle, before: [] },
+  ledger: { n: 3, view: 'main', make: ledgerPuzzle, before: ['count'] },
+  trade: { n: 3, view: 'main', make: tradePuzzle, before: ['count', 'ledger'] },
+  crew: { n: 3, view: 'main', make: crewPuzzle, before: ['count', 'ledger', 'trade'] },
+  lock: { n: 3, view: 'main', make: fewestPuzzle, before: ['count', 'ledger', 'trade', 'crew'] },
+  greatchest: { n: 3, view: 'main', make: bigPuzzle, before: ['count', 'ledger'] },
+  gods: { n: 4, view: 'gallery', make: godsPuzzle, before: [] },
+  stars: { n: 4, view: 'gallery', make: starsPuzzle, before: ['gods'] },
+  judges: { n: 4, view: 'judgment', make: judgesPuzzle, before: ['gods', 'stars'], prep: (ctx) => ctx.give('feather') },
+  scales: { n: 4, view: 'judgment', make: scalesPuzzle, before: ['gods', 'stars', 'judges'], prep: (ctx) => ctx.give('feather') },
+  finaldoor: { n: 4, view: 'judgment', make: finalPuzzle, before: ['gods', 'stars', 'judges', 'scales'] }
+};

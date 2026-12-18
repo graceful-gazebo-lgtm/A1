@@ -2,23 +2,29 @@
 import { SIGNS, WORDS, SOUND_SIGNS, spellEnglish, g } from './data.js';
 import { h, signEl, lineEl, cartoucheEl } from './glyph.js';
 import { $, S, HAS_HUB, fitStage, save, sfx, toast, talk, openJournal, openPuzzle, chamberSave, totalStars, addGems, trophy, keypad, allOpen, timerMode, resetSave, learnWord, PORTRAITS } from './engine.js';
-import { startChamber, showScreen, sceneHint, renderScene, makeCtx } from './scene.js';
-import { CHAMBERS, C4, shuffle, revealWord, sameSounds, TEST_PUZZLES } from './chambers.js';
+import { ART } from './art.js';
+import { initFx, askTilt } from './fx.js';
+import { startChamber, showBackdrop, showScreen, sceneHint, renderScene } from './scene.js';
+import { PUZZLES, CHAMBERS, C4, shuffle, revealWord, sameSounds } from './chambers.js';
 
 if (HAS_HUB) Hub.requireUnlock('../../');
 fitStage(); window.addEventListener('resize', fitStage);
+initFx();
 
 // ---------- title
 function title() {
   showScreen('title');
+  const tbg = ART.egypt_bg_title || ART.egypt_bg_dig_day;
+  if (tbg) $('title').style.backgroundImage = `linear-gradient(180deg, rgba(10,8,20,.35), rgba(10,8,20,.75)), url(${tbg})`;
   const started = Object.keys(S.chambers).length > 0;
   $('playBtn').textContent = started ? 'Continue' : 'Begin';
 }
 $('playBtn').onclick = async () => {
-  sfx('tap');
+  sfx('tap'); askTilt();
   if (!S.seen.intro) {
     S.seen.intro = 1; save();
     showScreen('dig');
+    if (ART.egypt_bg_dig_day) document.querySelector('#dig .view').style.backgroundImage = `url(${ART.egypt_bg_dig_day})`;
     await talk([
       { who: 'narrator', text: 'The Valley of the Kings, Egypt. Hot sun, pale cliffs, and a dig full of tents, brushes and buckets.' },
       { who: 'avi', text: 'Everyone\'s having lunch. Nobody will mind if I look around a little...' },
@@ -37,6 +43,8 @@ function map() {
     const def = CHAMBERS[n]; const cs = S.chambers[n];
     const open = chamberOpen(n);
     const card = h('button', 'mcard' + (open ? '' : ' locked'));
+    const room = ART['egypt_bg_' + { 1: 'antechamber_lit', 2: 'hall_names', 3: 'treasury', 4: 'gallery_gods' }[n]];
+    if (room) { card.style.backgroundImage = `linear-gradient(180deg, rgba(20,12,4,.25), rgba(20,12,4,.8)), url(${room})`; card.classList.add('pic'); }
     const stars = cs ? cs.stars : [false, false, false];
     card.innerHTML = `<div class="mnum">${n}</div><b>${def.name}</b><div class="mstars">${stars.map((s) => (s ? '★' : '☆')).join('')}</div>${open ? (cs && cs.inProgress ? '<small>In progress</small>' : cs && cs.done ? '<small>Play again</small>' : '<small>Enter</small>') : '<small>🔒 Locked</small>'}`;
     card.onclick = () => { if (!open) { toast('Finish the chamber before it first.'); return; } sfx('tap'); startChamber(def, () => map()); };
@@ -110,18 +118,25 @@ function showPhoto(isNew) {
     card.appendChild(h('p', 'muted', 'It goes on the trophy shelf in the hub.'));
     const b = h('button', 'btn primary', 'Continue'); b.onclick = () => { ov.hidden = true; resolve(); };
     card.appendChild(b); ov.appendChild(card);
-    // save a small copy (with Avi's badge picture drawn in) for the hub's trophy shelf
+    // paint the photo: the sunrise with Avi standing in it (or the badge picture if the art isn't there), then save a copy for the hub's shelf
     try {
       const x = cv.getContext('2d');
       const finish = () => { if (HAS_HUB) Hub.saveProgress('egypt', { photo: cv.toDataURL('image/jpeg', 0.7) }); };
-      const thumb = HAS_HUB && Hub.avatarThumb();
-      if (thumb) { const im = new Image(); im.onload = () => { x.drawImage(im, 82, 150, 96, 120); finish(); }; im.src = thumb; } else finish();
+      const load = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+      Promise.all([load(ART.egypt_bg_sunrise), load(ART.egypt_char_avi_photo), load(!ART.egypt_char_avi_photo && HAS_HUB && Hub.avatarThumb())]).then(([bg, avi, thumb]) => {
+        if (bg) { x.drawImage(bg, -16, 0, 512, 320); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, 480, 64); }
+        if (avi) { const h2 = 250, w2 = avi.width * h2 / avi.height; x.drawImage(avi, 60, 320 - h2 - 6, w2, h2); av.remove(); }
+        else if (thumb) x.drawImage(thumb, 82, 150, 96, 120);
+        if (bg) { x.fillStyle = '#fff'; x.font = '600 18px Inter, sans-serif'; x.fillText('Avi discovers the Tomb of Senu', 18, 30); x.font = '14px Inter, sans-serif'; x.fillText(new Date().toLocaleDateString(), 18, 52); }
+        finish();
+      });
     } catch (e) { /* ignore */ }
   });
 }
 
 // ---------- Scribe School (bonus, 8 stars)
 function schoolRoom() {
+  showBackdrop('egypt_bg_scribe_school');
   const cs = chamberSave(5);
   const words = shuffle(WORDS).slice(0, 6);
   cs.solved = {}; cs.meta = {}; cs.flags = {}; save();
@@ -155,6 +170,8 @@ function schoolRoom() {
 // ---------- Message Maker and Secret Notes
 function makerScreen() {
   showScreen('maker');
+  if (ART.egypt_bg_closeup_wall) $('maker').style.backgroundImage = `linear-gradient(rgba(20,12,4,.35), rgba(20,12,4,.35)), url(${ART.egypt_bg_closeup_wall})`;
+  if (ART.egypt_bg_closeup_papyrus) { $('makerOut').style.backgroundImage = `url(${ART.egypt_bg_closeup_papyrus})`; $('makerOut').classList.add('paper'); }
   const inp = $('makerText'); const out = $('makerOut');
   let secret = false;
   const render = () => {
@@ -212,23 +229,19 @@ async function saveImage(words, secret) {
   row.append(a, pr, b); card.appendChild(row); ov.appendChild(card);
 }
 
-// Tester deep links from tester.html (only while tester mode is on): ?chamber=N, ?puzzle=<id>, ?screen=map|school|maker
-function deepLink() {
-  if (!HAS_HUB || !Hub.isTester || !Hub.isTester()) return false;
+// Tester links: ?chamber=1-4, ?puzzle=<id>, ?screen=map|school|maker.
+// They only work while the hub's tester mode (or unlock all) is on, so Avi's save is never skipped ahead.
+function boot() {
   const q = new URLSearchParams(location.search);
-  const ch = +q.get('chamber'), pz = q.get('puzzle'), sc = q.get('screen');
-  S.seen.intro = 1;
-  if (CHAMBERS[ch]) { startChamber(CHAMBERS[ch], () => map()); return true; }
-  if (pz && TEST_PUZZLES[pz]) {
-    const [n, make] = TEST_PUZZLES[pz];
-    chamberSave(n).flags.introSeen = true; save();
-    startChamber(CHAMBERS[n], () => map());
-    setTimeout(() => { const ctx = makeCtx(CHAMBERS[n]); openPuzzle(Object.assign({ chamber: n }, make(ctx))); }, 400);
-    return true;
-  }
-  if (sc === 'map') { map(); return true; }
-  if (sc === 'school') { map(); schoolRoom(); return true; }
-  if (sc === 'maker') { makerScreen(); return true; }
-  return false;
+  const want = q.get('chamber') || q.get('puzzle') || q.get('screen');
+  if (!want) { title(); return; }
+  if (!allOpen()) { title(); toast('Test links need tester mode on in the hub.'); return; }
+  S.seen.intro = 1; save();
+  const P = q.get('puzzle') && PUZZLES[q.get('puzzle')];
+  const n = P ? P.n : +q.get('chamber');
+  if (CHAMBERS[n]) { startChamber(CHAMBERS[n], () => map(), { puzzle: P || null }); return; }
+  const sc = q.get('screen');
+  if (sc === 'school') { map(); schoolRoom(); } else if (sc === 'maker') makerScreen(); else if (sc === 'map') map();
+  else { title(); toast('Unknown test link.'); }
 }
-if (!deepLink()) title();
+boot();

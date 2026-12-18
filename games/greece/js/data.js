@@ -39,7 +39,7 @@ G.ISLANDS = [
   },
   {
     id: 'helicon', name: 'Mount Helicon', who: 'Pegasus', char: 'pegasus', game: 'pegasus', x: 248, y: 335, token: 'Silver feather', card: 'pegasus',
-    howTo: 'Drag left and right to steer Pegasus. Grab laurel leaves. When a sum appears, watch the answer clouds rush toward you and fly into the right one.',
+    howTo: 'Drag left and right to steer Pegasus. Grab laurel leaves. When a sum appears, three answer clouds float up and wait for you. Take your time, then tap the right cloud to fly into it.',
     rounds: ['Sums within 20', 'Adding and taking away', 'Sums within 100'],
     story: [
       { who: 'glaukos', text: "Mount Helicon, home of the Muses. And look up! That's Pegasus, the winged horse, doing loop-the-loops." },
@@ -282,3 +282,37 @@ G.ROUTE = ['delos', 'thebes', 'helicon', 'aeaea', 'cyclops', 'gorgon', 'lerna', 
 G.SAIL_LEGS = { gorgon: 'storm', strait: 'sirens' }; // storm after the Cyclops; Sirens' sea before the strait
 G.FEAST_STARS = 16;
 G.GEMS = { perNewStar: 14, perReplayRound: 2, potPerIsland: 5 }; // about 500 Gems for a full 3-star playthrough (hub rule)
+
+// How-to-play cards shown before each mini-game: goal, how it works, and what each round adds.
+G.BRIEF = {
+  lyre: { title: "Apollo's lyre", goal: 'Play each tune on the lyre without a wrong note.',
+    how: ['Tap the strings to play. They are the notes C D E F G A B C, like the white keys on a piano.', 'Tap 🔊 Hear it to listen to the tune again as often as you like.', 'A wrong note just means that tune starts over.'],
+    rounds: ['Listen to Apollo, then play the same notes back.', 'Read the tune from its letter names and play it.', 'Read real notes on a music staff and play them.'] },
+  riddles: { title: "The Sphinx's riddles", goal: 'Answer all of the Sphinx\'s riddles.',
+    how: ['Read the riddle slowly. Every word is a clue.', 'Tap the answer you think is right.', 'A wrong answer gets you an extra clue, so keep thinking.'],
+    rounds: ['Warm-up riddles.', 'Trickier riddles.', 'The Sphinx\'s hardest riddles.'] },
+  pegasus: { title: 'Flying with Pegasus', goal: 'Fly through 5 clouds with the right answers.',
+    how: ['A sum appears at the top. Three answer clouds float up and wait for you.', 'Take your time and work it out. Then tap the cloud with the right answer and Pegasus flies into it.', 'Drag left and right to steer and catch laurel leaves 🌿 for fun.'],
+    rounds: ['Adding and taking away across a ten.', 'Bigger two-digit sums and missing numbers.', 'Hundreds, doubles, halves and times tables.'] },
+  circe: { title: "Circe's potion lab", goal: 'Find out who drank which potion, then mix the cure.',
+    how: ['Part 1: read the clues. Each fisherman drank exactly one potion. Drag each bottle onto the fisherman who drank it, then tap Check.', 'Part 2: the cure needs an exact number of drops. Tap the jars of 100, 10 and 1 drops until you hit the number, then pour.', 'Undo takes back your last jar.'],
+    rounds: ['Easy clues and a cure under 100 drops.', 'More "did not" clues and a cure in the hundreds.', 'Tricky "neither" clues, and Circe has already poured some drops.'] },
+  cyclops: { title: 'Sneak past Polyphemus', goal: 'Reach the boat ⛵ without getting patted by the Cyclops.',
+    how: ['You take turns. Tap a square next to Avi to move there, or tap ⏳ to wait.', 'RED squares show where his hand will land on your next move. Do not step on red!', 'Sheep squares are always safe hiding places. Boulders block the way.'],
+    rounds: ['His hand sweeps back and forth in one line.', 'One sweeping hand, but boulders block some paths.', 'Two hands sweep at once.'] },
+  medusa: { title: "Medusa's garden", goal: 'Bounce Medusa\'s stare into the round mirror.',
+    how: ['Her stare travels in a straight line along the green arrow.', 'Tap a shield to turn it. A shield bounces the stare around a corner.', 'When the path reaches the mirror, tap "Medusa, look here!"'],
+    rounds: ['Small gardens with a couple of shields.', 'Twistier gardens. Statues block the stare.', 'Big maze gardens with many bounces.'] },
+  hydra: { title: 'The Hydra of Lerna', goal: 'Get the Hydra down to exactly 0 heads.',
+    how: ['CLUB: knocks off 3 heads, then 1 grows back. That is 2 fewer.', 'SWORD: cuts off 1 head, then 2 grow back. That is 1 more!', 'TORCH: burns 1 head and nothing grows back. You only have a few, and only a torch can finish the very last head.'],
+    rounds: ['Small Hydras. The first swing shows you how.', 'Bigger Hydras. Plan a few swings ahead.', 'Huge Hydras, and only a few moves allowed.'] },
+  maze: { title: 'The Labyrinth', goal: 'Find the way out without the Minotaur seeing you.',
+    how: ['Use the arrows (or tap the next square) to walk. Ariadne\'s red thread shows where you have been.', 'The Minotaur takes one step after every few of your moves. The message counts down to his next step.', 'He can see straight down a corridor: stay off the red squares. Tap ⏳ to wait a turn.'],
+    rounds: ['A small maze. He steps every 3 moves.', 'A bigger maze. He steps every 2 moves.', 'The heart of the Labyrinth.'] },
+  feast: { title: 'The feast on Olympus', goal: 'Serve every god exactly what they asked for.',
+    how: ['Each god gives clues about their plate. Work out how many of each food they want.', 'Use the + and − buttons to build the plate, then tap Serve.', 'If a clue is wrong it wiggles red. Fix it and serve again. There is no timer.'],
+    rounds: ['Plates with 2 clues.', 'Plates with 3 clues.', 'Plates, then seating plans: put each god in a chair so every clue is true.'] },
+  lullaby: { title: "Cerberus's lullaby", goal: 'Sing all three heads to sleep.',
+    how: ['Each head wants its own lullaby. Play it on the lyre strings.', 'Tap 🔊 Hear it to listen again.', 'A wrong note wakes that head up, and its lullaby starts over.'],
+    rounds: ['Listen, then play it back.', 'Read the lullaby from letter names.', 'Read the lullaby from notes on a staff.'] }
+};

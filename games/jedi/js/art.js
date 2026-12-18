@@ -77,12 +77,11 @@ export async function characterEl(name, mood) {
 // Sidekick accessories bought in the hub wardrobe (J-78): drawn on Tibbo's and Hex's busts.
 // [file, { who: [centre x, y, width] as fractions of the bust image, 'b' = y is the bottom edge, 'c' = y is the centre }]
 const ACCESSORIES = {
-  party_hat: ['jedi_prop_sidekickhat1', { tibbo: [0.5, 0.2, 0.26, 'b'], hex: [0.44, 0.27, 0.24, 'b'] }],
-  bow_tie: ['jedi_prop_sidekickhat2', { tibbo: [0.5, 0.74, 0.32, 'c'], hex: [0.45, 0.7, 0.3, 'c'] }],
-  sunglasses: ['jedi_prop_sidekickhat3', { tibbo: [0.5, 0.47, 0.62, 'c'], hex: [0.45, 0.48, 0.5, 'c'] }],
-  propeller: ['jedi_prop_sidekickhat4', { tibbo: [0.5, 0.22, 0.4, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }],
-  chef_hat: ['jedi_prop_sidekickhat5', { tibbo: [0.5, 0.22, 0.42, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }],
-  tiny_cape: ['jedi_prop_sidekickhat6', { tibbo: [0.5, 0.86, 0.75, 'c'], hex: [0.45, 0.62, 0.55, 'c'] }]
+  party_hat: ['jedi_prop_sidekickhat1', { tibbo: [0.55, 0.33, 0.24, 'b', -10], hex: [0.38, 0.33, 0.22, 'b', 8] }],
+  bow_tie: ['jedi_prop_sidekickhat2', { tibbo: [0.5, 0.76, 0.3, 'c'], hex: [0.45, 0.74, 0.28, 'c'] }],
+  propeller: ['jedi_prop_sidekickhat4', { tibbo: [0.5, 0.36, 0.43, 'b'], hex: [0.45, 0.37, 0.46, 'b'] }],
+  chef_hat: ['jedi_prop_sidekickhat5', { tibbo: [0.5, 0.35, 0.38, 'b'], hex: [0.45, 0.34, 0.44, 'b'] }],
+  tiny_cape: ['jedi_prop_sidekickhat6', { tibbo: [0.5, 0.88, 0.95, 'c'], hex: [0.45, 0.66, 0.85, 'c'] }]
 };
 function dressSidekick(div, img, name) {
   if (name !== 'tibbo' && name !== 'hex') return;
@@ -99,7 +98,8 @@ function dressSidekick(div, img, name) {
     acc.style.width = aw + 'px';
     acc.style.left = (ix + p[0] * iw - aw / 2) + 'px';
     acc.style.top = (iy + p[1] * ih - (p[3] === 'b' ? ah : ah / 2)) + 'px';
-    div.appendChild(acc);
+    if (p[4]) acc.style.transform = 'rotate(' + p[4] + 'deg)';
+    if (item === 'tiny_cape') div.insertBefore(acc, img); else div.appendChild(acc); // the cape hangs behind
   };
   let n = 0; const go = () => { if (++n === 2) requestAnimationFrame(place); };
   if (img.complete) n++; else img.addEventListener('load', go);

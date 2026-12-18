@@ -95,12 +95,20 @@ function horseMaterial(map, coat, mane, ghost) {
 }
 export async function buildHorseGLB(h, opts = {}) {
   let gltf, sculpt = true;
-  try { gltf = await load('horse2'); } catch (e) { gltf = await load('horse'); sculpt = false; }
-  const g = new THREE.Group();
+  try { gltf = opts.lod ? await load('horse2_lod').catch(() => load('horse2')) : await load('horse2'); } catch (e) { gltf = await load('horse'); sculpt = false; }
+  const g = new THREE.Group(); let hasTack = false;
   const model = cloneSkinned(gltf.scene); g.add(model);
   const coat = C(h.coat || '#8a5a32'), mane = C(h.mane || '#2a1a10');
   if (sculpt) {
-    model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.material = horseMaterial(o.material.map, coat, mane, opts.ghost); } });
+    // the fitted tack (models built by blender/rtack.py) is skinned with the horse: leather harness and gold discs always,
+    // the saddle cloth only when Avi has picked a blanket colour
+    const tack = { TackLeather: '#6a3c1e', TackGold: '#e6b548', TackCloth: opts.blanket, TackClothTrim: opts.blanket ? '#e6b548' : null };
+    model.traverse((o) => {
+      if (!o.isMesh) return; o.frustumCulled = false;
+      const n = o.material.name;
+      if (n in tack) { if (!tack[n]) { o.visible = false; return; } o.material = tackMaterial(tack[n], n === 'TackGold' || n === 'TackClothTrim'); hasTack = true; }
+      else o.material = horseMaterial(o.material.map, coat, mane, opts.ghost);
+    });
   } else {
   const muzzle = coat.clone().lerp(C('#e8d4b8'), 0.35);
   const hsl = {}; coat.getHSL(hsl); const ml = mane.getHSL({}).l;
@@ -113,7 +121,7 @@ export async function buildHorseGLB(h, opts = {}) {
   const s = h.small ? 0.84 : h.big ? 1.08 : 1; g.scale.setScalar(s);
   // tack and markings ride on the bones
   // the white blaze is painted on in the shader (see paintify), so it follows the face exactly
-  if (opts.blanket && B.Body) { const bl = blanketMesh(opts.blanket); if (sculpt) bl.scale.set(0.8, 0.82, 0.9); attachAt(B.Body, bl, new THREE.Vector3(0, sculpt ? 1.23 : 1.24, sculpt ? 0.08 : 0.0), model); }
+  if (opts.blanket && B.Body && !hasTack) { const bl = blanketMesh(opts.blanket); if (sculpt) bl.scale.set(0.8, 0.82, 0.9); attachAt(B.Body, bl, new THREE.Vector3(0, sculpt ? 1.23 : 1.24, sculpt ? 0.08 : 0.0), model); }
   if (opts.plume && B.Head) {
     const pl = new THREE.Group(), pm = new THREE.MeshLambertMaterial({ color: opts.plume });
     for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), pm); f.scale.set(0.8, 1.6, 0.8); f.position.set((i - 1.5) * 0.03, 0.1 + (i % 2) * 0.03, i * 0.03); f.rotation.x = -0.3 - i * 0.12; pl.add(f); }
@@ -189,6 +197,21 @@ export async function buildHorseGLB(h, opts = {}) {
   g.userData.glb = true;
   return g;
 }
+const tackMats = {};
+function tackMaterial(col, shiny) {
+  const k = col + (shiny ? 's' : '');
+  if (tackMats[k]) return tackMats[k];
+  const m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
+  // soft painted look: darker underneath, a warm rim, and a little glow on the gold so it reads as metal
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTN; varying vec3 vTV;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvTN = normalize(normalMatrix * objectNormal); vTV = normalize(-mvPosition.xyz);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTN; varying vec3 vTV;').replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float tr = pow(1.0 - abs(dot(normalize(vTN), normalize(vTV))), 2.5);
+      gl_FragColor.rgb += vec3(1.0, 0.85, 0.6) * tr * ${shiny ? '0.35' : '0.14'};
+      ${shiny ? 'gl_FragColor.rgb += vec3(0.25, 0.18, 0.05) * pow(max(dot(normalize(vTN), normalize(vTV + vec3(0.3, 0.7, 0.2))), 0.0), 12.0);' : ''}`);
+  };
+  return (tackMats[k] = m);
+}
 function blanketMesh(col) {
   const geo = new THREE.CylinderGeometry(0.43, 0.43, 0.75, 20, 1, true, Math.PI * 0.55, Math.PI * 0.9);
   geo.rotateX(Math.PI / 2); // tube along Z (the horse's length), open underneath
@@ -235,6 +258,35 @@ async function buildChariotRC(level, paint, emblemTex, rival) {
   // the sculpt made from the turnaround sheet came out with a closed back, so it is not used
   const lv = level === 1 ? 1 : rival === 2 ? 4 : rival ? 3 : level, name = lv === 1 ? 'rc_cart' : 'rc_lvl' + lv;
   const gltf = await load(name);
+  if (name === 'rc_lvl3' && !gltf.userData.wheelFixed) {   // this sculpt lost half of its left wheel when the wheels were cut off: mirror the right one
+    gltf.userData.wheelFixed = true;
+    const bad = gltf.scene.getObjectByName('WheelL'), good = gltf.scene.getObjectByName('WheelR');
+    if (bad && good && bad.isMesh && good.isMesh) {
+      bad.geometry = good.geometry; bad.position.set(bad.position.x, good.position.y, good.position.z);   // kept on its own axle so it covers what is left of the old rim
+      bad.quaternion.copy(good.quaternion); bad.scale.set(-good.scale.x, good.scale.y, good.scale.z);
+      // tidy the copy: the cut left ragged flaps at the rim and on the open inner side, so pull stray points back
+      // onto the rim's radius and onto a flat inner plane
+      { const geo = good.geometry.clone(), P = geo.attributes.position, rs = [];
+        for (let k = 0; k < P.count; k++) rs.push(Math.hypot(P.getY(k), P.getZ(k)));
+        const Rrim = rs.slice().sort((p, q) => p - q)[Math.floor(rs.length * 0.9)], xs = []; for (let k = 0; k < P.count; k++) xs.push(P.getX(k));
+        const out = Math.sign(good.position.x), xmax = Math.max(...xs.map((x) => x * out)), xcap = xmax - 0.26;   // outer face at xmax; a wheel is about 0.26 thick
+        for (let k = 0; k < P.count; k++) {
+          if (rs[k] > Rrim) { const f = Rrim / rs[k]; P.setY(k, P.getY(k) * f); P.setZ(k, P.getZ(k) * f); }
+          if (P.getX(k) * out < xcap) P.setX(k, xcap * out);
+        }
+        geo.computeVertexNormals(); bad.geometry = geo; }
+      // what is left of the old, bent rim is still in the body mesh: drop the body triangles out in the wheel's plane
+      const body = gltf.scene.getObjectByName('Chariot');
+      if (body && body.isMesh && body.geometry.index) {
+        good.geometry.computeBoundingBox(); const sz = good.geometry.boundingBox.getSize(new THREE.Vector3());
+        const R = Math.max(sz.y, sz.z) / 2 * 1.3, c = bad.position, sx = Math.sign(c.x), xin = Math.abs(c.x) - 0.07;
+        body.updateMatrix(); const P = body.geometry.attributes.position, ix = body.geometry.index, v = new THREE.Vector3(), keep = [];
+        const inside = (i) => { v.fromBufferAttribute(P, i).applyMatrix4(body.matrix); return v.x * sx > xin && Math.hypot(v.y - c.y, v.z - c.z) < R; };
+        for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), d = ix.getX(i + 2); if (inside(a) + inside(b) + inside(d) < 2) keep.push(a, b, d); }
+        body.geometry.setIndex(keep);
+      }
+    }
+  }
   const g = new THREE.Group();
   const model = gltf.scene.clone(true); model.scale.setScalar(RC_SCALE); g.add(model);
   let mat = null; const wheels = [];
@@ -421,6 +473,29 @@ export async function buildViewTeam(q) {
   return g;
 }
 
+// The wooden yoke that rests on the horses' neck collars, and the pole back to the chariot. n horses, sp apart, standing
+// at z = hz in front of the pole's foot at z = 0 (so the group can hang from the team's pivot).
+export function buildYoke(n, sp, hz = 1.95) {
+  const g = new THREE.Group(), wood = tackMaterial('#8a5a2e', false), gold = tackMaterial('#e6b548', true);
+  const zY = hz + 0.6, yTop = 1.93, half = (n - 1) / 2 * sp, pts = [];
+  // a gentle arch over each neck, dipping between the horses
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * sp;
+    if (i === 0) pts.push(new THREE.Vector3(x - 0.3, yTop - 0.1, zY));
+    pts.push(new THREE.Vector3(x - 0.14, yTop - 0.01, zY), new THREE.Vector3(x, yTop + 0.02, zY), new THREE.Vector3(x + 0.14, yTop - 0.01, zY));
+    if (i < n - 1) pts.push(new THREE.Vector3(x + sp / 2, yTop - 0.12, zY));
+    else pts.push(new THREE.Vector3(x + 0.3, yTop - 0.1, zY));
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16 * n, 0.045, 8), wood));
+  for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), gold); k.position.set(sx * (half + 0.3), yTop - 0.1, zY); g.add(k); }
+  // the pole rises from the chariot floor to the middle of the yoke
+  const a = new THREE.Vector3(0, 0.82, -0.25), b = new THREE.Vector3(0, yTop - 0.14 + (n % 2 ? 0.14 : 0), zY), d = b.clone().sub(a);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, d.length(), 8), wood);
+  pole.position.copy(a).addScaledVector(d, 0.5); pole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(pole);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), gold); cap.position.copy(b); g.add(cap);
+  return g;
+}
+
 // The player's chariot and horses with no driver, for the hub wardrobe's Stable preview.
 // o: { team: [horse defs], level, paint, emblem, plume, blanket } (colours as hex strings). userData.horses can be ticked.
 export async function buildShowTeam(o) {
@@ -429,9 +504,7 @@ export async function buildShowTeam(o) {
   g.add(await buildChariotGLB(o.level || 1, paint, em, tex, 0));
   const n = o.team.length, sp = n === 4 ? 0.68 : 0.86, horses = [];
   for (let i = 0; i < n; i++) { const h = await buildHorseGLB(o.team[i], { plume: o.plume, blanket: o.blanket }); h.position.set((i - (n - 1) / 2) * sp, 0, 2.95); g.add(h); horses.push(h); }
-  const wood = new THREE.MeshLambertMaterial({ color: '#6b4423' });
-  const yoke = new THREE.Mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), wood); yoke.position.set(0, 1.25, 3.55); g.add(yoke);
-  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), wood); pole.position.set(0, 0.95, 2.3); g.add(pole);
+  const yk = buildYoke(n, sp); yk.position.z = 1.0; g.add(yk);
   g.userData.horses = horses;
   return g;
 }
@@ -454,7 +527,7 @@ export function rcStone(map, tint = '#ffffff') {
 
 // ---- village and warm-up props sculpted from Julian's sheets (models/rp_<name>.glb): one mesh each, base at y = 0
 const rpProps = {};
-export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate', 'laurel'];
+export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate', 'laurel', 'obs_wheel', 'obs_basket', 'obs_barrel', 'obs_crates', 'obs_sacks', 'obs_column'];
 export async function preloadProps(names = PROP_NAMES) {
   await Promise.all(names.map(async (n) => {
     if (n in rpProps) return;

@@ -95,10 +95,17 @@
         }
       }
       if (opts.drawBack) opts.drawBack(c, st, api);
-      // waves
-      c.strokeStyle = bgIm ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.35)'; c.lineWidth = 3;
-      for (let row = 0; row < 6; row++) {
-        const y = top + 30 + row * ((bottom - top) / 6);
+      // Three clear lanes (Dec 18, Julian: the boat didn't line up with the lanes). The old six wave rows
+      // looked like six lanes; now each lane has one waterline that the boat and the rocks sit on,
+      // faint dashed dividers between lanes, and a soft glow on the lane the boat is steering to.
+      const laneH = (bottom - top) / LANES;
+      c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(0, top + st.lane * laneH + 4, W, laneH - 8);
+      c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 2.5; c.setLineDash([18, 22]); c.lineDashOffset = (st.t * speed * 0.6) % 40;
+      for (let i = 1; i < LANES; i++) { const y = top + i * laneH; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      c.setLineDash([]);
+      c.strokeStyle = bgIm ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.35)'; c.lineWidth = 3;
+      for (let row = 0; row < LANES; row++) {
+        const y = laneY(row) + 36;
         c.beginPath();
         for (let x = -40; x < W + 40; x += 40) {
           const ox = x - ((st.t * speed * 0.6) % 40);
@@ -114,6 +121,7 @@
         const bw = 230, bh = boatIm.width && boatIm.height ? bw * boatIm.height / boatIm.width : 150;
         c.drawImage(boatIm, 230 - 115 + sh, st.y + 34 - bh + bob, bw, bh);
       }
+      if (st.tug > 0) { c.globalAlpha = Math.min(1, st.tug); c.fillStyle = '#ffe9a8'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.fillText('♪ ♫ ♪', 230, st.y - 120 - (1.2 - st.tug) * 30); c.globalAlpha = 1; c.textAlign = 'left'; }
       if (st.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + st.flash + ')'; c.fillRect(0, 0, W, H); }
       if (opts.drawFront) opts.drawFront(c, st, api);
       // hud
@@ -169,7 +177,7 @@
       const intro = document.createElement('div'); intro.className = 'mg-center';
       intro.innerHTML = '<div class="mg-msg">' + (kind === 'storm'
         ? '🌩️ Poseidon is still cross with Odysseus\'s sailors! Tap the top, middle or bottom of the sea to dodge the rocks.'
-        : '🎶 The Sirens are singing! Their song pulls your boat toward their rock. Keep steering away and grab the drachmas.') + '</div>';
+        : '🎶 The Sirens are singing! Now and then their song pulls your boat up one lane toward their rock. Tap a lane to steer back, and grab the drachmas.') + '</div>';
       const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Set sail!';
       intro.append(go); host.append(intro);
       host.style.background = theme.sea;
@@ -188,7 +196,11 @@
               if (kind === 'sirens' && Math.random() < 0.25) a.add({ kind: 'deco', emoji: '🐬', x: 1300, y: a.top - 20, size: 50, active: false });
             }
             if (kind === 'storm' && t > nextBolt) { nextBolt = t + 4 + Math.random() * 3; a.st.flash = 0.7; G.audio.sfx('lightning'); }
-            if (kind === 'sirens') a.st.pull = -60 * (0.5 + 0.5 * Math.sin(t * 0.8)); // song tugs the boat upward
+            if (kind === 'sirens') { // the song tugs the boat one whole lane toward the Sirens' rock now and then (never leaves it between lanes)
+              if (a.st.nextTug === undefined) a.st.nextTug = 5;
+              if (t > a.st.nextTug) { a.st.nextTug = t + 4.5 + Math.random() * 2.5; if (a.st.lane > 0) { a.st.lane--; a.st.tug = 1.2; G.audio.sfx('tap'); } }
+              a.st.tug = Math.max(0, (a.st.tug || 0) - dt);
+            }
           },
           onHit(it, a) { if (a.st.coins > 0) a.st.coins--; },
           drawBack(c, st, a) {

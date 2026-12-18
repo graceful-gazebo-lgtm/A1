@@ -1,7 +1,9 @@
 // Shared systems: stage, saving, sound, dialogue, puzzle panels with sand timer and hints,
 // inventory, journal, pause menu and the star screen.
 import { SIGNS, WORDS, GODS, g } from './data.js';
+import { ART } from './art.js';
 import { h, signEl, lineEl } from './glyph.js';
+import { HOW } from './howto.js';
 
 export const $ = (id) => document.getElementById(id);
 const GAME = 'egypt';
@@ -102,8 +104,18 @@ export function toast(text, ms = 2200) {
   setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 500);
 }
 export const PORTRAITS = {
-  ba: () => '<div class="ba-face">🐦<span>☺</span></div>',
-  avi: () => (HAS_HUB && Hub.avatarThumb()) ? `<img src="${Hub.avatarThumb()}" alt="">` : '<div class="avi-face">🧒</div>',
+  ba: (text = '') => {
+    const pose = /\bha\b|haha|giggl|laugh|silly|joke/i.test(text) ? 'laugh' : /wings|\bfl(y|ies|ew|utter)/i.test(text) ? 'fly' : 'idle';
+    const pic = ART['egypt_char_ba_' + pose] || ART.egypt_char_ba_idle;
+    return pic ? `<img class="pimg" data-pose="${pose}" src="${pic}" alt="">` : '<div class="ba-face">🐦<span>☺</span></div>';
+  },
+  avi: (text = '') => {
+    const puzzled = /^(hmm|um|wait)\b|\.\.\./i.test(text) && !/!/.test(text);
+    const mood = puzzled ? 'puzzled' : /\?\s*$/.test(text) ? 'surprised' : /!/.test(text) ? 'happy' : 'neutral';
+    const pic = ART['egypt_char_avi_portrait_' + mood] || ART.egypt_char_avi_portrait_neutral;
+    if (pic) return `<img class="pimg avi-pic${mood === 'neutral' ? '' : ' profile'}" src="${pic}" alt="">`;
+    return (HAS_HUB && Hub.avatarThumb()) ? `<img src="${Hub.avatarThumb()}" alt="">` : '<div class="avi-face">🧒</div>';
+  },
   narrator: () => '<div class="narr-face">📜</div>'
 };
 // lines: [{who:'ba'|'avi'|'narrator', text}] or strings (Ba). Resolves when finished.
@@ -114,7 +126,13 @@ export function talk(lines) {
     const show = () => {
       const l = lines[i];
       box.innerHTML = '';
-      const p = h('div', 'portrait ' + l.who, PORTRAITS[l.who]());
+      const p = h('div', 'portrait ' + l.who, PORTRAITS[l.who](l.text));
+      // Ba's beak moves while the line starts
+      clearInterval(talk.flap);
+      if (l.who === 'ba' && ART.egypt_char_ba_talk && ART.egypt_char_ba_idle && p.querySelector('img[data-pose="idle"]')) {
+        const im = p.querySelector('img'); let n = 0;
+        talk.flap = setInterval(() => { n++; im.src = n % 2 && n < 12 ? ART.egypt_char_ba_talk : ART.egypt_char_ba_idle; if (n >= 12) clearInterval(talk.flap); }, 230);
+      }
       const body = h('div', 'dbody');
       body.appendChild(h('div', 'dname', { ba: 'Ba', avi: 'You', narrator: '' }[l.who]));
       body.appendChild(h('div', 'dtext', l.text));
@@ -153,6 +171,7 @@ let running = null; // current timer
 let onBreak = false; // the hub's break reminder pauses the sand
 window.addEventListener('hub:break', (e) => { onBreak = !!(e.detail && e.detail.on); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+let howOpen = false; // the sand waits while the how-to-play card is up
 export function openPuzzle(def) {
   const cs = chamberSave(def.chamber);
   const meta = cs.meta[def.id] = cs.meta[def.id] || { wrong: 0, timedOut: false, used: 0, left: null, hint: 0 };
@@ -163,7 +182,9 @@ export function openPuzzle(def) {
   const title = h('h2', null, def.title);
   const glass = h('div', 'glass');
   const hintBtn = h('button', 'btn hint', '🐦 Hint');
-  head.append(close, title, glass, hintBtn);
+  const how = HOW[def.id];
+  const howBtn = h('button', 'icon howbtn', '?'); howBtn.setAttribute('aria-label', 'How to play'); howBtn.hidden = !how;
+  head.append(close, title, glass, howBtn, hintBtn);
   const body = h('div', 'pbody');
   const foot = h('div', 'pfoot');
   card.append(head, body, foot); ov.appendChild(card);
@@ -178,7 +199,7 @@ export function openPuzzle(def) {
     const draw = () => { glass.style.setProperty('--p', Math.max(0, meta.left / total)); };
     draw();
     running = setInterval(() => {
-      if (onBreak || document.hidden || !$('dialog').hidden || !$('journal').hidden || !$('pause').hidden) return; // sand waits while reading or paused
+      if (howOpen || onBreak || document.hidden || !$('dialog').hidden || !$('journal').hidden || !$('pause').hidden) return; // sand waits while reading or paused
       meta.left -= 1; draw();
       if (meta.left <= 0 && !meta.timedOut) {
         meta.timedOut = true; stopTimer(); glass.classList.add('empty'); sfx('sand');
@@ -194,6 +215,7 @@ export function openPuzzle(def) {
     solve(msg) {
       if (cs.solved[def.id]) return;
       cs.solved[def.id] = true; stopTimer(); sfx('ok');
+      card.classList.remove('won'); void card.offsetWidth; card.classList.add('won');
       const pk = 'pz' + def.chamber + def.id;
       if (!S.seen[pk] && def.chamber <= 4) { S.seen[pk] = 1; setTimeout(() => addGems(5, 'Puzzle solved'), 600); }
       save();
@@ -217,9 +239,24 @@ export function openPuzzle(def) {
   };
   close.onclick = () => { sfx('tap'); closePanel(); };
   def.build(body, ctx);
+  const showHow = () => {
+    howOpen = true;
+    const ov2 = h('div', 'howto');
+    const box = h('div', 'howbox');
+    box.appendChild(h('div', 'howkicker', 'How to play'));
+    box.appendChild(h('h3', null, '🎯 ' + how.goal));
+    const ol = h('ol'); how.steps.forEach((t) => ol.appendChild(h('li', null, t))); box.appendChild(ol);
+    if (!glass.hidden) box.appendChild(h('p', 'howsand', '⌛ The sand timer is just for fun. Nothing bad happens if it runs out.'));
+    box.appendChild(h('p', 'howsand', '🐦 Stuck? Tap Hint. Hints are always free.'));
+    const go = h('button', 'btn primary', "Let's go!");
+    go.onclick = () => { sfx('tap'); howOpen = false; ov2.remove(); S.seen['how_' + def.id] = 1; save(); };
+    box.appendChild(go); ov2.appendChild(box); card.appendChild(ov2);
+  };
+  howBtn.onclick = () => { sfx('tap'); if (!card.querySelector('.howto')) showHow(); };
+  if (how && !S.seen['how_' + def.id] && !cs.solved[def.id]) showHow();
   if (cs.solved[def.id]) fb('Already solved. You can try it again for fun.', 'good');
 }
-function stopTimer() { if (running) clearInterval(running); running = null; }
+function stopTimer() { if (running) clearInterval(running); running = null; howOpen = false; }
 export function closePanel() { stopTimer(); $('panel').hidden = true; $('panel').innerHTML = ''; save(); if (window.__afterPanel) window.__afterPanel(); }
 
 // A choice row helper: options [{html, ok}] -> buttons

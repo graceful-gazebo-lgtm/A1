@@ -23,7 +23,7 @@ export async function createRace(container, cfg, hooks) {
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
   await G.preloadKit(); await preloadCrowd(); await preloadGround();
-  if (cfg.arenaId !== 'village') { await G.preloadArenaRC(); await G.preloadProps(['amphorae', 'laurel']); } else await G.preloadProps();
+  if (cfg.arenaId !== 'village') { await G.preloadArenaRC(); await G.preloadProps(['amphorae', 'laurel', 'obs_wheel', 'obs_basket', 'obs_barrel', 'obs_crates', 'obs_sacks', 'obs_column']); } else await G.preloadProps();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
@@ -43,12 +43,11 @@ export async function createRace(container, cfg, hooks) {
     // the horses hang from a pivot at the front of the chariot, so they can turn first and pull the chariot round
     const PZ = 1.0, pivot = new THREE.Group(); pivot.position.set(0, 0, PZ); root.add(pivot);
     for (let i = 0; i < n; i++) {
-      const h = o.team[i], ho = { plume: o.plume, blanket: o.blanket };
+      const h = o.team[i], ho = { plume: o.plume, blanket: o.blanket, lod: !isPlayer };   // rivals get the light horse (3,900 triangles instead of 14,800)
       const hm = await tryG(() => G.buildHorseGLB(h, ho), () => M.buildHorse(h, ho));
       hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95 - PZ); pivot.add(hm); horses.push(hm);
     }
-    pivot.add(M.mesh(new THREE.BoxGeometry(n === 4 ? 3.2 : 1.8, 0.1, 0.1), '#6b4423', 0, 1.25, 3.55 - PZ));
-    pivot.add(M.mesh(new THREE.BoxGeometry(0.08, 0.08, 2.6), '#6b4423', 0, 0.95, 2.3 - PZ)); // the pole
+    pivot.add(G.buildYoke(n, sp, 2.95 - PZ));   // shaped yoke on the neck collars, and the pole
     // reins from the driver's hands to the horses
     const reinMat = new THREE.LineBasicMaterial({ color: '#3a2414' });
     const reinGeo = new THREE.BufferGeometry(); reinGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
@@ -91,7 +90,7 @@ export async function createRace(container, cfg, hooks) {
     let o;
     if (it.kind === 'wreath') o = G.buildWreathRC() || M.buildWreath();
     else if (it.kind === 'gate') { o = new THREE.Group(); const a = M.buildCone(), b = M.buildCone(); a.position.x = -it.w / 2; b.position.x = it.w / 2; o.add(a, b); o.userData.cones = [a, b]; }
-    else o = G.prop({ hay: 'haystack', sheaves: 'sheaves', amphorae: 'amphorae' }[it.kind] || '-', it.kind === 'hay' ? 0.6 : 1) || M.buildDebris(it.kind === 'wheel' ? 'wheel' : 'basket');
+    else o = G.prop({ hay: 'haystack', sheaves: 'sheaves', amphorae: 'amphorae' }[it.kind] || 'obs_' + it.kind, it.kind === 'hay' ? 0.6 : 1) || M.buildDebris(it.kind === 'wheel' ? 'wheel' : 'basket');
     const p = track.pos(it.s, it.d); o.position.set(p.x, o.position.y, p.z); o.rotation.y = track.heading(it.s);
     if (it.kind === 'gate') { o.rotation.y = track.heading(it.s) + Math.PI / 2; }
     scene.add(o); itemVis.push({ it, o, pop: 0 });
@@ -256,7 +255,7 @@ export async function createRace(container, cfg, hooks) {
     if (A.rcGate) {
       // the gate fades out only while the chase camera passes through it, then comes back for the next lap
       const P_ = track.P, rel = (((sim.player.s - A.rcGate.userData.s) % P_) + P_) % P_;
-      const k = rel < 16 ? Math.min(1, Math.max(0, (rel - 1) / 5)) : Math.min(1, Math.max(0, (24 - rel) / 8));
+      const k = rel < 20 ? Math.min(1, Math.max(0, (rel - 0.3) / 2.2)) : Math.min(1, Math.max(0, (28 - rel) / 8));   // fully gone by 2.5 m past, before the camera reaches the stonework
       const m = A.rcGate.material; m.transparent = k > 0; m.opacity = 1 - k; m.depthWrite = k < 0.5;
       const vis = k < 1; if (A.rcGate.visible !== vis) { A.rcGate.visible = vis; A.gates.forEach((g) => { g.visible = vis; }); }
     }

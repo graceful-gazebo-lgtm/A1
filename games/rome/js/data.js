@@ -55,6 +55,11 @@ export const ARENAS = {
 // so upgrades help without ever making a circuit impossible. REL = [slowest, Brutus] as a share of that speed.
 export const REL = { village: [0.84, 0.93], alexandria: [0.85, 0.94], antioch: [0.86, 0.95], rome: [0.87, 0.965] };
 export const ANCHOR = { village: 16.6, alexandria: 17.3, antioch: 18.2, rome: 19.0 };
+// Julian, Dec 18: too easy to win with Urge. From the Village Cup on the rivals run a little faster (medium at the
+// Village Cup, a bit harder after). Losing still eases them 3% a time (sim help), so Avi cannot get stuck.
+// Later the same day: the old Alexandria level is about right for the Village Cup, and Alexandria itself only just slightly up.
+export const TOUGH = { village: 1.035, alexandria: 1.02, antioch: 1.03, rome: 1.03 };
+export const tough = (ev) => (ev.type === 'lesson' || ev.id === 'legend' || ev.id === 'free' || (ev.arena === 'village' && ev.id !== 'v4')) ? 1 : (TOUGH[ev.arena] || 1) * (ev.hard || 1);
 export function rivalBase(arena, skill, playerBase) {
   const [a, b] = REL[arena], rel = a + (b - a) * skill;
   return 0.7 * playerBase * rel + 0.3 * ANCHOR[arena] * rel;
@@ -81,9 +86,11 @@ export const CIRCUITS = [
       { id: 'a1', type: 'lesson', skill: 'draft', title: 'Slipstream', laps: 2, rivals: ['lucius'], goal: { kind: 'draft', tiers: [6, 9, 12] },
         how: 'Stay close behind Lucius to ride in his slipstream. Your stamina refills fast there.' },
       { id: 'a2', type: 'race', title: 'Harbour Race', laps: 3, rivals: ['septimus', 'fabius', 'pompilia'], sand: true, how: 'Sand patches shimmer on the track. Steer around them.' },
-      { id: 'a3', type: 'challenge', title: 'Harbour Weave', laps: 2, wind: true, goal: { kind: 'gates', total: 12, tiers: [8, 10, 12] },
-        how: 'Drive between the pairs of cones. The sea wind pushes you on the far straight.' },
-      { id: 'a4', type: 'cup', title: 'Lighthouse Cup', laps: 4, rivals: ['pompilia', 'septimus', 'brutus'], wind: true, sand: true, how: 'Brutus again. Top 3 takes you to Antioch.' }
+      // Julian, Dec 18: the cone-gate challenge was too hard to drive, so this is a normal race against two rivals,
+      // a touch harder than the Harbour Race, with a cluttered track.
+      { id: 'a3', type: 'race', title: 'Crowded Quay', laps: 3, rivals: ['pompilia', 'septimus'], wind: true, debris: true, hard: 1.01,
+        how: 'A ship has just unloaded and crates, barrels and baskets are all over the track. Steer round them, mind the sea wind, and finish in the top 2 to pass.' },
+      { id: 'a4', type: 'cup', title: 'Lighthouse Cup', laps: 4, rivals: ['pompilia', 'septimus', 'brutus'], wind: true, sand: true, hard: 1.02, how: 'Brutus again. Top 3 takes you to Antioch.' }
     ]
   },
   {
@@ -270,7 +277,7 @@ export const SCENES = {
     { who: 'lucius', text: 'The harbour crowd is chanting your name. Well, they are chanting something. I think it’s your name. Either way, they are happy!' }
   ],
   a3: [
-    { who: 'lucius', text: 'Today is all about control. Weave between the cones while the sea wind tries to push you sideways. Gentle hands, steady eyes.' }
+    { who: 'lucius', text: 'Today is all about control. A ship has spilled its cargo all over the track, and the sea wind will try to push you sideways. Gentle hands, steady eyes.' }
   ],
   a3Done: [
     { who: 'lucius', text: 'Smooth as olive oil! Your hands are calmer now. When you started, you steered like you were swatting flies.' }
