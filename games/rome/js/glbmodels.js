@@ -258,6 +258,35 @@ async function buildChariotRC(level, paint, emblemTex, rival) {
   // the sculpt made from the turnaround sheet came out with a closed back, so it is not used
   const lv = level === 1 ? 1 : rival === 2 ? 4 : rival ? 3 : level, name = lv === 1 ? 'rc_cart' : 'rc_lvl' + lv;
   const gltf = await load(name);
+  if (name === 'rc_lvl3' && !gltf.userData.wheelFixed) {   // this sculpt lost half of its left wheel when the wheels were cut off: mirror the right one
+    gltf.userData.wheelFixed = true;
+    const bad = gltf.scene.getObjectByName('WheelL'), good = gltf.scene.getObjectByName('WheelR');
+    if (bad && good && bad.isMesh && good.isMesh) {
+      bad.geometry = good.geometry; bad.position.set(bad.position.x, good.position.y, good.position.z);   // kept on its own axle so it covers what is left of the old rim
+      bad.quaternion.copy(good.quaternion); bad.scale.set(-good.scale.x, good.scale.y, good.scale.z);
+      // tidy the copy: the cut left ragged flaps at the rim and on the open inner side, so pull stray points back
+      // onto the rim's radius and onto a flat inner plane
+      { const geo = good.geometry.clone(), P = geo.attributes.position, rs = [];
+        for (let k = 0; k < P.count; k++) rs.push(Math.hypot(P.getY(k), P.getZ(k)));
+        const Rrim = rs.slice().sort((p, q) => p - q)[Math.floor(rs.length * 0.9)], xs = []; for (let k = 0; k < P.count; k++) xs.push(P.getX(k));
+        const out = Math.sign(good.position.x), xmax = Math.max(...xs.map((x) => x * out)), xcap = xmax - 0.26;   // outer face at xmax; a wheel is about 0.26 thick
+        for (let k = 0; k < P.count; k++) {
+          if (rs[k] > Rrim) { const f = Rrim / rs[k]; P.setY(k, P.getY(k) * f); P.setZ(k, P.getZ(k) * f); }
+          if (P.getX(k) * out < xcap) P.setX(k, xcap * out);
+        }
+        geo.computeVertexNormals(); bad.geometry = geo; }
+      // what is left of the old, bent rim is still in the body mesh: drop the body triangles out in the wheel's plane
+      const body = gltf.scene.getObjectByName('Chariot');
+      if (body && body.isMesh && body.geometry.index) {
+        good.geometry.computeBoundingBox(); const sz = good.geometry.boundingBox.getSize(new THREE.Vector3());
+        const R = Math.max(sz.y, sz.z) / 2 * 1.3, c = bad.position, sx = Math.sign(c.x), xin = Math.abs(c.x) - 0.07;
+        body.updateMatrix(); const P = body.geometry.attributes.position, ix = body.geometry.index, v = new THREE.Vector3(), keep = [];
+        const inside = (i) => { v.fromBufferAttribute(P, i).applyMatrix4(body.matrix); return v.x * sx > xin && Math.hypot(v.y - c.y, v.z - c.z) < R; };
+        for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), d = ix.getX(i + 2); if (inside(a) + inside(b) + inside(d) < 2) keep.push(a, b, d); }
+        body.geometry.setIndex(keep);
+      }
+    }
+  }
   const g = new THREE.Group();
   const model = gltf.scene.clone(true); model.scale.setScalar(RC_SCALE); g.add(model);
   let mat = null; const wheels = [];
