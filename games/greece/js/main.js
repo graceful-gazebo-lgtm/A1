@@ -91,7 +91,7 @@
     svg += '</svg>';
     m.insertAdjacentHTML('beforeend', svg);
     // Ithaca (home)
-    const home = el('div', 'isle home done', '<div class="dot">🏠</div><b>Ithaca</b>'); home.style.left = HOME.x + 'px'; home.style.top = HOME.y + 'px'; m.append(home);
+    const home = el('div', 'isle home done', '<div class="dot">' + (art.url('greece_marker_ithaca') ? '<img class="pic" src="' + art.url('greece_marker_ithaca') + '" alt="">' : '🏠') + '</div><b>Ithaca</b>'); home.style.left = HOME.x + 'px'; home.style.top = HOME.y + 'px'; m.append(home);
     ALL.forEach((isl) => {
       if (isl.id === 'underworld' && !S.feastDone && !api.allOpen()) return;
       const open = isOpen(isl.id);
@@ -99,8 +99,9 @@
       const n = el('button', 'isle' + (open ? '' : ' locked') + (done ? ' done' : '') + (isl.id === nextId && open && !done ? ' next' : ''));
       n.style.left = isl.x + 'px'; n.style.top = isl.y + 'px';
       const st = S.stars[isl.id] || 0;
-      const face = open && !isl.icon && art.url(art.charName(isl.char));
-      n.innerHTML = '<div class="dot">' + (!open ? (art.url('greece_cloud_3') ? '<img src="' + art.url('greece_cloud_3') + '" alt="" style="width:62px;height:auto">' : '☁️') : face ? '<img src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
+      const pic = open && art.url('greece_marker_' + isl.id); // painted place picture (Olympus) instead of an emoji icon
+      const face = pic || (open && !isl.icon && art.url(art.charName(isl.char)));
+      n.innerHTML = '<div class="dot">' + (!open ? (art.url('greece_cloud_3') ? '<img src="' + art.url('greece_cloud_3') + '" alt="" style="width:62px;height:auto">' : '☁️') : face ? '<img' + (pic ? ' class="pic"' : '') + ' src="' + face + '" alt="">' : (isl.icon || art.emoji(isl.char))) + '</div><b>' + isl.name + '</b><span class="mini-stars">' + (open ? starStr(st) : '') + '</span>';
       n.onclick = () => {
         audio.unlock();
         if (!open) {

@@ -189,3 +189,7 @@ canvas.mg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .brief-round{font:400 20px/1.35 Literata,Georgia,serif;color:#5a2a10}
 .brief .btn{align-self:center;min-width:220px;margin-top:4px}
 .brief-face{position:absolute;right:18px;top:-46px;height:150px;max-width:170px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));pointer-events:none}
+
+/* map markers that show a painted place (Ithaca, Olympus) fill the whole circle */
+.isle .dot img.pic{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:none}
+.isle.home .dot{width:64px;height:64px}
