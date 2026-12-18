@@ -90,12 +90,38 @@ export function sfx(kind) {
     });
   } catch (e) { /* no audio */ }
 }
-export function speak(text) {
+// Read-aloud: recorded AI voice clips (assets/voice/<key>.mp3, made by tools/voice/gen.py) for every
+// fixed line; anything else falls back to the device's best built-in voice.
+const normLine = (t) => String(t).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+export function voiceKey(who, text) { // djb2 over code points; must match tools/voice/gen.py
+  let h = 5381; for (const ch of who + '|' + normLine(text)) h = (Math.imul(h, 33) ^ ch.codePointAt(0)) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+let voiceSet = null; let clip = null;
+fetch('assets/voice/index.json').then((r) => r.json()).then((a) => { voiceSet = new Set(a); }).catch(() => { voiceSet = new Set(); });
+function bestVoice() {
+  const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)) : [];
+  const score = (v) => (/premium/i.test(v.name) ? 50 : 0) + (/enhanced|neural|natural/i.test(v.name) ? 40 : 0) + (/siri/i.test(v.name) ? 30 : 0) + (/en-GB/i.test(v.lang) ? 5 : 0) + (/daniel|serena|samantha|karen|google uk/i.test(v.name) ? 10 : 0) + (v.localService ? 2 : 0) - (/compact|eloquence|novelty|bad news|zarvox|whisper|bells|bubbles|trinoids|albert|fred/i.test(v.name) ? 60 : 0);
+  return vs.sort((a, b) => score(b) - score(a))[0] || null;
+}
+export function stopSpeak() {
+  if (clip) { clip.pause(); clip = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+export function speak(text, who = 'narrator') {
+  stopSpeak();
+  const key = voiceKey(who, text);
+  if (voiceSet && voiceSet.has(key)) {
+    clip = new Audio('assets/voice/' + key + '.mp3');
+    clip.play().catch(() => {});
+    return;
+  }
   if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ''));
+  const u = new SpeechSynthesisUtterance(normLine(text).replace(/^Guardian:\s*/, ''));
+  const v = bestVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   u.rate = 0.95; speechSynthesis.speak(u);
 }
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); // warm the voice list (Safari loads it late)
 
 // ---------- toasts and dialogue
 export function toast(text, ms = 2200) {
@@ -138,9 +164,9 @@ export function talk(lines) {
       body.appendChild(h('div', 'dtext', l.text));
       const row = h('div', 'drow');
       const ra = h('button', 'icon read', '🔊'); ra.setAttribute('aria-label', 'Read aloud');
-      ra.onclick = (e) => { e.stopPropagation(); speak(l.text); };
+      ra.onclick = (e) => { e.stopPropagation(); speak(l.text, l.who); };
       const nx = h('button', 'btn primary', i < lines.length - 1 ? 'Next' : 'OK');
-      nx.onclick = (e) => { e.stopPropagation(); sfx('tap'); i++; if (i < lines.length) show(); else { box.hidden = true; resolve(); } };
+      nx.onclick = (e) => { e.stopPropagation(); stopSpeak(); sfx('tap'); i++; if (i < lines.length) show(); else { box.hidden = true; resolve(); } };
       row.append(ra, nx); body.appendChild(row);
       box.append(p, body); box.hidden = false;
     };

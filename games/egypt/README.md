@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript modules. No build step. Open it from the hub, or 
 - `js/scene.js`: scenes, hotspots, inventory and chamber flow.
 - `js/chambers.js`: the four chambers and their puzzles.
 - `js/howto.js`: the "How to play" card for each puzzle (goal + steps), keyed by puzzle id. Shown the first time a puzzle opens (sand timer waits); the ? button in the puzzle bar shows it again.
+- `assets/voice/`: recorded AI voice clips (Kokoro neural TTS) for the 🔊 read-aloud button: Ba (bm_fable), narrator/journal (bf_emma), Avi (am_puck, pitched up), guardian (am_onyx). File name = voiceKey(who, text) in engine.js; index.json lists them. Lines with no clip use the device's best built-in voice. To re-record after changing dialogue: `node tools/voice/extract.mjs` (writes static.json), then `python tools/voice/gen.py assets/voice` with kokoro-onnx + model files from github.com/thewh1teagle/kokoro-onnx releases (paths at the top of both scripts).
 - `js/main.js`: title, dig intro, map, pause menu, Scribe School, Message Maker, explorer photo.
 - `js/art.js`: list of finished art. Anything not listed shows a placeholder.
 - `proof.html`: proof sheet of every sign, word and royal name, for checking.
