@@ -84,7 +84,12 @@ async function stable3dPreview(host, st) {
       const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = THREE.SRGBColorSpace;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 1.5)); const k = new THREE.DirectionalLight(0xfff0d8, 2.2); k.position.set(4, 6, 5); sc.add(k);
       const cam = new THREE.PerspectiveCamera(29, 1, 0.1, 60); cam.position.set(8.6, 2.7, 6.6); cam.lookAt(0, 1.15, 2.15);
-      const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0x2a1a0c, transparent: true, opacity: 0.2, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.scale.set(1.25, 2.9, 1); sh.position.set(0, 0.01, 1.6); sc.add(sh);
+      // soft contact shadows: one blob under the horses and one under the chariot, fading out at the edges
+      const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 128; const sx = sc2.getContext('2d');
+      const gr = sx.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(40,24,10,0.5)'); gr.addColorStop(0.55, 'rgba(40,24,10,0.22)'); gr.addColorStop(1, 'rgba(40,24,10,0)');
+      sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
+      const shMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), transparent: true, depthWrite: false });
+      for (const [x, z, w, l] of [[0, 3.0, 1.9, 3.1], [0, 0.1, 2.3, 2.3]]) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shMat); sh.rotation.x = -Math.PI / 2; sh.scale.set(w, l, 1); sh.position.set(x + 0.25, 0.01, z); sc.add(sh); }
       st3 = { cv, r, sc, cam, holder: null, raf: 0 };
       cv.style.cssText = 'width:100%;max-width:640px;aspect-ratio:1;display:block;margin:0 auto;border-radius:16px;background:url(games/rome/assets/stable_yard.jpg) center/cover';
     }
