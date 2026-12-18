@@ -19,7 +19,7 @@ function duel(id, base) {
     const myBlade = saber.blade || (dark ? 'red' : 'blue');
     const g = shell(host, {
       title: cfg.title + ': ' + rival,
-      how: 'DEFEND: ' + rival + ' glows where the next swing is coming from. Swipe that way (or tap that side) to block: left, right or overhead.' + (cfg.low ? ' A glow at their feet means a low sweep: swipe DOWN to jump over it.' : '') + ' ATTACK: after a few blocks, ' + rival + "'s guard opens. Their saber shield shows the side they are guarding, so swipe to strike a side they are NOT guarding. Land " + cfg.chain + ' strikes in a row to knock their guard down. SABER LOCK: when blades lock, tap as fast as you can to push!',
+      how: 'Beat ' + rival + ' in a lightsaber duel! When ' + rival + ' gets ready to swing, a big glowing BLOCK button appears on that side: tap it fast to block.' + (cfg.low ? ' If it appears down by the feet, tap it to JUMP the low sweep.' : '') + ' After a few blocks, ' + rival + ' opens up and STRIKE buttons appear: tap one to hit. (Their shield covers the other side.) In a saber lock, tap as fast as you can! You can also swipe instead of tapping.',
       side: ctx.side
     });
     const arena = el('div', 'duel ' + (dark ? 'dark' : 'light'));
@@ -29,6 +29,7 @@ function duel(id, base) {
       DIRS.concat(['low']).map((d) => '<div class="rv-tell ' + d + '"></div>').join('') + DIRS.map((d) => '<div class="rv-guard ' + d + '"></div>').join('') + '</div>' +
       '<div class="duel-me"><div class="my-blade"></div></div>' +
       '<button class="duel-ring" hidden></button>' +
+      ['left', 'up', 'right', 'low'].map((d) => '<button class="duel-btn ' + d + '" data-d="' + d + '" hidden><span class="ico"></span><b></b></button>').join('') +
       '<button class="btn duel-force" disabled><img class="force-ico" src="assets/final/jedi_icon_' + cfg.power(dark).toLowerCase() + '.webp" alt="" onerror="this.remove()">Force ' + (cfg.power(dark)) + '</button>' +
       '<div class="duel-clash" hidden><div class="clash-bar"><div></div></div><p>Tap tap tap! Push with the Force!</p></div>' +
       '';
@@ -46,11 +47,13 @@ function duel(id, base) {
     Promise.all([rv.ready, me.ready]).then(([a, b]) => { if (a && b) arena.classList.add('has-art'); });
     const rvPose = (d) => rv.set(d === 'none' ? 'idle' : d === 'up' ? 'block_high' : d === 'low' ? 'ready' : 'block_' + d);
 
+    let forceTold = false;
     let hearts = 4, guard = cfg.guard, force = 0, hitsTaken = 0, timeLeft = cfg.seconds, running = false;
     const drawHud = () => {
       $('.duel-hearts').innerHTML = '♥'.repeat(hearts) + '<span class="lost">' + '♥'.repeat(4 - hearts) + '</span>';
       $('.duel-guard .bar div').style.width = (guard / cfg.guard * 100) + '%';
       $('.duel-time').textContent = Math.ceil(timeLeft) + 's';
+      if (force >= 3 && forceBtn.disabled && running && !forceTold) { forceTold = true; g.say('Your Force is charged! Tap the ' + cfg.power(dark) + (cfg.shield && !dark ? ' button and it will block the next hit for you.' : ' button for a free strike.')); }
       forceBtn.disabled = force < 3; forceBtn.style.setProperty('--f', (Math.min(force, 3) / 3 * 100) + '%');
     };
 
@@ -71,12 +74,20 @@ function duel(id, base) {
     });
     const keys = (e) => { const m = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'low' }[e.key]; if (m) block(m); };
     window.addEventListener('keydown', keys);
+    // Big glowing buttons: BLOCK on the side the swing comes from, STRIKE on the open sides. Tapping one = blocking/striking that way.
+    const pads = [...arena.querySelectorAll('.duel-btn')];
+    pads.forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sp = null; block(b.dataset.d); }));
+    const showPads = (dirs, kind) => pads.forEach((b) => {
+      const on = dirs.includes(b.dataset.d); b.hidden = !on; if (!on) return;
+      b.className = 'duel-btn ' + b.dataset.d + ' ' + kind;
+      b.querySelector('b').textContent = kind === 'strike' ? 'STRIKE!' : b.dataset.d === 'low' ? 'JUMP!' : 'BLOCK!';
+    });
 
     // one attack: tell, then a short window to block
     const attack = (warn, win, feint, force) => new Promise((resolve) => {
       const pool = cfg.low ? DIRS.concat(['low']) : DIRS;
       let dir = force || pool[Math.floor(Math.random() * pool.length)];
-      const tell = (d) => { arena.querySelectorAll('.rv-tell').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); rvPose(d); };
+      const tell = (d) => { arena.querySelectorAll('.rv-tell').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); rvPose(d); showPads(d === 'none' ? [] : [d], 'block'); };
       tell(dir); tone(dark ? 520 : 300, 0.12, 'triangle', 0.08);
       if (feint) setTimeout(() => { const others = pool.filter((x) => x !== dir); dir = others[Math.floor(Math.random() * others.length)]; tell(dir); sfx.tap(); }, warn * 0.55);
       setTimeout(() => {
@@ -108,10 +119,10 @@ function duel(id, base) {
     // ATTACK: the rival guards one side (shield glow + guard pose). Swipe or tap a side they are NOT guarding.
     // n strikes in a row (each with its own guard) knock their guard down; one parry ends the chance.
     const openings = async (n, ms) => {
-      rivalEl.classList.add('open'); g.status('Strike! Find the open side');
+      rivalEl.classList.add('open'); g.status('Strike! Tap a STRIKE button');
       for (let i = 0; i < n; i++) {
         let gd = DIRS[Math.floor(Math.random() * 3)];
-        const show = (d) => { arena.querySelectorAll('.rv-guard').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); rv.set(d === 'up' ? 'block_high' : 'block_' + d); };
+        const show = (d) => { arena.querySelectorAll('.rv-guard').forEach((t) => t.classList.toggle('on', t.classList.contains(d))); rv.set(d === 'up' ? 'block_high' : 'block_' + d); showPads(d === 'none' ? [] : DIRS.filter((x) => x !== d), 'strike'); };
         show(gd);
         const switchT = cfg.feints && i > 0 && Math.random() < 0.4 ? setTimeout(() => { gd = DIRS.filter((x) => x !== gd)[Math.floor(Math.random() * 2)]; show(gd); sfx.tap(); }, ms * 0.35) : 0;
         const r = await new Promise((resolve) => {
@@ -121,7 +132,7 @@ function duel(id, base) {
         });
         clearTimeout(switchT); pending = null; show('none');
         if (r) { me.set('lunge', { ms: 380 }); requestAnimationFrame(() => zap(me, rv, rv.el)); setTimeout(() => rv.set('knockback', { ms: 380 }), 110); rivalEl.classList.add('hit'); sfx.good(); setTimeout(() => rivalEl.classList.remove('hit'), 300); g.status('Hit ' + (i + 1) + ' of ' + n); await wait(380); }
-        else { if (r === false) { me.set('lunge', { ms: 380 }); sfx.block(); requestAnimationFrame(() => meet(360)); g.say(rival + ' parried! Watch their shield.'); } else g.say('Too slow! The opening closed.'); rivalEl.classList.remove('open'); rv.set('idle'); g.status(''); return false; }
+        else { if (r === false) { me.set('lunge', { ms: 380 }); sfx.block(); requestAnimationFrame(() => meet(360)); g.say(rival + ' blocked that one! Tap a STRIKE button, not the shield.'); } else g.say('Too slow! The opening closed.'); rivalEl.classList.remove('open'); rv.set('idle'); g.status(''); return false; }
       }
       rivalEl.classList.remove('open'); g.status(''); return true;
     };
@@ -194,9 +205,10 @@ function duel(id, base) {
     await g.ready('Practice');
     g.status('Practice');
     const keepH = hearts;
+    g.say('Here comes a swing! Tap the glowing BLOCK button.');
     for (const d of ['left', 'up', 'right']) { await attack(1500, 1500, false, d); await wait(400); }
-    if (cfg.low) { g.say('A glow at the feet means a low sweep. Swipe DOWN to jump!'); await wait(900); await attack(1700, 1600, false, 'low'); await wait(400); }
-    g.say('Their guard is open! Strike a side their shield is NOT on.'); await wait(700);
+    if (cfg.low) { g.say('Watch out, a low sweep! Tap JUMP!'); await wait(900); await attack(1700, 1600, false, 'low'); await wait(400); }
+    g.say('Their guard is open! Tap a STRIKE button!'); await wait(700);
     await openings(1, 3000);
     hearts = keepH; force = 0; hitsTaken = 0; guard = cfg.guard; drawHud();
     await g.message('Ready?', 'Knock down ' + rival + "'s guard " + cfg.guard + ' times before the timer runs out. You can take 3 hits.', 'Fight!');

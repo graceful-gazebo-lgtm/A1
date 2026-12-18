@@ -748,3 +748,17 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 @keyframes duelBuzz { 0%, 100% { translate: 0 0; filter: none; } 10% { translate: -5px 2px; filter: brightness(1.7) saturate(.4) drop-shadow(0 0 12px #fff); } 20% { translate: 5px -2px; filter: brightness(1.3) sepia(.8) hue-rotate(-30deg) saturate(3); } 30% { translate: -4px 1px; filter: brightness(1.6) saturate(.5); } 45% { translate: 3px -1px; filter: brightness(1.2) sepia(.6) hue-rotate(-30deg) saturate(2.5); } 60% { translate: -2px 0; filter: brightness(1.1); } 80% { translate: 1px 0; } }
 .fighter.zapped { animation: none; }
 .fighter.zapped img { animation: duelBuzz .5s linear; }
+
+/* Duel buttons (Dec 18): one big glowing button tells you exactly where to tap */
+.duel-btn { position: absolute; z-index: 6; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 6px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #1a1400; font: 800 22px "Space Grotesk", sans-serif; cursor: pointer; touch-action: none; animation: padPulse .5s ease-in-out infinite alternate; }
+.duel-btn[hidden] { display: none; }
+.duel-btn.left { left: 300px; top: 270px; } .duel-btn.right { left: 790px; top: 270px; } .duel-btn.up { left: 540px; top: 105px; } .duel-btn.low { left: 540px; top: 545px; }
+.duel-btn .ico { width: 54px; height: 54px; background: center / contain no-repeat; }
+.duel-btn.block { background: radial-gradient(circle, #fff6b0, #ffd23f 70%); box-shadow: 0 0 34px #ffd23f, 0 0 70px rgba(255,210,63,.6); }
+.duel-btn.block .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z' fill='%231a1400'/%3E%3C/svg%3E"); }
+.duel-btn.block.low .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 4 13h5v8h6v-8h5z' fill='%231a1400'/%3E%3C/svg%3E"); }
+.duel-btn.strike { width: 130px; height: 130px; margin: -65px 0 0 -65px; color: #fff; background: radial-gradient(circle, #9fe3ff, #1f8fff 70%); box-shadow: 0 0 34px #3fa9ff, 0 0 70px rgba(63,169,255,.6); }
+.duel.dark .duel-btn.strike { background: radial-gradient(circle, #ffb3b3, #e02424 70%); box-shadow: 0 0 34px #ff3b3b, 0 0 70px rgba(255,59,59,.6); }
+.duel-btn.strike .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 2 9 13l2 2L22 4V2zM8 14l-3 3-2-1-1 1 3 3 3 3 1-1-1-2 3-3z' fill='%23fff'/%3E%3C/svg%3E"); }
+.duel-btn.strike.left { left: 370px; } .duel-btn.strike.right { left: 720px; }
+@keyframes padPulse { from { transform: scale(.94); } to { transform: scale(1.06); } }
