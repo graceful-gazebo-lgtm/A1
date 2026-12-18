@@ -232,3 +232,76 @@ img.saved { max-width: 900px; max-height: 480px; border-radius: 8px; -webkit-tou
 
 .toast { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 40; background: rgba(20,24,43,.96); border: 2px solid #f2b84b; border-radius: 18px; padding: 12px 22px; font-size: 19px; font-weight: 600; transition: opacity .4s; max-width: 900px; text-align: center; }
 .toast.out { opacity: 0; }
+
+/* ---------- depth and motion */
+.view.layered { overflow: hidden; background: #120d08; }
+.lyr { position: absolute; inset: 0; will-change: transform; }
+.lyr.bgl { inset: -34px; background-size: cover; background-position: center; }
+.lyr.fgl { pointer-events: none; }
+.fgpiece { position: absolute; object-fit: fill; filter: brightness(.55) saturate(.9) drop-shadow(0 0 18px rgba(0,0,0,.6)); }
+.fgpiece.flip { transform: scaleX(-1); }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,6,2,.55) 100%); }
+.dark-veil { inset: -40px; }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+#scene .topbar, #inv { z-index: 3; }
+.view .arrow { z-index: 3; }
+.view.enter .lyr { animation: viewIn .6s ease-out; }
+@keyframes viewIn { from { opacity: 0; scale: 1.06; } to { opacity: 1; scale: 1; } }
+/* objects idle a little, react when tapped */
+.spot { animation: idle 4.5s ease-in-out infinite; transform-origin: 50% 90%; }
+.spot.tiny { animation: none; }
+@keyframes idle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+.spot.bump { animation: bump .45s ease-out; }
+@keyframes bump { 0% { scale: 1; } 30% { scale: 1.12 .9; } 60% { scale: .95 1.06; } 100% { scale: 1; } }
+.spot:hover .emo, .spot:hover .art-img { filter: drop-shadow(0 0 10px rgba(255,210,120,.9)) drop-shadow(0 4px 4px rgba(0,0,0,.4)); }
+.spot.has-art .art-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+.spot.flame .emo, .spot.flame .art-img { animation: flick .18s infinite alternate; }
+@keyframes flick { from { scale: 1 1; filter: brightness(1) drop-shadow(0 0 14px rgba(255,170,60,.9)); } to { scale: 1.03 .97; filter: brightness(1.15) drop-shadow(0 0 22px rgba(255,190,80,1)); } }
+/* signs you can read glow softly on the wall */
+.wall-signs .glyph:not(.grey) { animation: glyphGlow 3.2s ease-in-out infinite; }
+.wall-signs .glyph:nth-child(3n) { animation-delay: -1s; } .wall-signs .glyph:nth-child(3n+1) { animation-delay: -2.1s; }
+@keyframes glyphGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,210,110,0)); } 50% { filter: drop-shadow(0 0 7px rgba(255,210,110,.95)); } }
+.glyph.newglow { animation: newGlow 1.6s ease-out 2; }
+@keyframes newGlow { 0% { filter: drop-shadow(0 0 0 #ffd36e); scale: 1; } 40% { filter: drop-shadow(0 0 16px #ffd36e); scale: 1.25; } 100% { filter: drop-shadow(0 0 0 #ffd36e); scale: 1; } }
+/* puzzle panel: rises in, glows gold when solved, tiles pop */
+.pcard { animation: rise .35s cubic-bezier(.2,1.3,.4,1); }
+@keyframes rise { from { opacity: 0; translate: 0 30px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.pcard.won { animation: won 1.2s ease-out; }
+@keyframes won { 0% { box-shadow: 0 0 0 0 rgba(242,184,75,.9); } 50% { box-shadow: 0 0 60px 18px rgba(242,184,75,.55); } 100% { box-shadow: 0 0 0 0 rgba(242,184,75,0); } }
+.key:active { animation: pop .2s; }
+@keyframes pop { 50% { scale: .88; } }
+.out .glyph, .slot .glyph { animation: drop .3s cubic-bezier(.2,1.5,.5,1); }
+@keyframes drop { from { translate: 0 -18px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .spot, .wall-signs .glyph, .pcard, .view.enter .lyr { animation: none !important; } }
+.lyr.bgl.has-art { filter: none; }
+.lyr.bgl.standin { filter: brightness(1.45) saturate(1.1); }
+.portrait .pimg { width: 100%; height: 100%; object-fit: contain; }
+.view.has-paint .wall-signs { left: 815px; top: 300px; width: 220px; background: none; padding: 0; gap: 8px; mix-blend-mode: multiply; }
+.view.has-paint .wall-signs .glyph:not(.grey) { mix-blend-mode: normal; }
+.spot.painted { background: radial-gradient(ellipse, rgba(255,220,140,.0), rgba(255,220,140,0) 70%); justify-content: flex-end; animation: none; }
+.spot.painted:active, .spot.painted.bump { background: radial-gradient(ellipse, rgba(255,220,140,.35), rgba(255,220,140,0) 70%); }
+.god-emoji.art { width: auto; height: 100px; object-fit: contain; display: block; margin: 0 auto 2px; }
+.judgehead .judge.art { width: 72px; height: 72px; object-fit: contain; }
+.view.has-paint.room-antechamber_lit .wall-signs { left: 40px; top: 110px; width: 330px; }
+#dig .view { background-size: cover; background-position: center; }
+.view.has-paint .door-slab { display: none; }
+.mcard.pic { background-size: cover; background-position: center; text-shadow: 0 2px 4px rgba(0,0,0,.8); }
+.mcard.pic.locked { filter: grayscale(.8) brightness(.7); }
+#title { background-size: cover; background-position: center; }
+.spot.painted.label-top { justify-content: flex-start; }
+.portrait .pimg.profile { object-fit: cover; object-position: 50% 8%; transform: scale(1.25); }
+#maker { background-size: cover; background-position: center; }
+#makerOut.paper { background-size: cover; background-position: center; }
+
+/* how-to-play card shown over a puzzle the first time it opens */
+.pcard { position: relative; }
+.howbtn { font-weight: 800; font-size: 22px; }
+.howto { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(12,15,30,.78); border-radius: inherit; animation: fadein .2s ease-out; }
+.howbox { width: min(640px, 88%); background: #f6e7c1; color: #3a2410; border: 4px solid #c9a46a; border-radius: 20px; padding: 22px 28px 24px; box-shadow: 0 18px 40px rgba(0,0,0,.5); text-align: left; animation: rise .35s cubic-bezier(.2,1.4,.5,1); }
+.howkicker { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #8a5a20; font-weight: 800; }
+.howbox h3 { margin: 6px 0 12px; font-size: 26px; line-height: 1.25; }
+.howbox ol { margin: 0 0 12px; padding-left: 28px; font-size: 21px; line-height: 1.45; }
+.howbox li { margin: 4px 0; }
+.howsand { margin: 4px 0; font-size: 16px; color: #6b4a22; }
+.howbox .btn.primary { display: block; margin: 16px auto 0; font-size: 22px; padding: 12px 40px; }
+@keyframes fadein { from { opacity: 0; } }

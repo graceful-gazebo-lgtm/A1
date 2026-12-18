@@ -9,6 +9,7 @@ Plain HTML, CSS and JavaScript modules. No build step. Open it from the hub, or 
 - `js/engine.js`: save data, Gems, trophies, sounds and voice, puzzle panel, sand timer, hints, journal, star screen.
 - `js/scene.js`: scenes, hotspots, inventory and chamber flow.
 - `js/chambers.js`: the four chambers and their puzzles.
+- `js/howto.js`: the "How to play" card for each puzzle (goal + steps), keyed by puzzle id. Shown the first time a puzzle opens (sand timer waits); the ? button in the puzzle bar shows it again.
 - `js/main.js`: title, dig intro, map, pause menu, Scribe School, Message Maker, explorer photo.
 - `js/art.js`: list of finished art. Anything not listed shows a placeholder.
 - `proof.html`: proof sheet of every sign, word and royal name, for checking.
@@ -23,3 +24,9 @@ Plain HTML, CSS and JavaScript modules. No build step. Open it from the hub, or 
 
 ## Hub hooks used
 `Hub.requireUnlock`, `Hub.progress` / `Hub.saveProgress('egypt', …)` (flags `hat`, `completed`, `scribe`), `Hub.addGems`, `Hub.awardTrophy`, `Hub.timerMode`, `Hub.contentUnlocked`, and the `hub:break` event pauses the game.
+
+## Test links (tester mode only)
+These only work while tester mode or unlock all is on in the hub's parent mode, so Avi's own save can't be skipped ahead.
+- `?chamber=1` to `?chamber=4` starts that chamber fresh.
+- `?puzzle=<id>` opens one puzzle, with the steps before it in that chamber already done. Ids: chamber 1 `scrollcase`, `direction`, `doorpad`; chamber 2 `fallen`, `name`, `champollion`, `boyking`; chamber 3 `count`, `ledger`, `trade`, `crew`, `lock`, `greatchest`; chamber 4 `gods`, `stars`, `judges`, `scales`, `finaldoor`.
+- `?screen=map`, `?screen=school`, `?screen=maker`.
