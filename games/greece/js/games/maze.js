@@ -1,9 +1,10 @@
 // The Labyrinth (Crete): top-down maze. Arrow buttons (or tapping a neighbouring square) move Avi.
-// Ariadne's thread trails behind him. The Minotaur patrols a fixed route; if he has a clear straight
+// Ariadne's thread trails behind him. The Minotaur patrols a fixed route, taking one step every
+// sp.step of Avi's moves (turn-based, no clock; the hourglass lets Avi wait a turn); if he has a clear straight
 // view of Avi within 4 squares, Avi is bonked back to the entrance. Mazes come from fixed seeds.
 (function () {
   function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
-  const SPEC = { 1: { w: 11, h: 7, seed: 101, step: 0.75 }, 2: { w: 13, h: 9, seed: 202, step: 0.6 }, 3: { w: 15, h: 9, seed: 303, step: 0.5 } };
+  const SPEC = { 1: { w: 11, h: 7, seed: 101, step: 3 }, 2: { w: 13, h: 9, seed: 202, step: 2 }, 3: { w: 15, h: 9, seed: 303, step: 2 } };
 
   function build(w, h, seed) {
     const r = rng(seed);
@@ -63,16 +64,17 @@
       // Patrol: back and forth between two far-apart squares in the middle of the maze
       const pa = [Math.floor(W / 2), 0], pb = [Math.floor(W / 2), H - 1];
       const route = path(cells, pa, pb); const loop = route.concat(route.slice(1, -1).reverse());
-      let me = start.slice(), thread = [start.slice()], mi = 0, seen = 0, alive = true, timer = 0, last = performance.now(), raf = 0;
+      let moves = 0, me = start.slice(), thread = [start.slice()], mi = 0, seen = 0, alive = true, timer = 0, last = performance.now(), raf = 0;
       const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;inset:0';
       let wallPat = null;
       const cv = document.createElement('canvas'); const cw = W * CS + 8, ch = H * CS + 8;
       cv.width = cw * 2; cv.height = ch * 2; cv.style.cssText = 'position:absolute;left:30px;top:50%;transform:translateY(-50%);width:' + cw + 'px;height:' + ch + 'px;touch-action:none;border-radius:12px';
       const pad = document.createElement('div');
       pad.innerHTML = '<style>.dpad{position:absolute;right:40px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,96px);grid-template-rows:repeat(3,96px);gap:8px}.dpad .btn{min-height:96px;padding:0;font-size:40px;border-radius:24px}</style>' +
-        '<div class="dpad"><span></span><button class="btn" data-d="0,-1">▲</button><span></span><button class="btn" data-d="-1,0">◀</button><span></span><button class="btn" data-d="1,0">▶</button><span></span><button class="btn" data-d="0,1">▼</button><span></span></div>';
+        '<div class="dpad"><span></span><button class="btn" data-d="0,-1">▲</button><span></span><button class="btn" data-d="-1,0">◀</button><button class="btn" id="mzWait" style="font-size:34px" title="Wait">⏳</button><button class="btn" data-d="1,0">▶</button><span></span><button class="btn" data-d="0,1">▼</button><span></span></div>';
       const msg = document.createElement('div'); msg.className = 'mg-msg'; msg.style.cssText = 'position:absolute;right:30px;top:24px;width:330px;font-size:20px';
-      msg.textContent = 'Find the exit 🚪. Stay out of the Minotaur\'s straight-line view!';
+      const baseMsg = 'Find the exit 🚪. The Minotaur takes a step every ' + sp.step + ' of your moves. Stay off his red squares! ⏳ = wait a turn.';
+      const tell = () => { if (alive === true) msg.textContent = baseMsg + '  (He moves in ' + (sp.step - moves) + ')'; };
       wrap.append(cv, pad, msg); host.append(wrap);
       const c = cv.getContext('2d'); c.scale(2, 2);
 
@@ -81,19 +83,26 @@
         me = [me[0] + dx, me[1] + dy]; ctx.sfx('step');
         const prev = thread[thread.length - 2];
         if (prev && prev[0] === me[0] && prev[1] === me[1]) thread.pop(); else thread.push(me.slice()); // re-wind thread when backtracking
-        check();
+        check(); turn();
         if (me[0] === exit[0] && me[1] === exit[1]) {
           alive = 'won'; ctx.sfx('good'); msg.textContent = 'You found the way out!';
           setTimeout(() => { if (!alive) return; if (seen === 0) ctx.trophy('thread_runner'); ctx.done({ perfect: seen === 0 }); }, 1200);
         }
       }
+      function turn() { // after each of Avi's moves (or a wait), the Minotaur may take a step
+        if (alive !== true) return;
+        moves++; if (moves >= sp.step) { moves = 0; mi = (mi + 1) % loop.length; check(); }
+        tell();
+      }
       function check() {
         if (alive !== true) return;
         if (sees(cells, loop[mi], me) || (loop[mi][0] === me[0] && loop[mi][1] === me[1])) {
           seen++; ctx.sfx('moo'); ctx.bonk('MOOO-RRR! He saw you! Back to the entrance.');
-          me = start.slice(); thread = [start.slice()];
+          me = start.slice(); thread = [start.slice()]; moves = 0;
         }
       }
+      pad.querySelector('#mzWait').addEventListener('pointerdown', () => { if (alive !== true) return; ctx.sfx('tap'); turn(); });
+      tell();
       pad.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('pointerdown', () => { if (alive !== true) return; const [dx, dy] = b.dataset.d.split(',').map(Number); move(dx, dy); }));
       cv.addEventListener('pointerdown', (e) => {
         if (alive !== true) return;
@@ -140,8 +149,7 @@
         if (!alive) return;
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         const ts = ctx.timeScale === 0 ? 0.5 : ctx.timeScale;
-        if (alive === true && !G.paused) { timer += dt * ts; if (timer > sp.step) { timer = 0; mi = (mi + 1) % loop.length; check(); } }
-        draw(); raf = requestAnimationFrame(frame);
+                draw(); raf = requestAnimationFrame(frame);
       }
       ctx.setHint(() => {
         const p = path(cells, me, exit); if (p.length < 2) return;

@@ -1,4 +1,4 @@
-// Circe's potion lab (Aeaea). Part 1: a 3x3 logic grid (which fisherman drank which potion).
+// Circe's potion lab (Aeaea). Part 1: logic puzzle, drag each potion onto the fisherman who drank it.
 // Part 2: pour the cure with vials of 100, 10 and 1 drops to hit an exact number (place value).
 (function () {
   const NAMES = ['Nikos', 'Dimitra', 'Petros', 'Eleni', 'Yannis', 'Sofia'];
@@ -56,36 +56,71 @@
         '</style>';
       host.append(wrap);
       let alive = true, wrongChecks = 0;
-      // ----- Part 1 -----
+      // ----- Part 1 ----- (Dec 17, Julian: drag each potion onto the fisherman who drank it)
       const grid = document.createElement('div'); grid.className = 'cg';
-      const marks = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; // 0 blank, 1 ✗, 2 ✓
-      grid.innerHTML = '<div class="mg-msg" style="font-size:21px">Who drank which potion?</div><table><tr><th></th>' + P.pots.map((p) => '<th class="pot">' + (G.art.url('greece_potion_' + p.n) ? '<img src="' + G.art.url('greece_potion_' + p.n) + '" alt="' + p.n + '" style="height:62px;display:block;margin:auto"><small style="font-size:14px">' + p.n + '</small>' : p.e) + '</th>').join('') + '</tr>' +
-        P.people.map((n, i) => '<tr><th>' + n + '</th>' + [0, 1, 2].map((j) => '<td class="cell" data-i="' + i + '" data-j="' + j + '"></td>').join('') + '</tr>').join('') + '</table>';
+      const placed = [-1, -1, -1]; // placed[i] = pot index in fisherman i's box
+      const potHtml = (j) => { const u = G.art.url('greece_potion_' + P.pots[j].n); return '<div class="potd" data-j="' + j + '">' + (u ? '<img src="' + u + '" alt="" draggable="false">' : '<span>' + P.pots[j].e + '</span>') + '<small>' + P.pots[j].n + '</small></div>'; };
+      grid.innerHTML = '<style>.cg .shelf{display:flex;justify-content:center;gap:18px;min-height:118px;padding:6px;border-radius:14px;background:rgba(122,79,160,.25);margin:8px 0 12px}' +
+        '.potd{width:96px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.potd img{height:86px;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}.potd span{font-size:60px}.potd small{font:700 15px "Space Grotesk",sans-serif;color:#e8dcff}' +
+        '.potd.sel{outline:4px solid #ffd166;border-radius:12px}.potd.drag{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) scale(1.15)}' +
+        '.fish{display:flex;align-items:center;gap:14px;margin:8px 0}.fish b{width:120px;text-align:right;font:700 22px "Space Grotesk",sans-serif}.slot{width:120px;height:118px;border:3px dashed #8a6ac8;border-radius:14px;background:#2a2346;display:flex;align-items:center;justify-content:center}.slot.hot{border-color:#ffd166;background:#3a2f5e}.slot .potd{height:110px}.fish i{font:400 17px Literata,Georgia,serif;color:#cfc3ea}</style>' +
+        '<div class="mg-msg" style="font-size:20px">Drag each potion onto the fisherman who drank it.</div>' +
+        '<div class="shelf" id="shelf"></div>' +
+        P.people.map((n, i) => '<div class="fish"><b>' + n + '</b><div class="slot" data-i="' + i + '"></div><i>drank this one</i></div>').join('');
       const check = document.createElement('button'); check.className = 'btn primary'; check.textContent = 'Check my answer'; check.style.cssText = 'display:flex;margin:6px auto 0';
       grid.append(check);
       const clues = document.createElement('div'); clues.className = 'clues';
-      clues.innerHTML = '<h3>The fishermen\'s oinks, translated:</h3><ul>' + P.clues.map((c) => '<li>' + c.text + '</li>').join('') + '<li>Each fisherman drank exactly one potion, and each potion was drunk by exactly one fisherman.</li></ul>';
+      clues.innerHTML = '<h3>The fishermen\'s oinks, translated:</h3><ul>' + P.clues.map((c) => '<li>' + c.text + '</li>').join('') + '<li>Each fisherman drank exactly one potion.</li></ul>';
       wrap.append(grid, clues);
-      grid.querySelectorAll('td.cell').forEach((td) => td.addEventListener('click', () => {
-        const i = +td.dataset.i, j = +td.dataset.j;
-        marks[i][j] = (marks[i][j] + 1) % 3; ctx.sfx('tap');
-        td.textContent = ['', '✗', '✓'][marks[i][j]]; td.style.color = marks[i][j] === 2 ? '#7fe0a0' : '#ff9a8a';
-      }));
+      const shelf = grid.querySelector('#shelf'), slots = [...grid.querySelectorAll('.slot')];
+      let sel = -1;
+      function render() {
+        shelf.innerHTML = [0, 1, 2].filter((j) => !placed.includes(j)).map(potHtml).join('');
+        slots.forEach((sl, i) => { sl.innerHTML = placed[i] >= 0 ? potHtml(placed[i]) : ''; });
+        grid.querySelectorAll('.potd').forEach((el) => { el.classList.toggle('sel', +el.dataset.j === sel); el.addEventListener('pointerdown', grab); });
+      }
+      function put(j, i) { // i = fisherman, or -1 for the shelf
+        const from = placed.indexOf(j);
+        if (i >= 0) { const there = placed[i]; placed[i] = j; if (from >= 0 && from !== i) placed[from] = there; }
+        else if (from >= 0) placed[from] = -1;
+        ctx.sfx('tap'); sel = -1; render();
+      }
+      function slotAt(x, y) { const el = document.elementFromPoint(x, y); const sl = el && el.closest('.slot'); return sl ? +sl.dataset.i : el && el.closest('#shelf') ? -1 : null; }
+      function grab(e) {
+        if (!alive) return;
+        e.preventDefault();
+        const j = +e.currentTarget.dataset.j, sx = e.clientX, sy = e.clientY;
+        let ghost = null;
+        const mv = (ev) => {
+          if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { ghost = document.createElement('div'); ghost.innerHTML = potHtml(j); ghost = ghost.firstChild; ghost.classList.add('drag'); document.body.append(ghost); }
+          if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; const t = slotAt(ev.clientX, ev.clientY); slots.forEach((sl, i) => sl.classList.toggle('hot', i === t)); }
+        };
+        const up = (ev) => {
+          window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+          slots.forEach((sl) => sl.classList.remove('hot'));
+          if (ghost) { ghost.remove(); const t = slotAt(ev.clientX, ev.clientY); if (t !== null) put(j, t); }
+          else { sel = sel === j ? -1 : j; ctx.sfx('tap'); render(); } // tap to pick up, then tap a box
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      }
+      slots.forEach((sl, i) => sl.addEventListener('click', () => { if (sel >= 0) put(sel, i); }));
+      render();
       check.onclick = () => {
-        const ok = [0, 1, 2].every((i) => marks[i][P.sol[i]] === 2 && [0, 1, 2].filter((j) => marks[i][j] === 2).length === 1);
+        if (placed.includes(-1)) { ctx.sfx('bad'); grid.querySelector('.mg-msg').textContent = 'Give every fisherman one potion first.'; return; }
+        const ok = [0, 1, 2].every((i) => placed[i] === P.sol[i]);
         if (ok) { ctx.sfx('good'); grid.querySelector('.mg-msg').textContent = 'Solved! The ' + P.pots[P.sol[P.pig]].n + ' potion turned ' + P.people[P.pig] + ' into a pig!'; setTimeout(() => alive && part2(), 1800); }
-        else { wrongChecks++; ctx.sfx('bad'); grid.querySelector('.mg-msg').textContent = 'Not yet. Put one ✓ in each row, and check every clue.'; }
+        else {
+          wrongChecks++; ctx.sfx('bad');
+          const bad = P.clues.find((c) => !c.test(placed));
+          grid.querySelector('.mg-msg').textContent = bad ? 'Not yet. This clue doesn\'t fit: "' + bad.text + '"' : 'Not yet. Check every clue again.';
+        }
       };
       ctx.setHint(() => {
-        // reveal one correct ✗ or ✓ the player hasn't marked
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-          const want = P.sol[i] === j ? 2 : 1;
-          if (marks[i][j] !== want) {
-            marks[i][j] = want; const td = grid.querySelector('td[data-i="' + i + '"][data-j="' + j + '"]');
-            td.textContent = want === 2 ? '✓' : '✗'; td.style.color = want === 2 ? '#7fe0a0' : '#ff9a8a';
-            ctx.toast(P.people[i] + (want === 2 ? ' DID drink ' : ' did NOT drink ') + 'the ' + P.pots[j].n + ' potion.'); return;
-          }
-        }
+        // put one potion in its right place
+        const i = [0, 1, 2].find((k) => placed[k] !== P.sol[k]);
+        if (i === undefined) return;
+        put(P.sol[i], i);
+        ctx.toast(P.people[i] + ' drank the ' + P.pots[P.sol[i]].n + ' potion.');
       });
       // ----- Part 2 -----
       function part2() {
