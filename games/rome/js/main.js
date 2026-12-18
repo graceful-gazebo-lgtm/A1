@@ -380,7 +380,7 @@ async function runRace(ev, targets) {
   const width = quad ? 2.4 : 2.0, n = quad ? 4 : 2;
   const rivals = (ev.rivals || []).map((id, i) => {
     const def = D.RIVALS[id], steady = ev.type === 'lesson';
-    const base = steady ? st.base * 1.02 : D.rivalBase(ev.arena, def.skill, st.base);
+    const base = steady ? st.base * 1.02 : D.rivalBase(ev.arena, def.skill, st.base) * D.tough(ev);
     return { id, base, staMax: 6, lat: 6, han: 3, width, lane: i + 1, skill: def.skill, steady };
   });
   const isTimed = ev.type === 'trial' || (ev.goal && ev.goal.kind === 'time');
