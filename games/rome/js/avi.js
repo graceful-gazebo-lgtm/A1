@@ -1,4 +1,4 @@
-// Avi drives: the hub's 3D model (models/avi.glb) restyled to fit the race (decision R40).
+// Avi drives: the hub's 3D model (models/avi/, see aviParts.js) restyled to fit the race (decision R40).
 // Matte materials like the rest of the arena, charioteer tunic, a leather helmet, arms out holding the reins.
 // If the model can't load, the caller falls back to a simple cartoon driver.
 import * as THREE from '../../../vendor/three.module.min.js';
@@ -6,24 +6,26 @@ import { GLTFLoader } from '../../../vendor/GLTFLoader.js';
 import { DRACOLoader } from '../../../vendor/DRACOLoader.js';
 import * as G from './glbmodels.js';
 import { hasMaskTint, setMaskTint } from '../../../avatarTint.js';
+import { loadAvi, aviUrl, attachAviPart, AVI_BOX } from '../../../aviParts.js';
 
 const ROOT = new URL('../../../', import.meta.url).href;
-let cache = null;
-function load() {
-  if (!cache) {
-    const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(ROOT + 'vendor/draco/'));
-    cache = loader.loadAsync(ROOT + 'models/avi.glb');
-  }
-  return cache;
+// Only the parts the race shows are downloaded: the core, the charioteer tunic, and the laurel crown once he has won it.
+let cache = null, laurelCache = null, loader = null;
+function load(laurel) {
+  if (!loader) loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(ROOT + 'vendor/draco/'));
+  if (!cache) { cache = loadAvi(loader, ROOT, ['body_roman']); cache.catch(() => { cache = null; }); }
+  if (!laurel) return cache;
+  if (!laurelCache) laurelCache = cache.then((gltf) => loader.loadAsync(aviUrl(ROOT, 'hat_laurel')).then((h) => { attachAviPart(gltf.scene, h.scene); gltf.scene.updateMatrixWorld(true); return gltf; }, () => gltf));
+  return laurelCache;
 }
 
 // Returns {group, tick(dt, lean, bounce, urge), cheer()} or null.
 export async function buildAviDriver(opts = {}) {
   try { await G.preloadProps(['helmet']); } catch (e) { /* plain helmet instead */ }
   let gltf;
-  try { gltf = await load(); } catch (e) { return null; }
+  try { gltf = await load(!!opts.laurel); } catch (e) { return null; }
   const sc = gltf.scene.clone ? cloneSkinned(gltf.scene) : gltf.scene;
-  const box0 = new THREE.Box3().setFromObject(gltf.scene);
+  const box0 = new THREE.Box3(new THREE.Vector3(...AVI_BOX.min), new THREE.Vector3(...AVI_BOX.max)); // whole-model rest bounds, as when it was one file
   const H = box0.max.y - box0.min.y || 1.25;
   const tunic = new THREE.Color(opts.tunic || '#c43c2c');
   sc.traverse((o) => {

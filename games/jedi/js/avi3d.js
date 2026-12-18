@@ -22,14 +22,15 @@ export async function createJediAvi(canvas, opts = {}) {
   const rim = new THREE.DirectionalLight(opts.side === 'dark' ? 0xff7a7a : 0x9ec5ff, 1.4); rim.position.set(-3, 3, -2); scene.add(rim);
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 30);
 
-  let gltf;
+  let gltf, loadAvi, AVI_BOX;
   try {
     const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(ROOT + 'vendor/draco/'));
-    gltf = await loader.loadAsync(ROOT + 'models/avi.glb');
+    ({ loadAvi, AVI_BOX } = await import(ROOT + 'aviParts.js'));
+    gltf = await loadAvi(loader, ROOT, ['body_jedi']); // the core plus the Jedi robes only
   } catch (e) { renderer.dispose(); return null; }
 
   const sc = gltf.scene;
-  const box0 = new THREE.Box3().setFromObject(sc);
+  const box0 = new THREE.Box3(new THREE.Vector3(...AVI_BOX.min), new THREE.Vector3(...AVI_BOX.max)); // whole-model rest bounds, as when it was one file
   const H = box0.max.y - box0.min.y || 1.25;
   const holder = new THREE.Group(); holder.add(sc); scene.add(holder);
   const back = opts.view === 'back';
