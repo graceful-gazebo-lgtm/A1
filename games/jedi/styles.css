@@ -128,10 +128,18 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .mg-status { font: 600 20px "Space Grotesk"; color: var(--quiet); }
 .mg-hint { min-height: 52px; }
 .mg-area { position: absolute; left: 0; right: 0; top: 84px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.mg-card { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(8,10,20,.72); }
+.mg-card { position: absolute; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: rgba(8,10,20,.72); }
 .mg-card[hidden] { display: none; }
-.mg-card .panel { max-width: 640px; text-align: center; }
-.mg-card .how { font-size: 22px; line-height: 1.45; color: var(--quiet); margin: 12px 0 26px; }
+.mg-card .panel { max-width: 780px; max-height: 760px; overflow-y: auto; text-align: center; }
+.mg-card .how { font-size: 21px; line-height: 1.4; color: var(--quiet); margin: 12px 0 24px; text-align: left; }
+.mg-card .how .lead { margin: 0 0 12px; color: #fff; font-size: 22px; text-align: center; }
+.mg-card .how .goal { margin: 0 0 14px; padding: 8px 14px; border-radius: 10px; background: rgba(108,196,255,.14); color: #fff; text-align: center; }
+.mg.dark .mg-card .how .goal { background: rgba(255,90,90,.14); }
+.mg-card .how h3 { margin: 0 0 6px; font: 700 16px "Space Grotesk", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--quiet); }
+.mg-card .how ul { margin: 0; padding: 0; list-style: none; }
+.mg-card .how li { position: relative; padding-left: 30px; margin: 0 0 8px; }
+.mg-card .how li::before { content: ''; position: absolute; left: 6px; top: .5em; width: 10px; height: 10px; border-radius: 50%; background: #6cc4ff; box-shadow: 0 0 8px #6cc4ff; }
+.mg.dark .mg-card .how li::before { background: #ff5a5a; box-shadow: 0 0 8px #ff5a5a; }
 .mg-card .go { min-width: 260px; font-size: 24px; }
 .mg-bubble { pointer-events: none; position: absolute; left: 28px; bottom: 24px; max-width: 620px; z-index: 6; padding: 14px 20px; border-radius: 18px; background: #fff; color: #1a1d2b; font: 600 19px Inter; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 .mg-bubble[hidden] { display: none; }

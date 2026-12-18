@@ -25,19 +25,63 @@ function addScene(root, id, side) {
   window.addEventListener('deviceorientation', tilt);
 }
 
+// What winning means, shown as a "Goal" line on each trial's intro card.
+const GOALS = {
+  catch_scrap: 'Catch at least 40 of the 55 falling pieces.',
+  saber_drills: 'Block the bolts and get through every round.',
+  blaster_deflect: 'Block the bolts and get through every round.',
+  duel: 'Knock your rival\'s guard bar down to zero before you run out of hearts or time.',
+  bridge_stones: (d) => d ? 'Make a path of stepping stones across the lava and reach the far side.' : 'Fill the gaps in the bridge and walk across to the far side.',
+  drifting_gate: 'Fill the gaps with floating blocks and reach the gate.',
+  calm_mind: 'Set the stone down gently on the stand.',
+  focus_fire: 'Set the stone down gently on the stand.',
+  mirror_cave: 'Set your crystal down gently on the mirror stand.',
+  logic: 'Use every clue to work out where each thing goes.',
+  crystal_call: 'Play back every tune, right to the last round.',
+  echo_lock: 'Play back every tune, right to the last round.',
+  riddles_tolla: 'Answer all of Tolla\'s riddles.',
+  scroll_index: 'Put every scroll in order, smallest number first.',
+  bargain_brixx: 'Work out every price so Brixx cannot trick you.',
+  guard_trick: 'Find the answer that fools the droid without breaking a rule.',
+  hyperspace: 'Find every missing number to plot the jump.',
+  guardian: 'Answer all of the Guardian\'s questions.',
+  crystal_pick: 'Choose the crystal for your lightsaber.',
+  workshop: 'Build your lightsaber, then tap Done.',
+  market_chase: 'Keep up the chase all the way to the end.',
+  starship: (d) => d ? 'Stun the Rebel fighters, then disable the boss ship.' : 'Keep the convoy safe, then stop the rival ship.',
+  sentinels: 'Topple every crystal sentinel.'
+};
+function goalFor(id, side) {
+  const key = id in GOALS ? id : /^duel_/.test(id) ? 'duel' : /^logic_/.test(id) ? 'logic' : /^sentinels_/.test(id) ? 'sentinels' : null;
+  const g = key && GOALS[key]; return typeof g === 'function' ? g(side === 'dark') : g;
+}
+
+// The intro card: the first sentence sets the scene, the rest become a short "How to play" list.
+function rulesCard(how, goal) {
+  const parts = String(how || '').split(/(?<=[.!?])\s+(?=[A-Z"'])/).map((x) => x.trim()).filter(Boolean);
+  const lead = document.createElement('p'); lead.className = 'lead'; lead.textContent = parts.shift() || '';
+  const out = [lead];
+  if (goal) { const gl = document.createElement('p'); gl.className = 'goal'; gl.innerHTML = '<b>Goal:</b> '; gl.append(goal); out.push(gl); }
+  if (!parts.length) return out;
+  const h = document.createElement('h3'); h.textContent = 'How to play';
+  const ul = document.createElement('ul');
+  parts.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  return out.concat([h, ul]);
+}
+
 export function shell(host, opts) {
   host.innerHTML =
     '<div class="mg ' + (opts.side === 'dark' ? 'dark' : 'light') + '">' +
     '<div class="mg-head"><h2></h2><div class="mg-status"></div><button class="btn ghost mg-hint" hidden>Hint</button></div>' +
     '<div class="mg-area"></div>' +
-    '<div class="mg-card"><div class="panel"><h2 class="t"></h2><p class="how"></p><button class="btn primary go">Start</button></div></div>' +
+    '<div class="mg-card"><div class="panel"><h2 class="t"></h2><div class="how"></div><button class="btn primary go">Start</button></div></div>' +
     '<div class="mg-bubble" hidden></div>' +
     '</div>';
   const root = host.firstElementChild;
   addScene(root, host.dataset.mg, opts.side);
   root.querySelector('.mg-head h2').textContent = opts.title;
   root.querySelector('.mg-card .t').textContent = opts.title;
-  root.querySelector('.mg-card .how').textContent = opts.how;
+  root.querySelector('.mg-card .how').replaceChildren(...rulesCard(opts.how, opts.goal || goalFor(host.dataset.mg || '', opts.side)));
   const area = root.querySelector('.mg-area');
   const card = root.querySelector('.mg-card');
   const status = root.querySelector('.mg-status');
