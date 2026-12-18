@@ -101,7 +101,7 @@ function stripeFor(hex) {
 }
 const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
-const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb' };
+const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb', sunglasses: 'models/acc_sunglasses.glb' }; // sunglasses: face accessory, same model space as the hats
 const hatCache = {};
 function loadHat(id) {
   if (!hatCache[id]) hatCache[id] = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(BASE + 'vendor/draco/')).loadAsync(BASE + GLB_HATS[id]).catch((e) => { console.warn('hat model', id, e); return null; });
@@ -250,6 +250,15 @@ export function createAvatarView(canvas, params, opts = {}) {
         if (want === 'jedi_hood') hat.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.userData.tintMask = 1; o.material.userData.shadeGain = HOOD_GAIN; } });
         m.headBone.add(hat); m.glbHat = hat;
         tintHood();
+      });
+    }
+    if (m.glbGlasses) { m.glbGlasses.parent && m.glbGlasses.parent.remove(m.glbGlasses); m.glbGlasses = null; }
+    if (current.acc && current.acc.glasses && m.headBone && m.hatRestLocal) {
+      loadHat('sunglasses').then((g) => {
+        if (!g || token !== accToken || !alive) return;
+        m.hatRestLocal.decompose(g.position, g.quaternion, g.scale);
+        g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+        m.headBone.add(g); m.glbGlasses = g;
       });
     }
     const acc = current.acc || {};

@@ -31,6 +31,7 @@ window.HUB_CATALOG = {
   accessories: [
     { id: 'acc:saber', name: 'My lightsaber (belt)', slot: 'saber', earn: { game: 'jedi', flag: 'saber', how: 'Build your saber in Jedi Trials' } },
     { id: 'acc:faction_cape', name: 'Faction cape', slot: 'cape', earn: { game: 'rome', flag: 'circuit2Cup', how: 'Win the Circuit 2 cup' }, placeholder: true },
+    { id: 'acc:sunglasses', name: 'Sunglasses', slot: 'glasses', price: 25 },
     { id: 'acc:scribe_palette', name: "Scribe's palette", slot: 'palette', earn: { game: 'egypt', flag: 'completed', how: 'Escape the Tomb of the Scribe' }, placeholder: true }
   ],
   titles: [

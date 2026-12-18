@@ -21,7 +21,7 @@ export function avatarLook() {
   Object.keys(look.acc).forEach((k) => { if (look.acc[k] && !Hub.has('acc:' + accId(k))) look.acc[k] = false; });
   return look;
 }
-const accId = (slot) => ({ saber: 'saber', cape: 'faction_cape', palette: 'scribe_palette' }[slot]);
+const accId = (slot) => ({ saber: 'saber', cape: 'faction_cape', palette: 'scribe_palette', glasses: 'sunglasses' }[slot]);
 export function avatarParams(look) {
   look = look || avatarLook();
   const o = C().outfits.find((x) => x.id === look.outfit) || C().outfits[0];
@@ -31,7 +31,7 @@ export function avatarParams(look) {
     outfit: o.body,
     outfitColor: o.fixedColor ? o.tint : (look.outfitColor !== '#ffffff' ? look.outfitColor : (o.tint || '#ffffff')),
     hat: h.model, hatColor: h.id === 'hat:cap' ? '#ffffff' : look.hatColor,
-    acc: {},
+    acc: { glasses: !!(look.acc && look.acc.glasses && Hub.has('acc:sunglasses')) },
     saber: Hub.saber(),
     capeColor: rome.factionColor || Hub.stable().paint || '#c43c2c'
   };
@@ -248,7 +248,7 @@ function boatCanvas(boat, w, opts = {}) {
 
 export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, msgEl, onAvatarChange }) {
   let tab = 'outfits', look = avatarLook(), armed = null, armTimer = 0;
-  const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Title'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
+  const TABS = [['outfits', 'Outfits'], ['hats', 'Hats'], ['extras', 'Extras'], ['saber', 'Lightsaber'], ['jedi', 'Jedi gear'], ['boat', 'Boat'], ['stable', 'Stable']];
 
   function say(text) { msgEl.textContent = text; clearTimeout(say.t); say.t = setTimeout(() => { msgEl.textContent = ''; }, 3500); }
   function paintGems() { gemsEl.innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; }
@@ -305,6 +305,9 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     },
     extras() {
       // 'Wear with any outfit' accessories removed (Julian, Dec 10: they looked bad on every outfit)
+      // Sunglasses: the one wear-with-anything item Julian asked for (Dec 18), fitted to Avi's face
+      section('Glasses', [tile({ name: 'No glasses', equipped: !look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: false }) }) }),
+        tile({ key: 'acc:sunglasses', name: 'Sunglasses', equipped: !!look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: true }) }) })]);
       section('Title on your badge', [tile({ name: 'No title', equipped: !look.title, onEquip: () => setLook({ title: null }) })].concat(C().titles.map((t) => tile({ key: t.id, name: t.name, equipped: look.title === t.id, onEquip: () => setLook({ title: t.id }) }))));
     },
     saber() {
