@@ -57,7 +57,8 @@ export const REL = { village: [0.84, 0.93], alexandria: [0.85, 0.94], antioch: [
 export const ANCHOR = { village: 16.6, alexandria: 17.3, antioch: 18.2, rome: 19.0 };
 // Julian, Dec 18: too easy to win with Urge. From the Village Cup on the rivals run a little faster (medium at the
 // Village Cup, a bit harder after). Losing still eases them 3% a time (sim help), so Avi cannot get stuck.
-export const TOUGH = { village: 1.06, alexandria: 1.05, antioch: 1.04, rome: 1.03 };
+// Later the same day: the old Alexandria level is about right for the Village Cup, and Alexandria itself only just slightly up.
+export const TOUGH = { village: 1.035, alexandria: 1.02, antioch: 1.03, rome: 1.03 };
 export const tough = (ev) => (ev.type === 'lesson' || ev.id === 'legend' || ev.id === 'free' || (ev.arena === 'village' && ev.id !== 'v4')) ? 1 : TOUGH[ev.arena] || 1;
 export function rivalBase(arena, skill, playerBase) {
   const [a, b] = REL[arena], rel = a + (b - a) * skill;
