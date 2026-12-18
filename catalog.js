@@ -54,7 +54,7 @@ window.HUB_CATALOG = {
   },
   jediGear: {
     robes: [['robe_light_1', 'Starlight travel robe', 'light', 50], ['robe_light_2', 'White and gold robe', 'light', 50], ['robe_dark_1', 'Crimson shadow cloak', 'dark', 50], ['robe_dark_2', 'Silver nebula robe', 'dark', 50]],
-    sidekick: [['party_hat', 'Party hat', 15], ['bow_tie', 'Bow tie', 15], ['sunglasses', 'Sunglasses', 15], ['propeller', 'Propeller cap', 15], ['chef_hat', 'Chef hat', 15], ['tiny_cape', 'Tiny cape', 15]]
+    sidekick: [['party_hat', 'Party hat', 15], ['bow_tie', 'Bow tie', 15], ['propeller', 'Propeller cap', 15], ['chef_hat', 'Chef hat', 15], ['tiny_cape', 'Tiny cape', 15]]
   },
 
   // ---------- Voyage of the Gods ----------
