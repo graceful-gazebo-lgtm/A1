@@ -150,13 +150,31 @@ export function stableSVG(st) {
     <text x="350" y="130" font-size="22" font-family="Space Grotesk, sans-serif" fill="#3a2414">Level ${st.chariotLevel}</text>
     <text x="20" y="345" font-size="13" fill="#3a2414aa" font-family="Inter, sans-serif">Placeholder drawing: race models come with the chariot game</text></svg>`;
 }
+// Tibbo and Hex with their accessory: the game's own busts and accessory art (placed as in games/jedi/js/art.js ACCESSORIES)
+const SIDEKICK_ACC = {
+  party_hat: [1, { tibbo: [0.5, 0.2, 0.26, 'b'], hex: [0.44, 0.27, 0.24, 'b'] }, 240 / 407],
+  bow_tie: [2, { tibbo: [0.5, 0.74, 0.32, 'c'], hex: [0.45, 0.7, 0.3, 'c'] }, 289 / 171],
+  sunglasses: [3, { tibbo: [0.5, 0.47, 0.62, 'c'], hex: [0.45, 0.48, 0.5, 'c'] }, 349 / 153],
+  propeller: [4, { tibbo: [0.5, 0.22, 0.4, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }, 309 / 286],
+  chef_hat: [5, { tibbo: [0.5, 0.22, 0.42, 'b'], hex: [0.45, 0.28, 0.42, 'b'] }, 350 / 347],
+  tiny_cape: [6, { tibbo: [0.5, 0.86, 0.75, 'c'], hex: [0.45, 0.62, 0.55, 'c'] }, 388 / 304]
+};
+const JEDI_ART = 'games/jedi/assets/final/';
+const accImg = (key) => SIDEKICK_ACC[key] ? JEDI_ART + 'jedi_prop_sidekickhat' + SIDEKICK_ACC[key][0] + '.webp' : null;
 function jediSVG(g) {
-  const acc = { party_hat: '<path d="M0 -70 l18 40 h-36z" fill="#ff6bd5"/>', bow_tie: '<path d="M-16 20 l16 8 l16 -8 v16 l-16 -8 l-16 8z" fill="#c43c2c"/>', sunglasses: '<rect x="-26" y="-14" width="22" height="12" rx="4" fill="#111"/><rect x="4" y="-14" width="22" height="12" rx="4" fill="#111"/>', propeller: '<path d="M-20 -46 h40" stroke="#3fa9ff" stroke-width="5"/><rect x="-3" y="-46" width="6" height="14" fill="#c43c2c"/>', chef_hat: '<ellipse cx="0" cy="-52" rx="22" ry="16" fill="#fff"/><rect x="-14" y="-42" width="28" height="12" fill="#fff"/>', tiny_cape: '<path d="M-24 10 l-14 46 h76 l-14 -46z" fill="#7b4bc4"/>' };
-  const tibbo = `<g transform="translate(170 210)"><circle r="40" fill="#c9a46a"/><circle cx="-14" cy="-6" r="7" fill="#111"/><circle cx="14" cy="-6" r="7" fill="#111"/><path d="M-30 -30 l-14 -24 M30 -30 l14 -24" stroke="#c9a46a" stroke-width="8"/>${acc[g.tibbo] || ''}</g>`;
-  const hex = `<g transform="translate(420 200)"><circle r="36" fill="#3a3c44"/><circle r="14" fill="#ff3b3b"/><path d="M-30 30 l-10 30 M30 30 l10 30 M0 36 v34" stroke="#3a3c44" stroke-width="5"/>${acc[g.hex] || ''}</g>`;
-  return `<svg viewBox="0 0 600 360" width="100%" role="img" aria-label="Sidekicks preview"><rect width="600" height="360" fill="#1a1f38"/>${tibbo}${hex}
-    <text x="170" y="300" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Tibbo</text><text x="420" y="300" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Hex</text>
-    <text x="20" y="345" font-size="13" fill="#ffffff88" font-family="Inter, sans-serif">Placeholder drawing: Jedi Trials art goes here</text></svg>`;
+  const one = (who, cx, aspect) => {
+    const h = 260, w = h * aspect, x = cx - w / 2, y = 40;
+    let acc = '';
+    const spec = SIDEKICK_ACC[g[who]];
+    if (spec) {
+      const p = spec[1][who], aw = p[2] * w, ah = aw / spec[2];
+      const ax = x + p[0] * w - aw / 2, ay = y + p[1] * h - (p[3] === 'b' ? ah : ah / 2);
+      acc = `<image href="${accImg(g[who])}" x="${ax}" y="${ay}" width="${aw}" height="${ah}"/>`;
+    }
+    return `<image href="${JEDI_ART}jedi_char_${who}_bust_happy.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>${acc}`;
+  };
+  return `<svg viewBox="0 0 600 360" width="100%" role="img" aria-label="Sidekicks preview"><rect width="600" height="360" fill="#1a1f38"/>${one('tibbo', 170, 251 / 292)}${one('hex', 420, 273 / 311)}
+    <text x="170" y="335" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Tibbo</text><text x="420" y="335" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Hex</text></svg>`;
 }
 
 // ---------- the wardrobe controller ----------
@@ -297,7 +315,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     jedi() {
       const g = Hub.jediGear(), c = C().jediGear;
       section('Robes for your Jedi Trials hero', c.robes.map((r) => tile({ key: 'robe:' + r[0], img: 'art/robes/' + r[0] + '.png', name: r[1], sub: r[2] === 'light' ? 'Light side' : 'Dark side', equipped: g[r[2] === 'light' ? 'robeLight' : 'robeDark'] === r[0], onEquip: () => Hub.setWardrobe('jedi', { [r[2] === 'light' ? 'robeLight' : 'robeDark']: r[0] }) })));
-      ['tibbo', 'hex'].forEach((who) => section((who === 'tibbo' ? 'Tibbo' : 'Hex') + "'s accessory", [tile({ name: 'Nothing', equipped: !g[who], onEquip: () => Hub.setWardrobe('jedi', { [who]: null }) })].concat(c.sidekick.map((a) => tile({ key: 'sidekick:' + a[0], name: a[1], sub: 'One purchase works for both', equipped: g[who] === a[0], onEquip: () => Hub.setWardrobe('jedi', { [who]: a[0] }) })))));
+      ['tibbo', 'hex'].forEach((who) => section((who === 'tibbo' ? 'Tibbo' : 'Hex') + "'s accessory", [tile({ name: 'Nothing', equipped: !g[who], onEquip: () => Hub.setWardrobe('jedi', { [who]: null }) })].concat(c.sidekick.map((a) => tile({ key: 'sidekick:' + a[0], name: a[1], sub: 'One purchase works for both', img: accImg(a[0]), equipped: g[who] === a[0], onEquip: () => Hub.setWardrobe('jedi', { [who]: a[0] }) })))));
       const jg = Hub.jediGear(), bust = (id, label) => `<figure><img src="art/robes/${id || 'robe_light_1'}.png" alt=""><figcaption>${label}</figcaption></figure>`;
       preview2d.innerHTML = `<div class="jedi-prev"><div class="busts">${bust(jg.robeLight, 'Light side')}${bust(jg.robeDark || 'robe_dark_1', 'Dark side')}</div>${jediSVG(jg)}</div>`;
     },
