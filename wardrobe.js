@@ -68,7 +68,28 @@ async function saber3dPreview(host, params) {
 }
 
 // 3D Stable preview: the real chariot and horses from the chariot game, in front of the painted stable yard.
-let st3 = null, stReq = 0;
+let st3 = null, stReq = 0, stFeature = null;
+// Portraits of each market horse for the shop tiles, drawn once from the real 3D model in its own coat.
+const horseThumb = {}; let thumbsJob = null;
+function horseThumbs(ids) {
+  if (thumbsJob) return thumbsJob;
+  return (thumbsJob = (async () => {
+    const [THREE, G, D] = await Promise.all([import('./vendor/three.module.min.js'), import('./games/rome/js/glbmodels.js'), import('./games/rome/js/data.js')]);
+    const cv = document.createElement('canvas'); cv.width = 360; cv.height = 300;
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 1.6)); const k = new THREE.DirectionalLight(0xfff0d8, 2.2); k.position.set(4, 6, 5); sc.add(k);
+    const cam = new THREE.PerspectiveCamera(22, 360 / 300, 0.1, 40); cam.position.set(4.6, 1.9, -3.4); cam.lookAt(0, 1.12, -0.1);
+    for (const id of ids) {
+      const g = new THREE.Group(), list = id === 'starter_pair' ? ['starter_b', 'starter_a'] : [id];
+      for (let i = 0; i < list.length; i++) { if (!D.HORSES[list[i]]) continue; const h = await G.buildHorseGLB(D.HORSES[list[i]], {}); h.rotation.y = Math.PI; h.position.set(i * 0.75 - (list.length - 1) * 0.3, 0, i * 0.2); g.add(h); }
+      if (!g.children.length) continue;
+      sc.add(g); r.render(sc, cam); await new Promise((res) => requestAnimationFrame(res)); r.render(sc, cam);   // second pass once textures are up
+      horseThumb[id] = cv.toDataURL('image/png'); sc.remove(g);
+    }
+    r.dispose();
+  })().catch((e) => { console.warn('[hub] horse portraits', e); }));
+}
+
 async function stable3dPreview(host, st) {
   const req = ++stReq;
   try {
@@ -76,7 +97,11 @@ async function stable3dPreview(host, st) {
     const col = { red: '#c43c2c', blue: '#2f6fb0', green: '#2f8f4e', white: '#f4efe6', gold: '#e8c04a', purple: '#7b4bc4' };
     // the two best horses Avi owns pull the chariot (the starter pair until he buys others)
     const sum = (id) => D.HORSES[id].spd + D.HORSES[id].sta + D.HORSES[id].han;
-    const ids = (st.horses || []).filter((h) => D.HORSES[h]).sort((a, b) => sum(b) - sum(a)).concat(['starter_a', 'starter_b']).slice(0, 2);
+    // the team Avi picked in the game if he has one, else his two best; a horse he taps in the shop steps to the front
+    const picked = ((Hub.progress('rome') || {}).teamBiga || []).filter((h) => D.HORSES[h]);
+    let ids = (picked.length === 2 ? picked : (st.horses || []).filter((h) => D.HORSES[h]).sort((a, b) => sum(b) - sum(a))).concat(['starter_a', 'starter_b']).slice(0, 2);
+    if (stFeature === 'starter_pair') ids = ['starter_a', 'starter_b'];
+    else if (stFeature && D.HORSES[stFeature]) ids = [stFeature, ids.find((h) => h !== stFeature) || 'starter_a'].reverse();
     const g = await G.buildShowTeam({ team: ids.map((id) => D.HORSES[id]), level: st.chariotLevel || 1, paint: st.paint, emblem: st.emblem, plume: col[st.plume], blanket: col[st.blanket] });
     if (req !== stReq || !host.isConnected) return;
     if (!st3) {
@@ -340,7 +365,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     },
     stable() {
       const st = Hub.stable(), c = C().stable;
-      section('Horses', c.horses.map((h) => tile({ key: 'stable:horse:' + h[0], name: h[1], sub: h[3], equipped: false, onEquip: () => say(h[1] + ' lives in your stable. Pick your team before a race.') })));
+      if (!thumbsJob) horseThumbs(c.horses.map((h) => h[0])).then(() => { if (tab === 'stable' && box.isConnected) render(); });
+      section('Horses', c.horses.map((h) => tile({ key: 'stable:horse:' + h[0], name: h[1], sub: h[3], img: horseThumb[h[0]], equipped: false, onEquip: () => { stFeature = h[0]; say(h[1] + ' lives in your stable. Pick your team before a race.'); } })));
       const next = c.chariotLevels.find((l) => l[0] === st.chariotLevel + 1);
       const up = document.createElement('button'); up.className = 'tile' + (next ? '' : ' on');
       up.innerHTML = next ? `<b>Upgrade chariot to level ${next[0]}</b><small>Faster and sturdier</small><span class="tile-st">${GEM} ${next[1]}</span>` : '<b>Chariot level 5</b><small>The best in Rome!</small><span class="tile-st">Maxed out</span>';

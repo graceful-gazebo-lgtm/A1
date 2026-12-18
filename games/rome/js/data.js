@@ -20,10 +20,10 @@ export const HORSES = {
   fig: { name: 'Fig', coat: '#a0522d', mane: '#6b2f14', spd: 3, sta: 3, han: 3, desc: 'Chestnut mare, cheerful, hums' },
   rascal: { name: 'Rascal', coat: '#c8a070', mane: '#3a2414', spd: 3, sta: 3, han: 5, small: true, desc: 'Tiny pony with huge confidence' },
   olive: { name: 'Olive', coat: '#b8b4ac', mane: '#6a6660', spd: 2, sta: 5, han: 4, desc: 'Dappled grey, calm, never tires' },
-  celer: { name: 'Celer', coat: '#7a4a2a', mane: '#1c1410', spd: 4, sta: 2, han: 3, desc: 'Lean bay, impatient' },
+  celer: { name: 'Celer', coat: '#96562a', mane: '#1c1410', spd: 4, sta: 2, han: 3, desc: 'Lean bay, impatient' },
   ajax: { name: 'Ajax', coat: '#2a2624', mane: '#111', spd: 4, sta: 4, han: 2, big: true, desc: 'Big black stallion, a show-off' },
   comet: { name: 'Comet', coat: '#e0b86a', mane: '#fff4dc', spd: 5, sta: 2, han: 3, desc: 'Palomino, fast but scatterbrained' },
-  senator: { name: 'Senator', coat: '#6a3e22', mane: '#1c1410', spd: 4, sta: 4, han: 4, desc: 'Stately bay, acts like he is in charge' },
+  senator: { name: 'Senator', coat: '#4a2a18', mane: '#0e0a08', spd: 4, sta: 4, han: 4, desc: 'Stately bay, acts like he is in charge' },
   aurelia: { name: 'Aurelia', coat: '#7a4426', mane: '#2a1a10', spd: 5, sta: 5, han: 4, blaze: true, desc: 'Bay mare with a white blaze, the best horse in Rome' }
 };
 export const MARKET = ['fig', 'rascal', 'olive', 'celer', 'ajax', 'comet', 'senator', 'aurelia'];

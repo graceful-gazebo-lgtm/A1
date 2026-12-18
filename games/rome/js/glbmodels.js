@@ -473,6 +473,13 @@ export async function buildViewTeam(q) {
   return g;
 }
 
+// dev viewer: every horse in data.js side by side (view.html?m=ViewHerd)
+export async function buildViewHerd() {
+  const D = await import('./data.js'), g = new THREE.Group(), ids = Object.keys(D.HORSES);
+  for (let i = 0; i < ids.length; i++) { const h = await buildHorseGLB(D.HORSES[ids[i]], {}); h.position.set((i - (ids.length - 1) / 2) * 1.0, 0, 0); h.rotation.y = 0.5; g.add(h); }
+  return g;
+}
+
 // The wooden yoke that rests on the horses' neck collars, and the pole back to the chariot. n horses, sp apart, standing
 // at z = hz in front of the pole's foot at z = 0 (so the group can hang from the team's pivot).
 export function buildYoke(n, sp, hz = 1.95) {
