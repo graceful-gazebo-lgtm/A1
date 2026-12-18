@@ -88,6 +88,9 @@ function dressSidekick(div, img, name) {
   let item = null;
   try { item = ((window.Hub && Hub.jediGear && Hub.jediGear()) || {})[name]; } catch (e) { /* hub not loaded */ }
   const spec = item && ACCESSORIES[item]; if (!spec) return;
+  // painted art of the sidekick really wearing it (J-110) beats drawing the item on top
+  const dressed = 'jedi_char_' + name + '_acc_' + item + '.webp';
+  if (manifest && manifest.has(dressed)) { img.src = 'assets/final/' + dressed; return; }
   const [file, pos] = spec; const p = pos[name];
   const acc = new Image(); acc.className = 'sk-acc'; acc.alt = ''; acc.src = 'assets/final/' + file + '.webp';
   const place = () => {

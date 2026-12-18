@@ -189,12 +189,18 @@ const SIDEKICK_ACC = {
   tiny_cape: [6, { tibbo: [0.5, 0.88, 0.95, 'c'], hex: [0.45, 0.66, 0.85, 'c'] }, 388 / 304]
 };
 const JEDI_ART = 'games/jedi/assets/final/';
+// sidekicks with painted art of them wearing each accessory (games/jedi/assets/final/jedi_char_<who>_acc_<key>.webp)
+const SIDEKICK_DRESSED = { tibbo: 445 / 606, hex: 426 / 632 }; // canvas aspect of each set
 const accImg = (key) => SIDEKICK_ACC[key] ? JEDI_ART + 'jedi_prop_sidekickhat' + SIDEKICK_ACC[key][0] + '.webp' : null;
 function jediSVG(g) {
   const one = (who, cx, aspect) => {
     const h = 260, w = h * aspect, x = cx - w / 2, y = 40;
     let acc = '';
     const spec = SIDEKICK_ACC[g[who]];
+    if (spec && SIDEKICK_DRESSED[who]) {
+      const dh = 300, dw = dh * SIDEKICK_DRESSED[who]; // dressed art: one canvas size, bottom-aligned like the plain bust
+      return `<image href="${JEDI_ART}jedi_char_${who}_acc_${g[who]}.webp" x="${cx - dw / 2}" y="${y + h - dh}" width="${dw}" height="${dh}"/>`;
+    }
     if (spec) {
       const p = spec[1][who], aw = p[2] * w, ah = aw / spec[2];
       const ax = x + p[0] * w - aw / 2, ay = y + p[1] * h - (p[3] === 'b' ? ah : ah / 2);
