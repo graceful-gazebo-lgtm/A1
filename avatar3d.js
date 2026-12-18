@@ -5,6 +5,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { hasMaskTint, setMaskTint } from './avatarTint.js';
 import * as Fallback from './avatarProcedural.js';
 
 const BASE = new URL('.', import.meta.url).href;
@@ -97,7 +99,7 @@ function stripeFor(hex) {
   const c = new THREE.Color(hex || '#ffffff');
   return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) > 0.45 ? '#1f2a5a' : '#ffffff';
 }
-const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
+const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed', 'medusa']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
 const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb' };
 const hatCache = {};
@@ -124,14 +126,32 @@ function fallbackParams(p) {
   return { shirt, hat: p.hat === 'nemes' ? 'crown' : p.hat };
 }
 
-function lights(scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.5));
-  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2, 4, 3); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9ec5ff, 1.0); rim.position.set(-3, 3, -2); scene.add(rim);
+// Studio light: a soft room reflection (gives skin, cloth and metal their sheen) plus a warm key,
+// a cool rim and a low fill. Neutral tone mapping keeps the outfit colours true.
+function lights(scene, renderer) {
+  if (renderer) {
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.55;
+      pmrem.dispose();
+    } catch (e) { /* no environment: lights alone still work */ }
+  }
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x3d4a63, 0.9));
+  const key = new THREE.DirectionalLight(0xfff1e0, 2.1); key.position.set(2, 4, 3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45); fill.position.set(-3, 1.5, 3); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0x9ec5ff, 1.3); rim.position.set(-3, 3, -2.5); scene.add(rim);
 }
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tmpQ = new THREE.Quaternion();
+
+const NECK_K = 0.6; // fraction of the rest neck length kept (Julian: the neck looked too long)
+function shortenNeck(m) {
+  if (m && m.headBone && m.headY0 != null) m.headBone.position.y = m.headY0 * NECK_K;
+}
 
 // Each part's own "up" and "right" axes, so turns follow the viewer's axes whatever the rig's bone axes are.
 function axesOf(o) {
@@ -141,6 +161,10 @@ function axesOf(o) {
   const a = [Math.abs(up.x), Math.abs(up.y), Math.abs(up.z)];
   return { q: o.quaternion.clone(), s: o.scale.clone(), up, right, vAxis: ['x', 'y', 'z'][a.indexOf(Math.max(...a))] };
 }
+// Outfits whose sleeves or robe hang wide: hold the arms out a little so the hands clear the cloth (radians).
+const ARM_SPREAD = { jedi: 0.09 };
+function fwdAxis(o) { return new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(); }
+
 function turn(o, r, yaw, pitch) {
   if (!o || !r) return;
   o.quaternion.multiply(tmpQ.setFromAxisAngle(r.up, yaw)).multiply(tmpQ.setFromAxisAngle(r.right, pitch));
@@ -151,7 +175,7 @@ export function createAvatarView(canvas, params, opts = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  lights(scene);
+  lights(scene, renderer);
   const camera = new THREE.PerspectiveCamera(opts.fov || 30, 1, 0.1, 50);
   const camY = opts.camY ?? 1.25, camZ = opts.camZ ?? 6.2;
   camera.position.set(0, camY + 0.3, camZ);
@@ -170,6 +194,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       const morph = (name, v) => { if (hm && hm.morphTargetDictionary && name in hm.morphTargetDictionary) hm.morphTargetInfluences[hm.morphTargetDictionary[name]] = v; };
       morph('HatHair', FULL_HATS.includes(current.hat) ? 1 : 0);
       morph('BandHair', current.hat === 'headband' ? 1 : 0);
+      morph('LaurelHair', current.hat === 'laurel' ? 1 : 0); // curls tucked under the leaves
       // Tint only the clothes: materials named *_tint or *_robe. Older bodies with one material get the whole tint.
       Object.values(m.bodies).forEach((b) => {
         if (!b) return;
@@ -177,6 +202,8 @@ export function createAvatarView(canvas, params, opts = {}) {
         const tintable = mats.filter((mt) => /_(tint|robe)$/i.test(mt.name || ''));
         const col = (current.outfitColor || '').toLowerCase();
         tintable.forEach((mt) => {
+          // Dec 17 bodies: painted texture + per-pixel cloth mask (avatarTint.js); white = the painted colours
+          if (hasMaskTint(mt)) { setMaskTint(mt, (!col || col === '#ffffff') ? null : new THREE.Color(col)); return; }
           if (!mt.userData.base) mt.userData.base = mt.color.clone(); // default colour lives in baseColorFactor (grey shading texture)
           if (!col || col === '#ffffff') mt.color.copy(mt.userData.base); else mt.color.set(col);
         });
@@ -270,6 +297,7 @@ export function createAvatarView(canvas, params, opts = {}) {
     m.lidRest = m.lidsUp.map(axesOf);
     m.headRest = m.headBone ? axesOf(m.headBone) : null;
     m.neckRest = m.neckBone ? axesOf(m.neckBone) : null;
+    m.arms = [['UpperArmL', 'UpperArm.L', 1], ['UpperArmR', 'UpperArm.R', -1]].map(([a, b, sgn]) => { const o = find([a, b], isBone); return o ? { o, axis: fwdAxis(o), sgn } : null; }).filter(Boolean);
     m.mixer = new THREE.AnimationMixer(sc);
     m.clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
     m.active = null;
@@ -303,6 +331,9 @@ export function createAvatarView(canvas, params, opts = {}) {
       m.anchors = anchors; m.acc = [];
       if (m.headBone) m.hatRestLocal = m.headBone.matrixWorld.clone().invert().multiply(sc.matrixWorld); // avi model space -> head bone, at rest
     }
+    // shorter neck: drop the head along the neck bone (the neck tube is skinned to Neck + Head, so it shortens with it).
+    // Done after the rest-pose anchors above, so GLB hats still land on the lowered head.
+    if (m.headBone) { m.headY0 = m.headBone.position.y; shortenNeck(m); }
     playIdle(0);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005;
@@ -374,6 +405,9 @@ export function createAvatarView(canvas, params, opts = {}) {
       if (m.headRest) m.headBone.quaternion.copy(m.headRest.q);
       if (m.neckRest) m.neckBone.quaternion.copy(m.neckRest.q);
       m.mixer.update(dt);
+      shortenNeck(m);
+      const spread = ARM_SPREAD[current.outfit] || 0;
+      if (spread) m.arms.forEach((a) => a.o.quaternion.multiply(tmpQ.setFromAxisAngle(a.axis, spread * a.sgn)));
       root.rotation.y = s.yaw * 0.45 + s.spin;
       turn(m.neckBone, m.neckRest, s.yaw * 0.25, s.pitch * 0.4);
       turn(m.headBone, m.headRest, s.yaw * 0.35, s.pitch * 0.6);

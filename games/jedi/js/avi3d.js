@@ -43,7 +43,13 @@ export async function createJediAvi(canvas, opts = {}) {
     if (/^Hat_/.test(o.name)) o.visible = false;
     if (o.isMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary.HatHair] = 0;
   });
-  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_jedi') && o.material) o.material.color.set(robeTint()); });
+  const { hasMaskTint, setMaskTint } = await import(ROOT + 'avatarTint.js');
+  sc.traverse((o) => {
+    if (!(o.isMesh && o.name.startsWith('Body_jedi') && o.material)) return;
+    const t = robeTint();
+    if (hasMaskTint(o.material)) setMaskTint(o.material, t.toLowerCase() === '#ffffff' ? null : new THREE.Color(t)); // Dec 17 model: tint the robe only
+    else o.material.color.set(t);
+  });
   // GLTFLoader drops the dots from names (UpperArm.R becomes UpperArmR)
   // the robe he equipped in the hub wardrobe tints the 3D robes (ids from catalog.js)
   function robeTint() {
@@ -56,7 +62,7 @@ export async function createJediAvi(canvas, opts = {}) {
   const B = {};
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Shoulder.L', 'Shoulder.R', 'Chest', 'Hips'].forEach((n) => { B[n] = bone(n); });
 
-  const neck = bone('Neck'); const neckY0 = neck ? neck.position.y : 0;
+  const head = bone('Head'); const headY0 = head ? head.position.y : 0;
   const mixer = new THREE.AnimationMixer(sc);
   const clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
   let active = null;
@@ -139,7 +145,7 @@ export async function createJediAvi(canvas, opts = {}) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (canvas.width !== Math.round(canvas.clientWidth * renderer.getPixelRatio())) resize();
     mixer.update(dt);
-    if (neck) { neck.scale.set(1, 0.7, 1); neck.position.y = neckY0 * 0.85; } // shorter neck: the raised back camera showed a long gap above the robe collar
+    if (head) head.position.y = headY0 * 0.6; // shorter neck, same as the hub (avatar3d.js NECK_K); the body collars no longer follow the head bone
     const cheering = now < cheerUntil;
     cur.w += ((armsOn && !cheering ? 1 : 0) - cur.w) * damp(10, dt);
     shake = Math.max(0, shake - dt * 3);

@@ -5,6 +5,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { GLTFLoader } from '../../../vendor/GLTFLoader.js';
 import { DRACOLoader } from '../../../vendor/DRACOLoader.js';
 import * as G from './glbmodels.js';
+import { hasMaskTint, setMaskTint } from '../../../avatarTint.js';
 
 const ROOT = new URL('../../../', import.meta.url).href;
 let cache = null;
@@ -31,6 +32,7 @@ export async function buildAviDriver(opts = {}) {
       const old = o.material;
       const make = (m) => {
         const n = new THREE.MeshLambertMaterial({ color: m.color ? m.color.clone() : new THREE.Color('#ffffff'), map: m.map || null, transparent: false });
+        if (hasMaskTint(m)) n.userData = { tintMask: 1, shadeGain: m.userData.shadeGain };
         if (opts.ghost) { n.transparent = true; n.opacity = 0.5; n.emissive = new THREE.Color('#5fb8ff'); n.emissiveIntensity = 0.5; }
         return n;
       };
@@ -41,11 +43,16 @@ export async function buildAviDriver(opts = {}) {
     if (o.isMesh && o.morphTargetDictionary && 'HatHair' in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary.HatHair] = opts.laurel ? 1 : 1;
   });
   // tint the charioteer tunic toward his faction colour
-  sc.traverse((o) => { if (o.isMesh && o.name.startsWith('Body_roman') && o.material.color) o.material.color.copy(tunic).lerp(new THREE.Color('#ffffff'), 0.35); });
+  sc.traverse((o) => {
+    if (!(o.isMesh && o.name.startsWith('Body_roman') && o.material.color)) return;
+    if (hasMaskTint(o.material)) setMaskTint(o.material, tunic.clone().lerp(new THREE.Color('#ffffff'), 0.15)); // Dec 17 model: tunic only, belts and skin keep their paint
+    else o.material.color.copy(tunic).lerp(new THREE.Color('#ffffff'), 0.35);
+  });
   const holder = new THREE.Group(); holder.add(sc);
   const bone = (n) => { const m = n.replace('.', ''); let f = null; sc.traverse((o) => { if (!f && o.isBone && (o.name === n || o.name === m)) f = o; }); return f; };
   const B = {};
   ['UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'Chest', 'Spine', 'Head', 'Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R'].forEach((n) => { B[n] = bone(n); });
+  const headY0 = B.Head ? B.Head.position.y : 0;
   // leather helmet on the head bone (unless he wears the laurel crown)
   if (!opts.laurel && B.Head) {
     let helm;
@@ -97,6 +104,7 @@ export async function buildAviDriver(opts = {}) {
     group: holder, height: H,
     tick(dt, lean = 0, bounce = 0, urge = false) {
       mixer.update(dt);
+      if (B.Head) B.Head.position.y = headY0 * 0.6; // shorter neck, same as the hub (avatar3d.js NECK_K)
       if (cheering > 0) { cheering -= dt; holder.updateMatrixWorld(true); return; }
       holder.rotation.z = -lean * 0.25;
       sc.position.y = Math.abs(Math.sin(bounce)) * 0.03;
