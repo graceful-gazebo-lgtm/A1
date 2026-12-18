@@ -281,6 +281,7 @@ function playerStats(ev) {
 }
 function goalLines(ev, targets) {
   const t = ev.type;
+  if (t === 'race' && (ev.rivals || []).length === 2) return ['1st place ★★★', '2nd place ★★', 'Top 2 passes'];
   if (t === 'race' || t === 'cup' || t === 'champ') return [`1st place ★★★`, `2nd place ★★`, `3rd place ★`, t === 'champ' ? `Points: ${D.POINTS.map((p) => p * (ev.double ? 2 : 1)).join(' / ')}` : 'Top 3 passes'];
   if (t === 'grudge') return ['Win by 3 seconds ★★★', 'Win by 1 second ★★', 'Just win ★'];
   if (t === 'trial' || (ev.goal && ev.goal.kind === 'time')) return targets.map((x, i) => `Under ${x.toFixed(1)} s ${starStr(i + 1, i + 1)}`);
@@ -545,6 +546,7 @@ window.addEventListener('deviceorientation', (e) => {
 // ---------------------------------------------------------------- results and rewards
 function starsFor(ev, r, targets) {
   const t = ev.type;
+  if (t === 'race' && (ev.rivals || []).length === 2) return r.place <= 2 ? 4 - r.place : 0;   // three chariots: last place does not pass
   if (t === 'race' || t === 'cup' || t === 'champ') return Math.max(0, 4 - r.place);
   if (t === 'grudge') return r.place === 1 ? (r.margin > 3 ? 3 : r.margin > 1 ? 2 : 1) : 0;
   if (t === 'trial' || (ev.goal && ev.goal.kind === 'time')) return targets.filter((x) => r.time <= x).length;
