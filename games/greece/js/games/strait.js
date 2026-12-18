@@ -86,6 +86,7 @@
         raf = requestAnimationFrame(frame);
       }
 
+      if (/[?&]wp=1/.test(location.search)) { whirlpool(); return () => { alive = false; }; } // test link: straight to the whirlpool
       const intro = document.createElement('div'); intro.className = 'mg-center';
       intro.innerHTML = '<div class="mg-msg">Tap the top, middle or bottom of the sea to change lanes.<br>⚠️ means a Scylla head is about to grab that lane!</div>';
       const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Into the strait!';
