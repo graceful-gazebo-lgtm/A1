@@ -65,7 +65,7 @@
         st.items.forEach((it) => {
           it.z -= zSpeed * dt;
           if (it.done) return;
-          if (it.kind === 'leaf' && it.z < 1.15) { it.done = true; if (it.x === lane) { it.got = true; st.leaves++; ctx.sfx('coin'); } }
+          if (it.kind === 'leaf' && it.z < 1.15) { it.done = true; if (it.x === lane) { it.got = true; st.leaves++; ctx.sfx('leaf'); } }
           if (it.kind === 'gate' && it.z < 1.15 && !gateResolved) {
             const gates = st.items.filter((g) => g.kind === 'gate' && !g.done);
             const hit = gates.find((g) => g.x === lane);

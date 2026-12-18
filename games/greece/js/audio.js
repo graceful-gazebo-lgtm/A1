@@ -54,6 +54,42 @@
     s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start();
   }
 
+  // richer versions of the game's sound names, made by the shared effects kit
+  const sting = (k) => { if (AviAudio.sting) AviAudio.sting(k, 'greece'); };
+  const RICH = {
+    tap: (k) => k('tap'),
+    good: (k) => k('good'),
+    bad: (k) => k('bad'),
+    bonk: (k) => k('bonk'),
+    coin: (k) => k('coin'),
+    star: (k) => { k('twinkle'); sting('star'); },
+    win: () => sting('win'),
+    splash: (k) => { k('oar'); k('splash', { size: 0.6, when: 0.15 }); },
+    whoosh: (k) => k('fire'),
+    hiss: (k) => k('hiss'),
+    stone: (k) => k('petrify'),
+    grunt: (k) => { k('stomp'); k('growl', { when: 0.1 }); },
+    moo: (k) => { k('roar', { pitch: 0.75 }); k('stomp', { when: 0.3, vol: 0.7 }); },
+    page: (k) => k('page'),
+    baa: (k) => k('baa'),
+    // sea calamities
+    rock: (k) => k('crash'),
+    scylla: (k) => { k('roar', { pitch: 1.3 }); k('splash', { size: 1.4, when: 0.1 }); k('crash', { when: 0.15, vol: 0.7 }); },
+    lightning: (k) => k('thunder'),
+    whirl_fail: (k) => { k('whirlpool'); k('splash', { size: 1.6, when: 0.3 }); k('slide_down', { when: 0.2, vol: 0.6 }); },
+    dash: (k) => { k('whoosh', { size: 1.2 }); k('splash', { size: 0.8, when: 0.2 }); },
+    set_sail: (k) => { k('bigwave'); k('creak', { when: 0.4 }); },
+    // creatures and magic
+    head_grow: (k) => { k('hiss'); k('boing', { when: 0.1, vol: 0.6 }); },
+    club: (k) => { k('bonk'); k('growl', { pitch: 1.4, when: 0.1 }); },
+    potion: (k) => k('bubble'),
+    poof: (k) => { k('pop'); k('magic', { when: 0.05 }); },
+    step: (k) => k('footstep'),
+    wall: (k) => k('thud'),
+    leaf: (k) => k('sparkle'),
+    feast_ok: (k) => { k('clink'); k('munch', { when: 0.15 }); k('good', { when: 0.1 }); }
+  };
+
   G.audio = {
     NOTES,
     unlock() { if (ensure() && ctx.state === 'suspended') ctx.resume(); },
@@ -63,8 +99,13 @@
       s.buffer = pluckBuffer(NOTES[name] || name); g.gain.value = vol || 0.7;
       s.connect(g); g.connect(master); s.start();
     },
+    // any effect from the shared kit (../../sfx-kit.js), e.g. G.audio.kit('thunder') or G.audio.kit('splash', { size: 1.5 })
+    kit(name, o) { if (window.AviAudio && AviAudio.sfx && !off()) { AviAudio.sfx(name, o); return true; } return false; },
     sfx(name) {
       if (off()) return;
+      const R = RICH[name];
+      if (R && window.AviAudio && AviAudio.sfx) { R(G.audio.kit); return; }
+      if (!R && window.AviAudio && AviAudio.sfxNames && AviAudio.sfxNames().includes(name)) { AviAudio.sfx(name); return; }
       switch (name) {
         case 'tap': tone(660, 0.06, 'triangle', 0.12); break;
         case 'good': tone(523, 0.12, 'triangle', 0.18); setTimeout(() => tone(784, 0.18, 'triangle', 0.18), 90); break;

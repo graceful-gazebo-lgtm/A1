@@ -58,7 +58,7 @@ $('pauseBtn').onclick = () => openPause();
 $('mapPause').onclick = () => openPause(true);
 $('journalBtn').onclick = () => openJournal();
 $('mapJournal').onclick = () => openJournal();
-$('baBtn').onclick = () => { sfx('tap'); sceneHint(); };
+$('baBtn').onclick = () => { sfx('flap'); sceneHint(); };
 $('mapPhoto').onclick = () => showPhoto(false);
 function openPause(fromMap) {
   sfx('tap');

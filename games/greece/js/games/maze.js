@@ -79,8 +79,8 @@
       const c = cv.getContext('2d'); c.scale(2, 2);
 
       function move(dx, dy) {
-        if (!open(cells, me[0], me[1], dx, dy)) { ctx.sfx('bad'); return; }
-        me = [me[0] + dx, me[1] + dy]; ctx.sfx('tap');
+        if (!open(cells, me[0], me[1], dx, dy)) { ctx.sfx('wall'); return; }
+        me = [me[0] + dx, me[1] + dy]; ctx.sfx('step');
         const prev = thread[thread.length - 2];
         if (prev && prev[0] === me[0] && prev[1] === me[1]) thread.pop(); else thread.push(me.slice()); // re-wind thread when backtracking
         check(); turn();

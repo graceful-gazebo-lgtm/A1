@@ -8,13 +8,35 @@
   AviAudio.music('hub');
   // fade out when a game card is opened (the page is about to change)
   window.addEventListener('pagehide', () => AviAudio.music(null, { fade: 0.3 }));
+  window.addEventListener('pageshow', (e) => { if (e.persisted) AviAudio.music('hub'); }); // back from a game (page kept in memory)
 
   // ---- little UI sounds ----
   const tap = () => { AviAudio.note('marimba', 'G5', 0.1, 0.5); };
-  const chime = () => { ['C6', 'E6', 'G6'].forEach((n, i) => AviAudio.note('celesta', n, 0.4, 0.8, i * 0.08)); };
+  const chime = () => { ['C6', 'E6', 'G6'].forEach((n, i) => AviAudio.note('celesta', n, 0.4, 0.8, i * 0.08)); if (AviAudio.sfx) AviAudio.sfx('sparkle', { vol: 0.5, when: 0.15 }); };
+  const K = (name, o) => { if (AviAudio.sfx) AviAudio.sfx(name, o); };
+  // opening a game: a little taste of where Avi is going, while the hub music bows out
+  const TEASE = [
+    [/jedi|star wars|force|saber/i, () => { K('saber_on'); K('saber_swing', { when: 0.55 }); }],
+    [/voyage|gods|greek|sea|island/i, () => { K('wave'); K('gull', { when: 0.4 }); }],
+    [/tomb|scribe|egypt|pharaoh/i, () => { K('gong', { vol: 0.6 }); K('sand', { dur: 1, when: 0.2 }); }],
+    [/circus|chariot|race|rome/i, () => { K('neigh'); [0.3, 0.37, 0.49, 0.56, 0.8, 0.87, 0.99, 1.06].forEach((w) => K('clop', { when: w, vol: 0.6 })); }]
+  ];
   document.addEventListener('click', (e) => {
+    const card = e.target.closest('#grid .card');
+    if (card) {
+      const txt = card.textContent || '';
+      K('magic', { vol: 0.6 });
+      const tz = TEASE.find(([re]) => re.test(txt)); if (tz) tz[1]();
+      AviAudio.music(null, { fade: 1.1 });
+      return;
+    }
     const b = e.target.closest('button, .card, a.btn, [role="button"]');
     if (b && !b.disabled) tap();
+  }, true);
+  // tapping Avi: a springy hop; tapping the trophy shelf: a glassy twinkle
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#hubAvatar')) { K('boing', { vol: 0.5 }); K('sparkle', { vol: 0.5, when: 0.05 }); }
+    else if (e.target.closest('#shelfCanvas')) K('twinkle', { vol: 0.7 });
   }, true);
   // spending Gems in the wardrobe gets a sparkle; earning them (parent +50) a coin ding
   if (window.Hub && Hub.addGems) {
@@ -48,7 +70,7 @@
     $('setSfxVol').addEventListener('change', tap);
     paint();
     const modal = $('parentModal');
-    if (modal) new MutationObserver(() => { if (!modal.hidden) paint(); }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+    if (modal) new MutationObserver(() => { if (!modal.hidden) paint(); if (AviAudio.muffle) AviAudio.muffle(!modal.hidden); }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildControls); else buildControls();
 })();
