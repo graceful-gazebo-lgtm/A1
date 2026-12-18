@@ -99,7 +99,7 @@ function stripeFor(hex) {
   const c = new THREE.Color(hex || '#ffffff');
   return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) > 0.45 ? '#1f2a5a' : '#ffffff';
 }
-const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed', 'medusa']; // jedi_hood is shaped around the natural hair: no HatHair
+const FULL_HATS = ['cap', 'explorer', 'nemes', 'plumed']; // jedi_hood is shaped around the natural hair: no HatHair
 // Extra hats modelled in avi.glb's own model space, loaded on demand (plain GLB, no Draco).
 const GLB_HATS = { plumed: 'models/hat_roman_helmet.glb', jedi_hood: 'models/hat_jedi_hood.glb', medusa: 'models/hat_medusa.glb' };
 const hatCache = {};
@@ -196,6 +196,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       morph('HatHair', FULL_HATS.includes(current.hat) ? 1 : 0);
       morph('BandHair', current.hat === 'headband' ? 1 : 0);
       morph('LaurelHair', current.hat === 'laurel' ? 1 : 0); // curls tucked under the leaves
+      morph('MedusaHair', current.hat === 'medusa' ? 1 : 0); // flattened hair pushed inside the snake cap
       // Tint only the clothes: materials named *_tint or *_robe. Older bodies with one material get the whole tint.
       Object.values(m.bodies).forEach((b) => {
         if (!b) return;
