@@ -454,7 +454,7 @@ export function rcStone(map, tint = '#ffffff') {
 
 // ---- village and warm-up props sculpted from Julian's sheets (models/rp_<name>.glb): one mesh each, base at y = 0
 const rpProps = {};
-export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate', 'laurel'];
+export const PROP_NAMES = ['visland', 'vgates', 'chicken', 'goat', 'tree_pine', 'tree_cypress', 'tree_olive', 'farmhouse', 'well', 'barn', 'haystack', 'sheaves', 'bush', 'boulders', 'vines', 'amphorae', 'agate', 'laurel', 'obs_wheel', 'obs_basket', 'obs_barrel', 'obs_crates', 'obs_sacks', 'obs_column'];
 export async function preloadProps(names = PROP_NAMES) {
   await Promise.all(names.map(async (n) => {
     if (n in rpProps) return;

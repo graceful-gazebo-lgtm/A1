@@ -23,7 +23,7 @@ export async function createRace(container, cfg, hooks) {
   const camera = new THREE.PerspectiveCamera(62, 16 / 10, 0.3, 1600);
   const track = cfg.track;
   await G.preloadKit(); await preloadCrowd(); await preloadGround();
-  if (cfg.arenaId !== 'village') { await G.preloadArenaRC(); await G.preloadProps(['amphorae', 'laurel']); } else await G.preloadProps();
+  if (cfg.arenaId !== 'village') { await G.preloadArenaRC(); await G.preloadProps(['amphorae', 'laurel', 'obs_wheel', 'obs_basket', 'obs_barrel', 'obs_crates', 'obs_sacks', 'obs_column']); } else await G.preloadProps();
   const arena = buildArena(scene, track, cfg.arenaId, { night: cfg.night });
 
   const sim = new Sim(Object.assign({ track, laps: cfg.laps }, cfg.sim));
@@ -91,7 +91,7 @@ export async function createRace(container, cfg, hooks) {
     let o;
     if (it.kind === 'wreath') o = G.buildWreathRC() || M.buildWreath();
     else if (it.kind === 'gate') { o = new THREE.Group(); const a = M.buildCone(), b = M.buildCone(); a.position.x = -it.w / 2; b.position.x = it.w / 2; o.add(a, b); o.userData.cones = [a, b]; }
-    else o = G.prop({ hay: 'haystack', sheaves: 'sheaves', amphorae: 'amphorae' }[it.kind] || '-', it.kind === 'hay' ? 0.6 : 1) || M.buildDebris(it.kind === 'wheel' ? 'wheel' : 'basket');
+    else o = G.prop({ hay: 'haystack', sheaves: 'sheaves', amphorae: 'amphorae' }[it.kind] || 'obs_' + it.kind, it.kind === 'hay' ? 0.6 : 1) || M.buildDebris(it.kind === 'wheel' ? 'wheel' : 'basket');
     const p = track.pos(it.s, it.d); o.position.set(p.x, o.position.y, p.z); o.rotation.y = track.heading(it.s);
     if (it.kind === 'gate') { o.rotation.y = track.heading(it.s) + Math.PI / 2; }
     scene.add(o); itemVis.push({ it, o, pop: 0 });

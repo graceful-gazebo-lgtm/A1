@@ -75,10 +75,10 @@ export class Sim {
       spots.forEach((f, i) => { const s = f * P0; this.zones.push({ kind, s, len: 9, d: [-4, 3, -1, 4.5, -3.5, 1][i], w: 4.2 }); });
     }
     if (H.debris) {
-      [0.3, 0.5, 0.78, 0.92, 0.62].forEach((f, i) => this.items.push({ kind: i % 2 ? 'basket' : 'wheel', s: f * P0, d: [-2, 3.5, -4.5, 1, 4][i], loop: true, alive: true, hitCd: 0 }));
+      [0.3, 0.5, 0.78, 0.92, 0.62].forEach((f, i) => this.items.push({ kind: ['wheel', 'basket', 'barrel', 'crates', 'column'][i], s: f * P0, d: [-2, 3.5, -4.5, 1, 4][i], loop: true, alive: true, hitCd: 0 }));
     }
     if (H.clutter) {   // things left lying on the track: drive round them or lose speed
-      const kinds = H.clutter === 'village' ? ['hay', 'sheaves', 'amphorae'] : ['amphorae', 'basket', 'wheel'];
+      const kinds = H.clutter === 'village' ? ['hay', 'sheaves', 'amphorae'] : H.clutter === 'alexandria' ? ['amphorae', 'sacks', 'crates'] : H.clutter === 'antioch' ? ['barrel', 'basket', 'wheel'] : ['column', 'amphorae', 'barrel'];
       [0.24, 0.57, 0.83].forEach((f, i) => this.items.push({ kind: kinds[i], s: f * P0, d: [2.6, -3.2, 0.6][i], loop: true, alive: true, hitCd: 0 }));
     }
     this.wind = !!H.wind;
