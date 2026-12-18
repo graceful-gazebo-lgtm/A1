@@ -43,7 +43,7 @@ export async function createRace(container, cfg, hooks) {
     // the horses hang from a pivot at the front of the chariot, so they can turn first and pull the chariot round
     const PZ = 1.0, pivot = new THREE.Group(); pivot.position.set(0, 0, PZ); root.add(pivot);
     for (let i = 0; i < n; i++) {
-      const h = o.team[i], ho = { plume: o.plume, blanket: o.blanket };
+      const h = o.team[i], ho = { plume: o.plume, blanket: o.blanket, lod: !isPlayer };   // rivals get the light horse (3,900 triangles instead of 14,800)
       const hm = await tryG(() => G.buildHorseGLB(h, ho), () => M.buildHorse(h, ho));
       hm.position.set((i - (n - 1) / 2) * sp, 0, 2.95 - PZ); pivot.add(hm); horses.push(hm);
     }
@@ -255,7 +255,7 @@ export async function createRace(container, cfg, hooks) {
     if (A.rcGate) {
       // the gate fades out only while the chase camera passes through it, then comes back for the next lap
       const P_ = track.P, rel = (((sim.player.s - A.rcGate.userData.s) % P_) + P_) % P_;
-      const k = rel < 16 ? Math.min(1, Math.max(0, (rel - 1) / 5)) : Math.min(1, Math.max(0, (24 - rel) / 8));
+      const k = rel < 20 ? Math.min(1, Math.max(0, (rel - 0.3) / 2.2)) : Math.min(1, Math.max(0, (28 - rel) / 8));   // fully gone by 2.5 m past, before the camera reaches the stonework
       const m = A.rcGate.material; m.transparent = k > 0; m.opacity = 1 - k; m.depthWrite = k < 0.5;
       const vis = k < 1; if (A.rcGate.visible !== vis) { A.rcGate.visible = vis; A.gates.forEach((g) => { g.visible = vis; }); }
     }

@@ -95,7 +95,7 @@ function horseMaterial(map, coat, mane, ghost) {
 }
 export async function buildHorseGLB(h, opts = {}) {
   let gltf, sculpt = true;
-  try { gltf = await load('horse2'); } catch (e) { gltf = await load('horse'); sculpt = false; }
+  try { gltf = opts.lod ? await load('horse2_lod').catch(() => load('horse2')) : await load('horse2'); } catch (e) { gltf = await load('horse'); sculpt = false; }
   const g = new THREE.Group(); let hasTack = false;
   const model = cloneSkinned(gltf.scene); g.add(model);
   const coat = C(h.coat || '#8a5a32'), mane = C(h.mane || '#2a1a10');
