@@ -245,7 +245,29 @@ async function buildChariotRC(level, paint, emblemTex, rival) {
   if (wheels.length !== 2) throw new Error('rc wheels');
   const fl = model.getObjectByName('Floor');
   const R = wheels[0].position.y * RC_SCALE;
-  g.userData.wheelR = R; g.userData.floorY = (fl ? fl.position.y : R + 0.08) * RC_SCALE + 0.01; g.userData.wheels = wheels; g.userData.glb = true; g.userData.rc = true; g.userData.driverZ = lv === 1 ? -0.05 : 0.12;
+  const floorY = (fl ? fl.position.y : R / RC_SCALE + 0.08) * RC_SCALE + 0.01;
+  if (lv > 1 && emblemTex && !rival) {
+    // painted emblem disc on the curved front panel: find the panel with a ray from the front
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model), y = floorY + (box.max.y - floorY) * 0.5;
+    const r = (box.max.y - floorY) * 0.34, rc = new THREE.Raycaster(), dir = new THREE.Vector3(0, 0, -1);
+    // the panel is curved: sample its depth across the disc and fit z = a - b x^2, so the disc hugs it
+    let sz = 0, sx2 = 0, sx4 = 0, szx2 = 0, n = 0;
+    for (let k = -4; k <= 4; k++) {
+      const x = k / 4 * r; let z = -1e9;
+      for (const dy of [-0.5, 0, 0.5]) { rc.set(new THREE.Vector3(x, y + dy * r, box.max.z + 1), dir); const h = rc.intersectObject(model, true)[0]; if (h) z = Math.max(z, h.point.z); }
+      if (z > -1e8) { const x2 = x * x; sz += z; sx2 += x2; sx4 += x2 * x2; szx2 += z * x2; n++; }
+    }
+    if (n >= 5) {
+      const b = (n * szx2 - sx2 * sz) / (n * sx4 - sx2 * sx2), a = (sz - b * sx2) / n;
+      const geo = new THREE.RingGeometry(0.0001, r, 32, 5), P = geo.attributes.position;
+      for (let v = 0; v < P.count; v++) P.setZ(v, Math.min(0, b) * P.getX(v) * P.getX(v));
+      geo.computeVertexNormals();
+      const em = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: emblemTex }));
+      em.position.set(0, y, a + 0.02); g.add(em);
+    }
+  }
+  g.userData.wheelR = R; g.userData.floorY = floorY; g.userData.wheels = wheels; g.userData.glb = true; g.userData.rc = true; g.userData.driverZ = lv === 1 ? -0.05 : 0.12;
   return g;
 }
 export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'none', emblemTex = null, rival = false) {
@@ -268,7 +290,7 @@ export async function buildChariotGLB(level = 1, paint = '#c43c2c', emblem = 'no
   g.userData.wheelR = R; g.userData.floorY = level === 1 ? 0.615 : 0.68; g.userData.wheels = wheels; g.userData.glb = true;
   return g;
 }
-export async function buildViewChariot(q) { return buildChariotGLB(+(q.get('lvl') || 3), q.get('p') ? '#' + q.get('p') : '#2f6fb0', 'none', null, +(q.get('rival') || 0)); }
+export async function buildViewChariot(q) { return buildChariotGLB(+(q.get('lvl') || 3), q.get('p') ? '#' + q.get('p') : '#2f6fb0', q.get('em') || 'none', q.get('em') ? (await import('./models.js')).emblemTexture(q.get('em'), '#' + (q.get('p') || '2f6fb0')) : null, +(q.get('rival') || 0)); }
 
 // ---------------------------------------------------------------- rival drivers
 // def: a RIVALS entry {skin, hair, hairStyle, laurel, ghost}; colour = tunic. Same shape as models.buildDriver:

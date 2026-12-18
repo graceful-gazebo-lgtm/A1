@@ -300,3 +300,5 @@ body.tilt .steer{opacity:.25}
 #hudPlace.down b{animation:placeDn .5s ease-out}
 @keyframes placeDn{40%{transform:scale(.8);color:#ffb08a}}
 body.calm *{animation:none!important}
+
+#storyChar img.ghost{filter:grayscale(.75) sepia(.35) hue-rotate(165deg) saturate(1.6) brightness(1.15);opacity:.92;border-color:#9fd8ff}

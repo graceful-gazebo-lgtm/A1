@@ -16,8 +16,8 @@ const starStr = (n, of = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, of - n
 const COLOURS = { red: '#c43c2c', blue: '#2f6fb0', green: '#2f8f4e', white: '#f4efe6', gold: '#e8c04a', purple: '#7b4bc4' };
 const WHO = {
   lucius: { name: 'Old Lucius', img: 'assets/lucius.jpg' }, brutus: { name: 'Brutus', img: 'assets/brutus.jpg' },
-  tiberius: { name: 'Tiberius Tumbleweed', face: '😤', bg: '#c43c2c' }, emperor: { name: 'The Emperor', face: '👑', bg: '#7b4bc4' },
-  diocles: { name: 'The ghost of Diocles', face: '👻', bg: '#5fb8ff' }
+  tiberius: { name: 'Tiberius Tumbleweed', face: '😤', bg: '#c43c2c' }, emperor: { name: 'The Emperor', img: 'assets/emperor.jpg' },
+  diocles: { name: 'The ghost of Diocles', img: 'assets/diocles.jpg', cls: 'ghost' }
 };
 
 // ---------------------------------------------------------------- saved progress
@@ -63,7 +63,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('.word');
 // ---------------------------------------------------------------- story scenes
 function portrait(who) {
   const w = WHO[who] || { name: who, face: '🙂', bg: '#555' };
-  return w.img ? `<img src="${w.img}" alt="">` : `<div class="face" style="background:${w.bg}">${w.face}</div>`;
+  return w.img ? `<img src="${w.img}" class="${w.cls || ''}" alt="">` : `<div class="face" style="background:${w.bg}">${w.face}</div>`;
 }
 function playScene(key, done) {
   const lines = D.SCENES[key];
@@ -854,5 +854,5 @@ function boot() {
   }
   title();
 }
-window.__rome = { get S() { return S; }, get R() { return R; }, D, training };
+window.__rome = { get S() { return S; }, get R() { return R; }, D, training, scene: playScene };
 boot();

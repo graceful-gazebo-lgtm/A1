@@ -143,6 +143,8 @@ export function emblemTexture(kind, paint) {
   }[kind];
   if (draw) draw(); else { x.beginPath(); x.arc(64, 64, 14, 0, 7); x.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  // Julian's painted emblem replaces the drawn one as soon as it has loaded.
+  if (draw) { const im = new Image(); im.onload = () => { x.clearRect(0, 0, 128, 128); x.fillStyle = paint; x.fillRect(0, 0, 128, 128); x.drawImage(im, 0, 0, 128, 128); t.needsUpdate = true; }; im.src = new URL('../assets/emblems/' + kind + '.webp', import.meta.url).href; }
   return (emblemCache[key] = t);
 }
 

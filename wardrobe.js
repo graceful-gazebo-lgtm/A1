@@ -111,7 +111,7 @@ export function stableSVG(st) {
     ${[100, 140, 220, 260].map((x) => `<rect x="${x}" y="230" width="16" height="60" rx="6" fill="#6b4423"/>`).join('')}
     ${bl ? `<path d="M120 170 h120 v50 h-120z" fill="${bl}" opacity=".9"/>` : ''}${p ? `<path d="M318 108 q10 -40 30 -50 q-6 30 -14 56z" fill="${p}"/>` : ''}
     <path d="M330 140 h200 v100 h-200z" fill="${st.paint}" stroke="#3a2414" stroke-width="4"/><circle cx="430" cy="270" r="42" fill="none" stroke="#3a2414" stroke-width="10"/>
-    ${em ? `<circle cx="430" cy="185" r="26" fill="#e8c04a"/><text x="430" y="194" text-anchor="middle" font-size="24" font-family="Space Grotesk, sans-serif" fill="#3a2414">${em}</text>` : ''}
+    ${em ? `<image href="games/rome/assets/emblems/${st.emblem}.webp" x="394" y="149" width="72" height="72"/>` : ''}
     <text x="350" y="130" font-size="22" font-family="Space Grotesk, sans-serif" fill="#3a2414">Level ${st.chariotLevel}</text>
     <text x="20" y="345" font-size="13" fill="#3a2414aa" font-family="Inter, sans-serif">Placeholder drawing: race models come with the chariot game</text></svg>`;
 }
@@ -295,7 +295,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       });
       if (armed === 'chariot' && next) { up.classList.add('armed'); up.querySelector('.tile-st').innerHTML = 'Buy for ' + GEM + ' ' + next[1] + '? Tap again'; }
       section('Chariot', [up]);
-      const part = (k, list, title) => section(title, list.map((r) => tile({ key: 'stable:' + k + ':' + r[0], name: r[1], equipped: st[k] === r[0], onEquip: () => Hub.setWardrobe('stable', { [k]: r[0] }) })));
+      const part = (k, list, title) => section(title, list.map((r) => tile({ key: 'stable:' + k + ':' + r[0], name: r[1], img: k === 'emblem' && r[0] !== 'none' ? 'games/rome/assets/emblems/' + r[0] + '.webp' : undefined, equipped: st[k] === r[0], onEquip: () => Hub.setWardrobe('stable', { [k]: r[0] }) })));
       part('emblem', c.emblems, 'Chariot emblem');
       section('Chariot paint (free)', [swatches(c.paints, st.paint, (col) => { Hub.setWardrobe('stable', { paint: col }); if (look.acc.cape) onAvatarChange(avatarParams(look)); }, 'Paint')], false);
       part('plume', c.plumes, 'Horse plume'); part('blanket', c.blankets, 'Horse blanket');
