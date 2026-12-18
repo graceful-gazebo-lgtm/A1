@@ -322,7 +322,50 @@ function preRace(ev) {
   const warm = needsWarmup(ev);
   $('preGo').textContent = warm ? '🧠 Warm-up first ▸' : 'Race! ▸';
   $('preWarm').hidden = !warm;
-  $('preGo').onclick = () => { sfx.tap(); if (needsWarmup(ev)) training(ev); else runRace(ev, targets); };
+  // rules card: opens by itself the first time Avi starts each event (after its warm-up), and from the How to play button after that
+  const start = () => { if (needsWarmup(ev)) training(ev); else runRace(ev, targets); };
+  $('preHelp').hidden = true;
+  $('preRules').onclick = () => { sfx.tap(); showRules(ev, targets, null); };
+  $('preGo').onclick = () => {
+    sfx.tap(); S.howSeen = S.howSeen || {};
+    if (!needsWarmup(ev) && !S.howSeen[ev.id] && !SKIP_RULES) { S.howSeen[ev.id] = true; save(); showRules(ev, targets, start); } else start();
+  };
+}
+const SKIP_RULES = !!new URLSearchParams(location.search).get('go');
+function showRules(ev, targets, go) {
+  const L = [], add = (icon, text) => L.push(`<li><span>${icon}</span><div>${text}</div></li>`);
+  const village = ev.arena === 'village', racing = (ev.rivals || []).length > 0;
+  // the driving basics are on the first two cards and always behind the How to play button; later cards only list what is special
+  const full = !go || (S.howN || 0) < 2; if (go) { S.howN = (S.howN || 0) + 1; save(); }
+  if (full) {
+    add('◀▶', 'Press the arrows to steer. Your horses turn first and the chariot follows.');
+    add('🔴', 'Hold <b>URGE</b> to gallop faster. It uses up the stamina bar. If the bar runs out, your horses slow to a trot for a few seconds, so let go before it is empty.');
+    add('✨', 'The golden line is the shortest way round. Stay close to it on the turns.');
+    if (ev.type !== 'lesson' || ev.skill !== 'steer') add('🏁', 'Tap <b>GO</b> the moment the white cloth drops for a flying start.');
+    if (racing && ev.skill !== 'draft') add('💨', 'Tuck in right behind another chariot to ride its slipstream. You go a little faster and your stamina fills up. Bumping slows you both.');
+  }
+  const g = ev.goal || {};
+  if (g.kind === 'wreaths') add('🌿', 'Drive through the golden laurel wreaths to collect them.');
+  if (g.kind === 'draft') add('💨', 'Stay right behind Lucius’s chariot. A blue message tells you when you are in the slipstream, and the seconds count up at the top.');
+  if (g.kind === 'gates') add('🚩', 'Drive between each pair of cones. A gate you miss does not count.');
+  if (g.kind === 'inside') add('↩️', 'At each turning post, hug the inside of the turn on the marked strip.');
+  if (ev.type === 'trial') add('👻', 'The pale ghost chariot shows the time to beat. Finish ahead of it.');
+  if (hasBurst(ev)) add('⚡', 'On the last lap a <b>BURST!</b> button appears. Press it once for a few seconds of top speed.');
+  if (village && ev.type !== 'lesson') add('🐔', 'Chickens and a goat wander onto the track. Hit one and your chariot spins out, so steer round them.');
+  if (ev.debris || (!ev.debris && ['race', 'cup', 'champ'].includes(ev.type) && ev.id !== 'v2')) add('🛢️', 'Things are lying on the track. Hitting one slows you down, so drive round them.');
+  if (ev.sand) add('🏜️', 'Pale sand patches slow you down. Go round them.');
+  if (ev.rain) add('🌧️', 'Puddles slow you down. Go round them.');
+  if (ev.wind) add('🌬️', 'A sea wind pushes you sideways on one straight. Steer against it.');
+  if (isQuad(ev)) add('🐴', 'You drive four horses now. The team is wider, so leave more room.');
+  if (ev.type === 'champ') add('🏆', ev.double ? 'This race counts double: 10, 6, 4 and 2 points.' : 'Every place earns points: 5, 3, 2 and 1. The most points after three races wins.');
+  if (go && !L.length) { go(); return; }
+  $('helpTitle').textContent = ev.title;
+  $('helpGoal').innerHTML = '<b>Your goal:</b> ' + fmt(ev.how || 'Just for fun!');
+  $('helpList').innerHTML = L.join('');
+  $('helpBack').onclick = () => { sfx.tap(); $('preHelp').hidden = true; };
+  $('helpGo').textContent = go ? 'Got it! Race ▸' : 'Got it!';
+  $('helpGo').onclick = () => { sfx.tap(); $('preHelp').hidden = true; if (go) go(); };
+  $('preHelp').hidden = false;
 }
 
 // ---------------------------------------------------------------- the race
