@@ -762,3 +762,30 @@ h1, h2 { font-family: "Space Grotesk", sans-serif; margin: 0; }
 .duel-btn.strike .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 2 9 13l2 2L22 4V2zM8 14l-3 3-2-1-1 1 3 3 3 3 1-1-1-2 3-3z' fill='%23fff'/%3E%3C/svg%3E"); }
 .duel-btn.strike.left { left: 370px; } .duel-btn.strike.right { left: 720px; }
 @keyframes padPulse { from { transform: scale(.94); } to { transform: scale(1.06); } }
+
+/* Arcade duels (Dec 20): two fixed thumb buttons, a red "!" before each swing, OPEN! after a good block */
+.duel.arcade .duel-act { position: absolute; bottom: 22px; z-index: 6; width: 190px; height: 190px; border-radius: 50%; border: 6px solid rgba(255,255,255,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 800 26px "Space Grotesk", sans-serif; letter-spacing: .04em; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .06s; }
+.duel.arcade .duel-act.block { left: 24px; color: #1a1400; background: radial-gradient(circle at 40% 35%, #fff6b0, #ffc928 70%); box-shadow: 0 0 26px rgba(255,201,40,.7); }
+.duel.arcade .duel-act.attack { right: 24px; color: #fff; background: radial-gradient(circle at 40% 35%, #9fe3ff, #1f8fff 70%); box-shadow: 0 0 26px rgba(63,169,255,.7); }
+.duel.arcade.dark .duel-act.attack { background: radial-gradient(circle at 40% 35%, #ffb3b3, #e02424 70%); box-shadow: 0 0 26px rgba(255,59,59,.7); }
+.duel.arcade .duel-act .ico { width: 70px; height: 70px; background: center / contain no-repeat; }
+.duel.arcade .duel-act.block .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z' fill='%231a1400'/%3E%3C/svg%3E"); }
+.duel.arcade .duel-act.attack .ico { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 2 9 13l2 2L22 4V2zM8 14l-3 3-2-1-1 1 3 3 3 3 1-1-1-2 3-3z' fill='%23fff'/%3E%3C/svg%3E"); }
+.duel.arcade .duel-act.pressed { animation: actPress .18s ease-out; }
+@keyframes actPress { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+.duel.arcade .duel-act.hint { animation: actHint .6s ease-in-out infinite alternate; }
+@keyframes actHint { from { transform: scale(.95); box-shadow: 0 0 20px #fff; } to { transform: scale(1.1); box-shadow: 0 0 60px #fff, 0 0 100px rgba(255,255,255,.6); } }
+.duel.arcade .duel-force { left: 50%; right: auto; bottom: 34px; transform: translateX(-50%); min-width: 230px; min-height: 86px; }
+.duel.arcade .duel-force:not(:disabled) { animation: actHint .7s ease-in-out infinite alternate; }
+.duel.arcade .f-me { left: 300px; }
+.duel-rival .rv-alert, .duel-rival .rv-open { position: absolute; left: 50%; top: -70px; transform: translateX(-50%); z-index: 4; pointer-events: none; opacity: 0; font: 900 64px "Space Grotesk", sans-serif; color: #fff; text-shadow: 0 0 16px #ff2a2a, 0 0 30px #ff2a2a; }
+.duel-rival .rv-open { font-size: 40px; top: -50px; text-shadow: 0 0 16px #3fff8a, 0 0 30px #3fff8a; white-space: nowrap; }
+.duel-rival.windup .rv-alert { opacity: 1; animation: alertPop .35s ease-out infinite alternate; }
+.duel-rival.wide .rv-open { opacity: 1; animation: alertPop .4s ease-out infinite alternate; }
+@keyframes alertPop { from { transform: translateX(-50%) scale(.9); } to { transform: translateX(-50%) scale(1.15); } }
+.duel-rival.windup .fighter img { filter: drop-shadow(0 0 14px #ff2a2a) drop-shadow(0 0 30px rgba(255,42,42,.8)) brightness(1.15) sepia(.3) saturate(1.6) hue-rotate(-20deg); }
+.duel-rival.wide .fighter img { filter: drop-shadow(0 0 14px #3fff8a); }
+.duel.arcade .duel-clash p { font-size: 26px; }
+.duel.arcade .duel-act { bottom: 60px; width: 172px; height: 172px; }
+.duel.arcade .duel-force { bottom: 80px; }
+[data-mg^="duel"] .mg-bubble { left: 50%; bottom: 200px; top: auto; transform: translateX(-50%); text-align: center; }
