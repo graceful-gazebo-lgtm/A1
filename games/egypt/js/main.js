@@ -1,7 +1,8 @@
 // Title screen, chamber map, pause menu, ending photo, Scribe School and Message Maker.
 import { SIGNS, WORDS, SOUND_SIGNS, spellEnglish, g } from './data.js';
 import { h, signEl, lineEl, cartoucheEl } from './glyph.js';
-import { $, S, HAS_HUB, fitStage, save, sfx, toast, talk, openJournal, openPuzzle, chamberSave, totalStars, addGems, trophy, keypad, allOpen, timerMode, resetSave, learnWord, PORTRAITS } from './engine.js';
+import { $, S, HAS_HUB, fitStage, save, sfx, toast, talk, openJournal, openPuzzle, chamberSave, totalStars, addGems, trophy, keypad, allOpen, timerMode, resetSave, learnWord, speak, PORTRAITS } from './engine.js';
+import { traceBoard } from './trace.js';
 import { ART } from './art.js';
 import { initFx, askTilt } from './fx.js';
 import { startChamber, showBackdrop, showScreen, sceneHint, renderScene } from './scene.js';
@@ -134,31 +135,60 @@ function showPhoto(isNew) {
   });
 }
 
-// ---------- Scribe School (bonus, 8 stars)
+// ---------- Scribe School (bonus, 8 stars): trace real words sign by sign with a finger
+const SCHOOL_WORDS = 4;
 function schoolRoom() {
   showBackdrop('egypt_bg_scribe_school');
   const cs = chamberSave(5);
-  const words = shuffle(WORDS).slice(0, 6);
+  const words = shuffle(WORDS).slice(0, SCHOOL_WORDS);
   cs.solved = {}; cs.meta = {}; cs.flags = {}; save();
+  let board = null; let misses = 0;
   openPuzzle({
     id: 'school', chamber: 5, title: 'Scribe School', timer: 0,
-    hints: () => { const w = words[Math.min(cs.flags.i || 0, 5)]; return ['Each word is spelled by its sounds. Your journal has every sign.', `The sounds are ${w.sounds.join(' + ')}.`, `Tap: ${w.sounds.map((k) => SIGNS[SOUND_SIGNS.find((c) => SIGNS[c].key === k)].pic).join(', then ')}.`]; },
+    hints: () => [
+      'Put your finger on the faint dotted lines and follow them, like a scribe copying onto a board. Lift and start again as often as you like.',
+      'Do the big outline first, then the small bits. Tap Done to see which parts still need ink: they glow orange.',
+      'Tap Show me to make the sign darker for a moment. If it still won\'t work, tap Done a few times and I\'ll help.'
+    ],
     build(body, c) {
       const draw = () => {
-        const i = cs.flags.i || 0; const w = words[i];
-        body.innerHTML = '';
-        body.appendChild(h('p', 'ptext', `Young scribes practised on wooden boards. <b>Word ${i + 1} of 6:</b> write the Egyptian word for <b>${w.mean.toUpperCase()}</b>. It is said <b>${w.say}</b>.`));
-        keypad(body, SOUND_SIGNS, {
-          showKeys: false, slots: w.sounds.length, size: 36,
-          onChange(codes) {
-            if (codes.length < w.sounds.length) return;
-            if (sameSounds(codes, w.sounds)) {
-              revealWord(body, w); sfx('pick');
-              if (i < 5) { cs.flags.i = i + 1; save(); setTimeout(draw, 2400); }
-              else c.solve('Six words! You graduate from Scribe School.');
-            } else c.wrong('Those sounds don\'t spell it. Undo and try again.');
+        const i = cs.flags.i || 0, j = cs.flags.j || 0; const w = words[i];
+        body.innerHTML = ''; misses = 0;
+        body.appendChild(h('p', 'ptext', `Young scribes practised on wooden boards. <b>Word ${i + 1} of ${SCHOOL_WORDS}:</b> trace the Egyptian word for <b>${w.mean.toUpperCase()}</b>. It is said <b>${w.say}</b>.`));
+        const row = h('div', 'trace-row');
+        w.glyphs.forEach((code, k) => { const sl = h('span', 'kp-slot' + (k === j ? ' now' : '')); if (k < j) sl.appendChild(signEl(code, { size: 46 })); row.appendChild(sl); });
+        body.appendChild(row);
+        const code = w.glyphs[j], sg = SIGNS[code];
+        const label = sg.key ? `${sg.pic}: says ${sg.say}` : sg.pic;
+        board = traceBoard(body, code, {
+          label,
+          onDone() {
+            sfx('pick');
+            if (j < w.glyphs.length - 1) { cs.flags.j = j + 1; save(); c.fb('Beautiful! Next sign.', 'good'); setTimeout(draw, 900); return; }
+            cs.flags.j = 0;
+            setTimeout(() => {
+              body.innerHTML = ''; revealWord(body, w); speak(`${w.say}. ${w.mean}`);
+              if (i < SCHOOL_WORDS - 1) { cs.flags.i = i + 1; save(); setTimeout(draw, 3000); }
+              else c.solve('Four words, written by hand! You graduate from Scribe School.');
+            }, 700);
           }
         });
+        const ctl = h('div', 'kp-ctl');
+        const undo = h('button', 'btn', '⌫ Undo'); undo.onclick = () => { sfx('tap'); board.undo(); };
+        const clr = h('button', 'btn', 'Clear'); clr.onclick = () => { sfx('tap'); board.clear(); };
+        const show = h('button', 'btn', '👁 Show me'); show.onclick = () => { sfx('tap'); board.show(); };
+        const done = h('button', 'btn primary', 'Done');
+        done.onclick = () => {
+          const r = board.check();
+          if (r === 'ok' || r === null) return;
+          misses++;
+          c.fb(r === 'more' ? 'Nearly! The orange parts still need ink.' : 'Some ink wandered off the lines. Undo or Clear and try again.', 'info');
+          if (misses >= 3 && !ctl.querySelector('.bahelp')) {
+            const help = h('button', 'btn bahelp', '🐦 Ba, help me'); help.onclick = () => { sfx('flap'); board.autoTrace(); };
+            ctl.appendChild(help);
+          }
+        };
+        ctl.append(undo, clr, show, done); body.appendChild(ctl);
       };
       draw();
     },
