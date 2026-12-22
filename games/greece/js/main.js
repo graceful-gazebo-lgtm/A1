@@ -18,6 +18,7 @@
 
   // ---------- screens ----------
   function show(id) {
+    AviVoice.stop();
     document.querySelectorAll('.screen').forEach((s) => {
       const on = s.id === id;
       if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
@@ -27,7 +28,7 @@
   }
   function save() { S.updated = Date.now(); api.saveSlot(slotN, S); }
   function newSlot() {
-    return { started: Date.now(), at: 'ithaca', tokens: {}, stars: {}, cards: {}, pots: {}, seen: {}, lexicon: {}, introDone: false, feastDone: false, bonusDone: false };
+    return { started: Date.now(), at: 'ithaca', tokens: {}, stars: {}, cards: {}, pots: {}, seen: {}, lexicon: {}, picks: {}, introDone: false, feastDone: false, bonusDone: false };
   }
   const islandStars = () => G.ROUTE.reduce((a, id) => a + (S.stars[id] || 0), 0);
   const allStars = () => api.totalStars(S);
@@ -155,7 +156,7 @@
 
   // ---------- island: story then rounds ----------
   function islandIntro(isl) {
-    if (!S.seen[isl.id]) story(isl.story, isl.id, () => { S.seen[isl.id] = true; save(); rounds(isl); });
+    if (!S.seen[isl.id]) story(isl.story, isl.id, () => { S.seen[isl.id] = true; save(); rounds(isl); }, isl.id);
     else rounds(isl);
   }
 
@@ -261,25 +262,25 @@
     const stars = S.stars[isl.id] || 0;
     box.append(el('h2', '', r.firstWin ? (k === 1 && isl.id !== 'olympus' ? 'Token won!' : 'Round ' + k + ' complete!') : 'Nice replay!'));
     box.append(el('div', 'big-stars', starStr(stars)));
-    if (k === 1 && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); }
+    if (k === (isl.id === 'olympus' ? 3 : 1) && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); AviVoice.say([{ who: isl.char, text: isl.win }]); }
     if (r.newToken) { const tu = art.url('greece_token_' + isl.id); box.append(el('p', 'reward', tu ? '<img class="token-img" src="' + tu + '" alt=""><br>' + isl.token : '🏺 ' + isl.token)); }
     box.append(el('p', 'reward', '💎 +' + r.gems + ' Gems'));
     const row = el('div', 'row center');
     const next = el('button', 'btn primary', k < 3 ? 'Round ' + (k + 1) : 'Back to the map');
     next.onclick = () => {
-      if (r.feastNow) return story(G.ENDING, 'olympus', () => map());
+      if (r.feastNow) return story(G.endingPages(S.picks), 'olympus', () => map());
       if (r.newCard) return cardPopup(r.newCard, () => (k < 3 ? play(isl, k + 1) : map()));
       k < 3 ? play(isl, k + 1) : map();
     };
     const back = el('button', 'btn', 'Map');
-    back.onclick = () => (r.newCard ? cardPopup(r.newCard, () => map()) : r.feastNow ? story(G.ENDING, 'olympus', () => map()) : map());
+    back.onclick = () => (r.newCard ? cardPopup(r.newCard, () => map()) : r.feastNow ? story(G.endingPages(S.picks), 'olympus', () => map()) : map());
     row.append(back, next); box.append(row);
     audio.sfx('star');
     if (G.fx && r.firstWin) G.fx.confetti();
   }
 
   // ---------- story pages ----------
-  function story(pages, bgId, onDone) {
+  function story(pages, bgId, onDone, islandId) {
     show('story');
     let i = 0;
     const page = () => {
@@ -292,14 +293,21 @@
       if (art.url(art.charName('avi'))) av.append(art.char('avi', p.avi || (p.choices ? 'point' : /\b(oh no|uh-oh|yikes|scary|danger|beware|growl|roar)/i.test(p.text) ? 'worried' : 'idle')));
       $('storyName').textContent = (G.CHARS[p.who] || {}).name || '';
       $('storyText').innerHTML = lexify(p.text);
+      let said = [{ who: p.who, text: p.text }];
+      const speak = () => AviVoice.say(said);
+      $('storyVoice').replaceChildren(AviVoice.button(speak)); speak();
       const btns = $('storyBtns'); btns.innerHTML = '';
       const next = () => { audio.sfx('page'); i++; if (i < pages.length) page(); else onDone(); };
       if (p.choices) {
-        p.choices.forEach((c) => {
+        p.choices.forEach((c, ci) => {
           const b = el('button', 'btn choice', c.label);
           b.onclick = () => {
             audio.unlock(); audio.sfx('tap');
+            if (islandId && S) { S.picks = Object.assign({}, S.picks, { [islandId]: ci }); save(); } // the guests remember this at the feast
             $('storyText').innerHTML = lexify(c.reply);
+            const by = c.who || p.who;
+            if (by !== p.who) { $('storyName').textContent = (G.CHARS[by] || {}).name || ''; $('storyChar').innerHTML = ''; $('storyChar').append(art.char(by)); } // someone else answers
+            said = [{ who: by, text: c.reply }]; speak();
             if ($('storyAvi').firstChild) { $('storyAvi').innerHTML = ''; $('storyAvi').append(art.char('avi', 'cheer')); }
             btns.innerHTML = '';
             const n = el('button', 'btn primary', 'Next ▸'); n.onclick = next; btns.append(n);
@@ -395,6 +403,7 @@
 
   // ---------- pause ----------
   function pause() {
+    AviVoice.stop();
     const m = el('div', 'modal'), s = el('div', 'sheet small');
     s.append(el('h2', '', 'Paused'));
     const add = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.onclick = () => { m.remove(); fn && fn(); }; s.append(b); };

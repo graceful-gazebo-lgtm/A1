@@ -6,6 +6,7 @@ import { createRace } from './race.js';
 import { sfx, playMusic, stopMusic, ac } from './sfx.js';
 import { warmupSet, PASS_MARK } from './learn.js';
 import * as FX from './fx.js';
+import { createBanter } from './banter.js';
 
 const Hub = window.Hub, GAME = 'rome';
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,7 @@ function horseName(id) { if (id === 'starter_a') return (S.horseNames || {}).a |
 
 // ---------------------------------------------------------------- screens
 function show(id) {
+  AviVoice.stop();
   document.querySelectorAll('.screen').forEach((s) => {
     const on = s.id === id;
     if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
@@ -51,6 +53,15 @@ let toastT = 0;
 function toast(text, cls) {
   const t = $('toast'); t.textContent = text; t.className = 'show ' + (cls || ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 1700);
 }
+// ---- what the other drivers shout during a race (banter.js) ----
+let chatter = null, shoutT = 0;
+function shout({ who, text }) {
+  const w = WHO[who], r = D.RIVALS[who] || {}, b = $('shout');
+  b.innerHTML = (w && w.img ? `<img src="${w.img}" class="${w.cls || ''}" alt="">` : '') + `<div><b>${esc(r.short || who)}</b>${esc(text)}</div>`;
+  b.className = 'show'; clearTimeout(shoutT); shoutT = setTimeout(hushShout, 4200);
+  if (window.AviVoice) AviVoice.say([{ who, text }]);
+}
+function hushShout() { $('shout').className = ''; }
 function wordPopup(w) {
   const d = D.WORDS[w]; if (!d) return;
   sfx.tap();
@@ -71,12 +82,15 @@ function playScene(key, done) {
   S.seen[key] = true; save();
   show('story'); playMusic('stable');
   let i = 0;
+  const speak = () => { if (lines[i]) AviVoice.say([lines[i]]); };
+  $('storyVoice').replaceChildren(AviVoice.button(speak));
   const step = () => {
     if (i >= lines.length) { done && done(); return; }
     const L = lines[i];
     $('storyChar').innerHTML = portrait(L.who);
     $('storyName').textContent = (WHO[L.who] || {}).name || L.who;
     $('storyText').innerHTML = fmt(L.text);
+    speak();
     const btns = $('storyBtns'); btns.innerHTML = '';
     if (L.choice) {
       L.choice.forEach((c) => { const b = el('button', 'btn primary', esc(c.label)); b.onclick = () => { sfx.good(); S.choice = c.set; if (c.set === 'oats') Hub.addGems(10, 'Fresh oats deal', GAME); save(); i++; step(); }; btns.append(b); });
@@ -408,7 +422,7 @@ async function runRace(ev, targets) {
   resetHud(ev, targets, isTimed);
   if (R) { R.dispose(); R = null; }
   try {
-    R = await createRace($('raceView'), cfg, { onHud: (h) => hud(h, ev, targets, isTimed), onEvent: (e) => raceEvent(e, ev), onFinish: (r) => endRace(ev, r, targets, quad, ids) });
+    R = await createRace($('raceView'), cfg, { onHud: (h) => { hud(h, ev, targets, isTimed); if (R && chatter) chatter.tick(R.sim); }, onEvent: (e) => { raceEvent(e, ev); if (R && chatter) chatter.event(R.sim, e); }, onFinish: (r) => endRace(ev, r, targets, quad, ids) });
   } catch (err) {
     console.error(err); $('loading').hidden = true; alertBox('The race could not start on this device. ' + (err && err.message ? err.message : '')); return;
   }
@@ -418,6 +432,7 @@ async function runRace(ev, targets) {
 }
 function alertBox(text) { const p = $('wordPop'); p.innerHTML = `<p>${esc(text)}</p><button class="btn small">OK</button>`; p.hidden = false; p.querySelector('button').onclick = () => { p.hidden = true; stable(); }; }
 function resetHud(ev, targets, isTimed) {
+  hushShout(); chatter = ev.rivals && ev.rivals.length && ev.type !== 'lesson' ? createBanter(shout) : null;
   lastPlace = 0;
   $('hudMsg').textContent = ''; $('goBtn').hidden = true; $('burstBtn').hidden = true; $('pauseMenu').hidden = true;
   $('hudGoal').hidden = !ev.goal && !isTimed;
@@ -519,6 +534,8 @@ function setupControls() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && R && !$('race').hidden) pauseRace(true); });
 }
 function pauseRace(on) {
+  if (on) hushShout();
+  if (on) AviVoice.stop();
   if (!R) return;
   $('pauseMenu').hidden = !on; R.pause(on);
   $('tiltToggle').textContent = S.tilt ? 'Steering: tilt the iPad' : 'Steering: arrow buttons';
@@ -567,6 +584,7 @@ function checkStableTrophies() {
   pendingTrophies = [];
 }
 function endRace(ev, r, targets, quad, ids) {
+  chatter = null; hushShout();
   if (R) { const r0 = R; R = null; setTimeout(() => r0.dispose(), 0); }
   keys.left = keys.right = false;
   stopMusic();

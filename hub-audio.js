@@ -59,12 +59,14 @@
       '<label for="setMusicVol">Music volume</label><input id="setMusicVol" type="range" min="0" max="100" step="5" style="width:100%;height:36px">' +
       '<label class="check"><input id="setSound" type="checkbox"> Sound effects</label>' +
       '<label for="setSfxVol">Sound effects volume</label><input id="setSfxVol" type="range" min="0" max="100" step="5" style="width:100%;height:36px">' +
+      '<label class="check"><input id="setVoices" type="checkbox"> Character voices (Jedi, Greek, chariot race)</label>' +
       '<p class="muted small">Applies to the hub and every game on this iPad.</p>';
     col.appendChild(box);
-    const paint = () => { const s = Hub.settings(); $('setMusic').checked = s.music; $('setSound').checked = s.sound; $('setMusicVol').value = Math.round(s.musicVol * 100); $('setSfxVol').value = Math.round(s.sfxVol * 100); };
+    const paint = () => { const s = Hub.settings(); $('setMusic').checked = s.music; $('setSound').checked = s.sound; $('setVoices').checked = s.voices; $('setMusicVol').value = Math.round(s.musicVol * 100); $('setSfxVol').value = Math.round(s.sfxVol * 100); };
     const set = (k, v) => { Hub.setSetting(k, v); AviAudio.apply(); };
     $('setMusic').addEventListener('change', (e) => set('music', e.target.checked));
     $('setSound').addEventListener('change', (e) => set('sound', e.target.checked));
+    $('setVoices').addEventListener('change', (e) => set('voices', e.target.checked));
     $('setMusicVol').addEventListener('input', (e) => set('musicVol', e.target.value / 100));
     $('setSfxVol').addEventListener('input', (e) => set('sfxVol', e.target.value / 100));
     $('setSfxVol').addEventListener('change', tap);

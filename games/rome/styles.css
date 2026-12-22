@@ -311,3 +311,11 @@ body.calm *{animation:none!important}
 #preHelp li{font-size:19px;line-height:1.35;display:flex;gap:12px;align-items:flex-start}
 #preHelp li span{flex:0 0 34px;font-size:24px;text-align:center}
 #preHelp .panel{background:#2a1c12}
+
+/* voices and race banter */
+#storyVoice{position:absolute;right:20px;top:18px;z-index:5}
+#shout{position:absolute;left:20px;top:112px;width:290px;display:flex;gap:10px;align-items:center;background:rgba(255,246,230,.95);color:#2a1c12;border-radius:18px;padding:10px 14px 10px 10px;font:600 19px/1.25 "Space Grotesk",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;transform:translateX(-24px);transition:opacity .2s,transform .2s;pointer-events:none}
+#shout.show{opacity:1;transform:none}
+#shout b{display:block;font-size:15px;color:#a5301f}
+#shout img{width:60px;height:60px;flex:none;border-radius:50%;object-fit:cover;border:3px solid #c8963a}
+#shout img.ghost{filter:grayscale(.75) sepia(.35) hue-rotate(165deg) saturate(1.6) brightness(1.15)}

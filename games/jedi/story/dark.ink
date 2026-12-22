@@ -547,7 +547,11 @@ Their sabers blazed to life, red against green.
     GUB: Soup delivery! Coming through!
     Gub burst out of a side tunnel and tossed {sith_name} a warm bowl of soup.
     GUB: For energy! Gub never forgets!
+- else:
+    GUB: Soup for everyone! Free soup! Except YOU, hooded boy.
+    Gub handed a warm bowl to every single stormtrooper. {sith_name}'s stomach growled.
 }
+# page
 { nima_trust == 1:
     Outside, the Little Comet roared past the windows, and Nima waved. She was keeping the Rebel fighters away from him, repaying a kindness.
 - else:
@@ -599,7 +603,18 @@ Then the Heartstone whispered to him.
 "You have a choice. You always have a choice."
 # page
 { light >= dark and mirror_good:
-    {sith_name} thought about Gub's soup, and Nima's face, and Sera's hand in his. Something in him was not as dark as Morvane wanted.
+    { gub_helped:
+        {sith_name} thought about Gub, and how warm that soup had been.
+    }
+    { nima_trust == 1:
+        He thought about Nima, who had kept her promise and come back.
+    }
+    { rival_spared:
+        He thought about Sera's hand in his.
+    - else:
+        He looked at Sera, still on the floor. She was watching to see what he would do.
+    }
+    Something in him was not as dark as Morvane wanted.
 }
 What will {sith_name} do?
 * [Deliver the location to the Empire]
@@ -644,6 +659,19 @@ AVI: Sera. Run!
 # bg:end_redemption
 # chars:
 They ran. Past the statues, past the stormtroopers, past a very confused Morvane. Out to the Little Comet, where Nima was waiting with the engines running.
+{ nima_trust == 1:
+    NIMA: You let me go once. Hop in. Now we're even!
+- else:
+    NIMA: You locked me up, and I have not forgotten it. Get in anyway!
+}
+{ rival_spared:
+    SERA: I knew it. Nobody helps you up like that if they're all bad.
+- else:
+    SERA: You left me on the floor, you know.
+    AVI: I know. I'm sorry.
+    SERA: ...Okay. You can carry my bags for a week.
+}
+# page
 Days later, {sith_name} stood with Sera on a quiet Rebel ship, watching the stars.
 SERA: You know, you're going to need a new name. "Darth" doesn't really work for a Rebel.
 AVI: I'll think of something.

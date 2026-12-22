@@ -11,6 +11,23 @@ import { makeFighter } from './duelart.js';
 const BLADES = { blue: '#3fa9ff', red: '#ff3b3b', green: '#3dff6e', yellow: '#ffe14d', purple: '#b36bff', orange: '#ff8a1f', rainbow: '#ffffff', sparkle: '#e6f6ff', polka_dot: '#ff6bd5', kazoo: '#ffd23f' };
 const SWINGS = ['lunge', 'overhead', 'sweep'];
 const HEARTS = 5;
+// What the rival says mid-fight. Shown in a small bubble beside them and spoken (clips in assets/voice, see ../../voice.js).
+export const TAUNTS = {
+  kael: {
+    start: { duel_1: 'Nice saber. Did it come with instructions?', duel_2: 'I have been practicing. A LOT.', duel_3: 'This time, I am not going to lose.' },
+    blocked: ['Stop DOING that!', 'How are you blocking EVERYTHING?'],
+    hit: ['Too slow!', 'Ha! You did not see that coming!'],
+    half: ['That was luck! Just luck!', 'I am not even tired!'],
+    lock: ['You will never push ME over!']
+  },
+  sera: {
+    start: { duel_1: 'Nice hood. Can you even see in there?', duel_2: 'You again? And I was having such a good day.', duel_3: 'I can do this all night. Can you?' },
+    blocked: ['Okay, that was a good block. Do not tell anyone I said so.', 'Who taught you THAT?'],
+    hit: ['Tag! Your turn!', 'Watch your feet, hood boy!'],
+    half: ['You are better than you pretend to be.', 'Not bad for someone who works for Morvane!'],
+    lock: ['Push all you like. I eat my vegetables!']
+  }
+};
 
 function duel(id, base) {
   register(id, async (host, ctx) => {
@@ -29,7 +46,7 @@ function duel(id, base) {
     const arena = el('div', 'duel arcade ' + (dark ? 'dark' : 'light'));
     arena.innerHTML =
       '<div class="duel-hud"><div class="duel-hearts"></div><div class="duel-time"></div><div class="duel-guard"><span>' + rival + '</span><div class="bar"><div></div></div></div></div>' +
-      '<div class="duel-rival"><div class="rv-alert">!</div><div class="rv-open">OPEN!</div></div>' +
+      '<div class="duel-rival"><div class="rv-alert">!</div><div class="rv-open">OPEN!</div></div><div class="rv-say"></div>' +
       '<button class="duel-act block"><span class="ico"></span><b>BLOCK</b></button>' +
       '<button class="duel-act attack"><span class="ico"></span><b>ATTACK</b></button>' +
       '<button class="btn duel-force" disabled><img class="force-ico" src="assets/final/jedi_icon_' + (dark ? 'zap' : 'push') + '.webp" alt="" onerror="this.remove()">' + power + '</button>' +
@@ -58,6 +75,19 @@ function duel(id, base) {
       forceBtn.disabled = force < 3; forceBtn.style.setProperty('--f', (Math.min(force, 3) / 3 * 100) + '%');
     };
 
+    // ---- the rival talks: at most one line every few seconds, never the same line twice, and never in the way of a button ----
+    const talk = TAUNTS[dark ? 'sera' : 'kael'], saidLines = new Set();
+    let lastSay = -1e9, sayT = 0, streak = 0;
+    const taunt = (kind, gap = 6500) => {
+      if (!running || performance.now() - lastSay < gap) return;
+      const text = [].concat(kind === 'start' ? talk.start[id] || [] : talk[kind]).find((l) => !saidLines.has(l));
+      if (!text) return;
+      saidLines.add(text); lastSay = performance.now();
+      const b = $('.rv-say'); b.textContent = text; b.classList.add('show');
+      clearTimeout(sayT); sayT = setTimeout(() => b.classList.remove('show'), 3200);
+      if (window.AviVoice) AviVoice.say([{ who: rival, text }]);
+    };
+
     // ---- effects (blades really meet / reach the body) ----
     const clashPoint = (lift = 50) => { const a = me.emitter(arena), b = rv.emitter(arena); if (!a || !b) return null; return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - lift }; };
     const spark = (pt) => { if (!pt) return; const sp = el('div', 'duel-spark'); sp.style.left = pt.x + 'px'; sp.style.top = pt.y + 'px'; arena.appendChild(sp); setTimeout(() => sp.remove(), 450); };
@@ -75,7 +105,8 @@ function duel(id, base) {
       setTimeout(() => attacker.aim(null), 260); setTimeout(() => node.classList.remove('zapped'), 520);
     };
     const hurtRival = (n) => {
-      hp -= n; sfx.kit ? sfx.kit('saber_hit') : sfx.good();
+      const before = hp; hp -= n; if (before > cfg.hp / 2 && hp <= cfg.hp / 2 && hp > 0) taunt('half', 3500);
+      sfx.kit ? sfx.kit('saber_hit') : sfx.good();
       if (hp <= 0) { arena.classList.add('finale'); setTimeout(() => arena.classList.remove('finale'), 1400); }
       rivalEl.classList.add('knocked'); setTimeout(() => rivalEl.classList.remove('knocked'), 300); drawHud();
     };
@@ -130,6 +161,7 @@ function duel(id, base) {
     const lockFight = () => new Promise((resolve) => {
       const box = $('.duel-clash'), fill = box.querySelector('.clash-bar div'); box.hidden = false; box.classList.add('lockmode');
       g.say('Saber lock! Tap ATTACK as fast as you can!', 2200);
+      taunt('lock', 3000);
       rivalEl.classList.add('locked'); me.el.classList.add('locked'); rv.set('lock'); me.set('lock');
       const lockT = setInterval(() => { const pt = clashPoint(40); if (!pt) return; pt.x += (Math.random() - 0.5) * 8; pt.y += (Math.random() - 0.5) * 8; me.aim(pt, arena, 80); rv.aim(pt, arena, 80); if (Math.random() < 0.35) spark(pt); }, 90);
       let v = 50; const t0 = performance.now();
@@ -156,11 +188,11 @@ function duel(id, base) {
       const blocked = guarded || performance.now() < blockUntil;
       if (blocked) {
         requestAnimationFrame(() => meet()); sfx.kit ? sfx.kit('saber_clash') : sfx.block(); force++;
-        arena.classList.add('flash-ok'); setTimeout(() => arena.classList.remove('flash-ok'), 220);
+        if (running && ++streak % 3 === 0) taunt('blocked'); arena.classList.add('flash-ok'); setTimeout(() => arena.classList.remove('flash-ok'), 220);
         rv.set('stagger'); setR('open'); openHits = 0; openT = performance.now() + cfg.openMs;
       } else {
         sfx.bad(); arena.classList.add('flash-bad'); setTimeout(() => arena.classList.remove('flash-bad'), 220);
-        if (!opts.noDamage) { hearts--; hitsTaken++; }
+        if (!opts.noDamage) { hearts--; hitsTaken++; streak = 0; if (hearts > 0) taunt('hit'); }
         requestAnimationFrame(() => zap(rv, me.el)); setTimeout(() => me.set('knockback', { ms: 450 }), 120);
         setR('idle'); rv.set('idle');
       }
@@ -186,7 +218,7 @@ function duel(id, base) {
     g.status('');
 
     // ---- the fight ----
-    running = true;
+    running = true; taunt('start');
     const t0 = performance.now();
     const clock = setInterval(() => { timeLeft = Math.max(0, cfg.seconds - (performance.now() - t0) / 1000); drawHud(); }, 250);
     const alive = () => hp > 0 && hearts > 0 && timeLeft > 0;
@@ -212,7 +244,7 @@ function duel(id, base) {
         else { g.say(rival + ' shoves you back!'); hearts--; hitsTaken++; me.set('knockback', { ms: 500 }); setR('idle'); drawHud(); }
       } else if (!ok && cfg.combo && lvl > 0.4 && Math.random() < 0.5 && alive()) { await wait(250); await swing(warn * 0.85); }
     }
-    running = false; clearInterval(clock); window.removeEventListener('keydown', keys);
+    running = false; clearInterval(clock); $('.rv-say').classList.remove('show'); window.removeEventListener('keydown', keys);
     const win = hp <= 0;
     if (win) { rv.set('stagger'); me.set('victory'); } else { rv.set('victory'); me.set('stagger'); }
     await wait(1000);

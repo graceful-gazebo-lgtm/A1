@@ -7,7 +7,7 @@ import { createOrb } from '../orb3d.js';
 
 // ---------- Catch the Scrap: tap falling tools to stop them with the Force ----------
 register('catch_scrap', async (host, ctx) => {
-  const g = shell(host, { title: 'Catch the Scrap', how: 'Junk is falling from the scrap pile! Tap each piece to stop it in midair with the Force. Big heavy parts need TWO taps. It gets faster and faster. But do NOT touch the teacups, they break! Catch 40 of 55.', side: ctx.side });
+  const g = shell(host, { title: 'Catch the Scrap', how: 'Junk is falling from the scrap pile! Tap each piece to stop it in midair with the Force. Big heavy parts need TWO taps. It gets faster and faster. But do NOT touch the teacups, because they break!', side: ctx.side });
   g.area.classList.add('scrap-area');
   const kid = el('img', 'scrap-kid'); kid.src = 'assets/final/jedi_char_avikid_pose_reach.webp'; kid.alt = ''; kid.onerror = () => kid.remove();
   g.area.appendChild(kid);

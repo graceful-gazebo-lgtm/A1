@@ -55,16 +55,17 @@
       host.append(wrap);
       wrap.querySelector('.who').append(ctx.art.char('sphinx'));
       const msg = wrap.querySelector('#ridMsg'), qEl = wrap.querySelector('#ridQ'), aEl = wrap.querySelector('#ridA');
-      let i = 0, firstTry = true, allFirst = true, alive = true;
+      let i = 0, firstTry = true, allFirst = true, alive = true, answered = false;
       function ask() {
-        const r = list[i]; firstTry = true;
+        const r = list[i]; firstTry = true; answered = false;
         msg.textContent = 'Riddle ' + (i + 1) + ' of 5';
         qEl.textContent = r.q; aEl.innerHTML = '';
         shuffle(r.a.map((t, k) => ({ t, ok: k === 0 }))).forEach((o) => {
           const b = document.createElement('button'); b.className = 'btn'; b.textContent = o.t;
           b.onclick = () => {
-            if (b.classList.contains('wrong')) return;
+            if (answered || b.classList.contains('wrong')) return; // a second tap on the right answer must not skip the next riddle
             if (o.ok) {
+              answered = true;
               b.classList.add('right'); ctx.sfx('good');
               msg.textContent = ['Hmph. Correct.', 'Lucky guess. Or is it?', 'Correct! (She looks impressed.)', 'Right again!'][i % 4];
               i++;
@@ -77,7 +78,7 @@
           aEl.append(b);
         });
       }
-      ctx.setHint(() => { msg.textContent = 'Clue: ' + list[i].clue; });
+      ctx.setHint(() => { if (!answered) msg.textContent = 'Clue: ' + list[i].clue; });
       ask();
       return () => { alive = false; };
     }

@@ -4,6 +4,7 @@ import { SIGNS, SET1, SET2, SOUND_SIGNS, WORDS, CARTOUCHES, GODS, TRUE_SAYINGS, 
 import { h, signEl, lineEl, cartoucheEl, numberEl } from './glyph.js';
 import { S, save, sfx, toast, talk, learnSigns, learnWord, discover, keypad, numpad, choices, trophy, timerMode, addGems, PORTRAITS } from './engine.js';
 import { ITEMS, artOr, showBackdrop } from './scene.js';
+import { ART } from './art.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -491,6 +492,12 @@ const ANSWER = (c, pad, target, okMsg, check) => {
   c.body.appendChild(b);
 };
 
+// Little drawn pieces for the treasury puzzles (no emoji next to the painted art).
+const RING = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="19" r="9.5" fill="none" stroke="#8a5a12" stroke-width="6"/><circle cx="16" cy="19" r="9.5" fill="none" stroke="#f2b84b" stroke-width="4"/><path d="M9.5 14a9.5 9.5 0 0 1 5-4" fill="none" stroke="#fff0c0" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="16" cy="7.5" rx="5" ry="3.8" fill="#1f8f8a" stroke="#8a5a12" stroke-width="1.4"/></svg>';
+const CHEST = '<svg viewBox="0 0 80 60" width="80" height="60" aria-hidden="true"><path d="M8 26 16 8h48l8 18z" fill="#8a5426" stroke="#3a2410" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="26" width="64" height="28" rx="3" fill="#a5682f" stroke="#3a2410" stroke-width="3"/><path d="M8 34h64M22 26v28M58 26v28" stroke="#f2b84b" stroke-width="4"/><rect x="34" y="29" width="12" height="13" rx="2" fill="#1f6f8a" stroke="#f2b84b" stroke-width="2.5"/></svg>';
+const SACK = '<svg class="trade-pic" viewBox="0 0 40 44" aria-hidden="true"><path d="M13 12C3 20 2 40 8 42h24c6-2 5-22-5-30z" fill="#d8b478" stroke="#6a4218" stroke-width="2.5"/><path d="M12 12h16M14 4l3 8M26 4l-3 8M20 3v9" stroke="#6a4218" stroke-width="2.5" stroke-linecap="round"/><path d="M20 36V21M20 26l-5-4M20 26l5-4M20 32l-5-4M20 32l5-4" stroke="#9a6a1c" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>';
+const tradePic = (key) => (ART[key] ? `<img class="trade-pic" src="${ART[key]}" alt="">` : '');
+
 function countPuzzle(ctx) {
   const n = once(ctx, 'rings', () => rnd(12, 39));
   return {
@@ -499,7 +506,7 @@ function countPuzzle(ctx) {
     build(body, c) {
       body.appendChild(P('How many gold rings are in the chest? Write the number in Egyptian signs. The <b>hobble</b> means 10 and the <b>stroke</b> means 1.'));
       const box = h('div', 'rings');
-      for (let i = 0; i < n; i++) box.appendChild(h('span', null, '💍'));
+      for (let i = 0; i < n; i++) box.appendChild(h('span', null, RING));
       body.appendChild(box);
       const pad = numpad(body);
       ANSWER(c, pad, n, `${n} rings! A scribe would be proud.`);
@@ -516,21 +523,21 @@ function ledgerPuzzle(ctx) {
     build(body, c) {
       body.appendChild(P('The scribe wrote how many items should be in the chest. Read the number, then tap the chest with that many.'));
       const board = h('div', 'board'); board.appendChild(numberEl(v.x, 44)); body.appendChild(board);
-      choices(body, v.opts.map((o) => ({ html: `🧰<br>${o} items`, ok: o === v.x })), (o) => (o.ok ? c.solve(`${v.x}. Perfect reading!`) : c.wrong('That chest has a different number. Add the signs again.')), 'chests');
+      choices(body, v.opts.map((o) => ({ html: `${CHEST}<br>${o} items`, ok: o === v.x })), (o) => (o.ok ? c.solve(`${v.x}. Perfect reading!`) : c.wrong('That chest has a different number. Add the signs again.')), 'chests');
     },
     onSolved() { discover('numbers', 'Egyptian numbers', 'Egyptians had signs for 1, 10, 100, 1,000 and more, and repeated each sign as many times as needed. There was no zero sign: you just left that sign out.'); ctx.refresh(); }
   };
 }
 
-const ANIMALS = [['goat', '🐐', 5], ['sheep', '🐑', 6], ['pig', '🐖', 8], ['cow', '🐄', 12]];
+const ANIMALS = [['goat', '', 5], ['milk goat', '', 6], ['fine goat', '', 8], ['prize goat', '', 12]]; // the goat is the animal painted in the room
 function tradePuzzle(ctx) {
   const v = once(ctx, 'trade', () => { const a = pick(ANIMALS); const k = rnd(1, Math.floor((a[2] - 1) / 2)); return { a, k, ans: a[2] - 2 * k }; });
-  const [name, emo, val] = v.a;
+  const [name, , val] = v.a, emo = /goat/.test(name) ? tradePic('egypt_item_goat') : '';
   return {
     id: 'trade', title: 'The trader', timer: 200,
     hints: [`Work out what ${v.k} sacks are worth first.`, `${v.k} sacks × 2 deben = ${2 * v.k} deben. The ${name} is worth ${val}.`, `${val} − ${2 * v.k} = ${v.ans} loaves.`],
     build(body, c) {
-      body.appendChild(P(`Egypt had no coins. Things were valued in <b>deben</b> of copper. A ${name} ${emo} is worth <b>${val} deben</b>. A sack of grain 🌾 is worth <b>2 deben</b>. A loaf 🍞 is worth <b>1 deben</b>.<br>You trade your ${name} for <b>${v.k} sack${v.k > 1 ? 's' : ''}</b> of grain. How many loaves should the trader give you to make it fair?`));
+      body.appendChild(P(`Egypt had no coins. Things were valued in <b>deben</b> of copper. A ${name} ${emo} is worth <b>${val} deben</b>. A sack of grain ${SACK} is worth <b>2 deben</b>. A loaf ${tradePic('egypt_item_bread')} is worth <b>1 deben</b>.<br>You trade your ${name} for <b>${v.k} sack${v.k > 1 ? 's' : ''}</b> of grain. How many loaves should the trader give you to make it fair?`));
       const pad = numpad(body);
       ANSWER(c, pad, v.ans, `${v.ans} loaves. A fair trade!`);
     },

@@ -53,7 +53,7 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 1800);
 }
-function show(id) { ['title', 'names', 'story', 'hall'].forEach((s) => { $(s).hidden = s !== id; }); }
+function show(id) { AviVoice.stop(); ['title', 'names', 'story', 'hall'].forEach((s) => { $(s).hidden = s !== id; }); }
 function setSide(side) { stage.className = side === 'dark' ? 'side-dark' : 'side-light'; }
 function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function richText(s) {
@@ -298,6 +298,9 @@ function advance() {
   renderPage();
 }
 
+// Character voices: every spoken line on the page, in order. Narration is left for the reader.
+function speakPage() { if (page && !$('story').hidden && $('minigame').hidden) AviVoice.say(page.lines.filter((l) => l.who)); }
+
 // ---------- Drawing a page ----------
 async function renderPage() {
   cancelTimer();
@@ -342,6 +345,7 @@ async function renderPage() {
   });
   textEl.scrollTop = 0;
   requestAnimationFrame(moreCue);
+  speakPage();
 
   // Buttons
   const box = $('choices'); box.innerHTML = '';
@@ -419,6 +423,7 @@ function chapterCard(card) {
 
 // ---------- Mini-games ----------
 async function playMinigame(id) {
+  AviVoice.stop();
   const ch = story.variablesState['chapter'];
   // the trial screen shows the current scene behind it, darkened
   try { const bgv = await backgroundFor(page.bg); $('minigame').style.setProperty('--scene-bg', bgv.startsWith('url(') ? bgv : 'none'); } catch (e) {}
@@ -448,8 +453,14 @@ $('holocron').addEventListener('click', (e) => {
     addGems(GEMS.holocron, 'Holocron found!');
     if (side === 'light' || side === 'dark') saveSide(side, { holoPaid: Object.assign({}, paid, { [id]: true }) });
   } else toast('Holocron found!');
-  updateHolos(); persist();
+  updateHolos(); persist(); checkHoloHunter();
 });
+// All 18 on one side, counted over every play-through (holoPaid remembers them), not just this one.
+function checkHoloHunter() {
+  if (side !== 'light' && side !== 'dark') return;
+  const all = Object.assign({}, sideData(side).holoPaid, session.holoFound);
+  if (Object.keys(all).length >= 18) awardTrophy('holocron_hunter');
+}
 
 // ---------- Trophies and endings ----------
 const TROPHIES = {};
@@ -469,13 +480,14 @@ function finishSide(endingId) {
     saveData(side === 'dark' ? { darkDone: true } : { lightDone: true });
     awardTrophy(side === 'dark' ? 'path_of_shadow' : 'path_of_light');
     if (ENDING_TROPHY[endingId]) awardTrophy(ENDING_TROPHY[endingId]);
-    if (Object.keys(session.holoFound).length >= 18) awardTrophy('holocron_hunter');
+    checkHoloHunter();
     renderTitle();
   });
 }
 
 // ---------- Chapter end ----------
 function endChapter(n, after) {
+  AviVoice.stop();
   const won = session.wins[n] || 0, played = session.played[n] || 0;
   const holosHere = Object.values(session.holoFound).filter((c) => c === n).length;
   const seen = Math.max(session.holoSeen[n] || 0, 1);
@@ -506,11 +518,12 @@ function endChapter(n, after) {
 
 // ---------- Trial Hall (decision 17) and chapter select (decision 58) ----------
 const TRIAL_NAMES = {
-  catch_scrap: 'Catch the Scrap', saber_drills: 'Saber Drills', blaster_deflect: 'Deflect the Bolts', bridge_stones: 'Force Blocks', crystal_call: 'Singing Crystals',
+  catch_scrap: 'Catch the Scrap', saber_drills: 'Saber Drills', blaster_deflect: 'Deflect the Bolts', bridge_stones: ['Bridge of Stones', 'Pillar Pull'], crystal_call: 'Singing Crystals',
   calm_mind: 'Calm Mind', focus_fire: 'Focus the Fire', mirror_cave: 'The Mirror Cave', riddles_tolla: "Tolla's Riddles", scroll_index: 'Scroll Index', bargain_brixx: "Brixx's Bargain", guard_trick: 'The Mind Trick',
-  hyperspace: 'Hyperspace Jump', logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "Guardian's Questions",
+  hyperspace: ['Plot the Jump', 'Plot the Escape'], logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "Guardian's Questions",
   duel_1: 'Duel 1', duel_2: 'Duel 2', duel_3: 'Final Duel', market_chase: 'Market Chase', starship: 'Convoy Battle', sentinels_1: 'Crystal Sentinels', sentinels_2: 'Sentinel Squad'
 };
+const trialName = (id, s) => { const n = TRIAL_NAMES[id]; return Array.isArray(n) ? n[s === 'dark' ? 1 : 0] : n; }; // same names as the trials' own title cards
 const NO_REPLAY = ['crystal_pick', 'workshop'];
 function openHall(s) {
   side = s; setSide(s); show('hall');
@@ -520,7 +533,7 @@ function openHall(s) {
   const sd = sideData(s);
   Object.keys(sd.beaten || {}).filter((id) => !NO_REPLAY.includes(id) && TRIAL_NAMES[id]).forEach((id) => {
     const b = document.createElement('button'); b.className = 'btn hall-item' + ((sd.hallWins || {})[id] ? ' done' : '');
-    b.innerHTML = '<b>' + TRIAL_NAMES[id] + '</b><span>' + ((sd.hallWins || {})[id] ? '✓ Beaten in hard mode' : 'Hard mode') + '</span>';
+    b.innerHTML = '<b>' + trialName(id, s) + '</b><span>' + ((sd.hallWins || {})[id] ? '✓ Beaten in hard mode' : 'Hard mode') + '</span>';
     b.addEventListener('click', async () => {
       const r = await runMinigame(id, { side: s, chapter: 6, hard: true, story: { variablesState: {} }, vars: {}, trophy: awardTrophy });
       if (r === 'win' && !(sideData(s).hallWins || {})[id]) { saveSide(s, { hallWins: Object.assign({}, sideData(s).hallWins, { [id]: true }) }); addGems(GEMS.trial, 'Trial Hall'); }
@@ -567,7 +580,8 @@ $('text').addEventListener('click', (e) => {
 stage.addEventListener('click', (e) => { if (!e.target.closest('.word') && !e.target.closest('#wordPop')) $('wordPop').hidden = true; }, true);
 
 // ---------- Pause ----------
-$('pauseBtn').addEventListener('click', () => { cancelTimer(); $('pause').hidden = false; });
+$('meter').before(AviVoice.button(speakPage));
+$('pauseBtn').addEventListener('click', () => { AviVoice.stop(); cancelTimer(); $('pause').hidden = false; });
 $('resumeBtn').addEventListener('click', () => { $('pause').hidden = true; renderPage(); });
 $('titleBtn').addEventListener('click', () => { $('pause').hidden = true; renderTitle(); });
 
