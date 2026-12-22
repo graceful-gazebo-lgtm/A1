@@ -101,7 +101,8 @@ export async function buildAviDriver(opts = {}) {
     b.parent.getWorldQuaternion(pq).invert();
     b.quaternion.copy(pq.multiply(wq)); b.updateMatrixWorld(true);
   }
-  const V = (x, y, z) => holder.localToWorld(new THREE.Vector3(x * H, y * H, z * H));
+  const vT = [0, 1, 2, 3].map(() => new THREE.Vector3()); let vI = 0, urgeK = 0;
+  const V = (x, y, z) => holder.localToWorld(vT[vI++ & 3].set(x * H, y * H, z * H));
   return {
     group: holder, height: H,
     tick(dt, lean = 0, bounce = 0, urge = false) {
@@ -112,7 +113,8 @@ export async function buildAviDriver(opts = {}) {
       sc.position.y = Math.abs(Math.sin(bounce)) * 0.03;
       holder.updateMatrixWorld(true);
       // reins: both hands forward at waist height, reaching further when urging
-      const reach = urge ? 0.42 : 0.3, y = urge ? 0.58 : 0.52;
+      urgeK += ((urge ? 1 : 0) - urgeK) * (1 - Math.exp(-9 * dt));   // arms ease forward and back instead of snapping
+      const reach = 0.3 + 0.12 * urgeK, y = 0.52 + 0.06 * urgeK;
       aim(B['UpperArm.L'], B['LowerArm.L'], V(0.12, y + 0.06, reach * 0.55));
       aim(B['LowerArm.L'], B['Hand.L'], V(0.09, y, reach));
       aim(B['UpperArm.R'], B['LowerArm.R'], V(-0.12, y + 0.06, reach * 0.55));

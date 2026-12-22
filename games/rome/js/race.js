@@ -16,7 +16,7 @@ export async function createRace(container, cfg, hooks) {
   const canvas = document.createElement('canvas'); canvas.className = 'race-canvas';
   container.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  let pr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let pr = Math.min(window.devicePixelRatio || 1, 2);   // full sharpness on a recent iPad; steps down below if frames drop
   renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -134,8 +134,8 @@ export async function createRace(container, cfg, hooks) {
   const input = { steer: 0, urge: false, burst: false, go: false };
   let phase = 'intro', introT = 0, finishT = 0, paused = false, alive = true, last = performance.now(), acc = 0;
   let camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camInit = false, shake = 0, fov = 62;
-  const tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
-  let fpsT = 0, fpsN = 0, hudT = 0, startedLoops = false, clothDrop = 0, gatesOpen = 0;
+  const tmp = new THREE.Vector3(), fwd = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+  let fpsT = 0, fpsN = 0, slowN = 0, hudT = 0, startedLoops = false, clothDrop = 0, gatesOpen = 0;
   let lastLeaderLaps = 0;
 
   function resize() {
@@ -155,7 +155,8 @@ export async function createRace(container, cfg, hooks) {
     vis.cy += (vis.hy * 0.55 - vis.cy) * damp(3.2, dt);
     // a spin-out after hitting an animal: one and a half quick turns, easing out
     const sp = car && car.spin > 0 ? 1 - Math.pow(car.spin / 1.25, 2) : 1;
-    vis.root.rotation.y = track.heading(s) + vis.cy + (sp < 1 ? sp * Math.PI * 4 : 0);
+    vis.baseH = track.heading(s) + vis.cy;
+    vis.root.rotation.y = vis.baseH + (sp < 1 ? sp * Math.PI * 4 : 0);
     vis.pivot.rotation.y = vis.hy - vis.cy;
     for (const h of vis.horses) h.tick(dt, v, !!(car && car.trot > 0));
     // the chariot rattles over the sand, hops now and then, and leans a little as it is pulled round
@@ -164,21 +165,32 @@ export async function createRace(container, cfg, hooks) {
     vis.chariot.position.y = vis.y0 + (Math.sin(vis.bt * 1.9) * 0.012 + Math.pow(Math.max(0, Math.sin(vis.bt * 0.63)), 8) * 0.05) * kk;
     vis.roll += (st * 0.06 * kk - vis.roll) * damp(4, dt);
     vis.chariot.rotation.z = vis.roll + Math.sin(vis.bt * 1.3) * 0.01 * kk;
-    for (const w of vis.wheels) w.rotation.x += (v / vis.wheelR) * dt;
+    const wv = 15 * Math.tanh(v / vis.wheelR / 15);   // drawn spin levels off: faster than this and the spokes seem to stop or turn backwards
+    for (const w of vis.wheels) w.rotation.x += wv * dt;
     const curveLean = track.isCurve(s) ? Math.min(1, v / 20) * 0.6 : 0;
     vis.driver.tick(dt, curveLean - st * 0.9, performance.now() / 120, car && car.urge);
     vis.driver.group.rotation.y = (vis.hy - vis.cy) * 0.8;
     // reins: two lines from the driver's hands to the horses' bridles, which swing with the horses
     const a = vis.reins.geometry.attributes.position, hy = vis.hy - vis.cy, cz = Math.cos(hy), sz = Math.sin(hy);
     const hz = 2.95 + 0.95 - vis.PZ, hx = (vis.n - 1) / 2 * vis.sp * 0.6;
-    [-1, 1].forEach((side, i) => {
-      const bx = side * hx, bz = hz; // bridle in pivot space -> chariot space
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1, bx = side * hx, bz = hz; // bridle in pivot space -> chariot space
       a.setXYZ(i * 2, side * 0.12 + st * -0.08, vis.floorY + 0.75, 0.3);
       a.setXYZ(i * 2 + 1, bx * cz + bz * sz, 1.75, vis.PZ - bx * sz + bz * cz);
-    });
+    }
     a.needsUpdate = true;
     return p;
   }
+
+  // The rules tick 60 times a second but the screen does not draw in step with them, so every drawn
+  // frame blends the last two ticks. Without this the teams judder whenever a frame holds 0 or 2 ticks.
+  let alpha = 1;
+  function snap() {
+    for (const c of sim.cars) { c._ps = c.s; c._pd = c.d; }
+    if (sim.ghost) sim.ghost._ps = sim.ghost.s;
+    for (const a of sim.animals) { a._ps = a.s; a._pd = a.d; a._py = a.y; }
+  }
+  const mix = (a, b) => (a == null || Math.abs(b - a) > 3 ? b : a + (b - a) * alpha);
 
   function step(dt) {
     if (phase === 'intro') {
@@ -223,10 +235,10 @@ export async function createRace(container, cfg, hooks) {
     // teams
     for (const car of sim.cars) {
       const vis = visuals.get(car);
-      const p = placeTeam(car, vis, car.s, car.d, car.v, car.vd, dt);
-      if (car.v > 6 && Math.random() < car.v / 40) { tmp.set(p.x, 0, p.z); emitDust(p.x, p.z, car.v / 14); }
+      const p = placeTeam(car, vis, mix(car._ps, car.s), mix(car._pd, car.d), car.v, car.vd, dt);
+      if (car.v > 6 && Math.random() < car.v * dt * 1.5) emitDust(p.x, p.z, car.v / 14);
     }
-    if (ghostVis) placeTeam(null, ghostVis, sim.ghost.s, sim.ghost.d, sim.phase === 'race' ? 18 : 0, 0, dt);
+    if (ghostVis) placeTeam(null, ghostVis, mix(sim.ghost._ps, sim.ghost.s), sim.ghost.d, sim.phase === 'race' ? 18 : 0, 0, dt);
     // dust
     for (let i = 0; i < DUST; i++) {
       if (dustLife[i] <= 0) continue;
@@ -244,7 +256,7 @@ export async function createRace(container, cfg, hooks) {
     const A = arena.anim;
     A.flags.forEach((f, i) => { f.rotation.y = Math.sin(t * (sim.wind ? 5 : 3) + i) * (sim.wind ? 0.5 : 0.25); });
     A.flames.forEach((f, i) => { const k = 0.85 + Math.sin(t * 13 + i * 2.1) * 0.12 + Math.random() * 0.06; f.scale.set(k, 0.9 + (k - 0.85) * 2, k); });
-    const leaderLaps = Math.min(sim.laps, Math.max(...sim.cars.map((c) => sim.lapsDone(c))));
+    let leaderLaps = 0; for (const c of sim.cars) leaderLaps = Math.max(leaderLaps, sim.lapsDone(c)); leaderLaps = Math.min(sim.laps, leaderLaps);
     if (leaderLaps !== lastLeaderLaps) { lastLeaderLaps = leaderLaps; }
     A.counters.forEach((c) => { c.setLaps(Math.round(leaderLaps * 7 / sim.laps)); c.tick(dt); });
     if (A.judge) {
@@ -260,28 +272,28 @@ export async function createRace(container, cfg, hooks) {
       const vis = k < 1; if (A.rcGate.visible !== vis) { A.rcGate.visible = vis; A.gates.forEach((g) => { g.visible = vis; }); }
     }
     if (clothDrop > 0 && gatesOpen < 1) { gatesOpen = Math.min(1, gatesOpen + dt * 2.5); A.gates.forEach((g) => { g.children[0].rotation.y = (g.userData.side ? 1 : -1) * gatesOpen * 1.7; if (!g.userData.glb) g.children[0].scale.y = Math.max(0.01, 1 - gatesOpen); }); }
-    if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(a.s, a.d); ch.rotation.order = 'YXZ'; const walking = a.wait < 0 && !(a.startled > 0); ch.position.set(p.x, a.y + (walking ? Math.abs(Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2)) * (a.kind === 'goat' ? 0.05 : 0.07) : 0), p.z); ch.rotation.x = walking ? Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2) * 0.12 : Math.max(0, Math.sin(t * 2.3 + i * 1.7) - 0.6) * 0.9; ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
+    if (sim.animals.length) sim.animals.forEach((a, i) => { const ch = A.chickens[i]; if (!ch) return; const p = track.pos(mix(a._ps, a.s), mix(a._pd, a.d)), ay = mix(a._py, a.y); ch.rotation.order = 'YXZ'; const walking = a.wait < 0 && !(a.startled > 0); ch.position.set(p.x, ay + (walking ? Math.abs(Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2)) * (a.kind === 'goat' ? 0.05 : 0.07) : 0), p.z); ch.rotation.x = walking ? Math.sin(t * (a.kind === 'goat' ? 7 : 11) + i * 2) * 0.12 : Math.max(0, Math.sin(t * 2.3 + i * 1.7) - 0.6) * 0.9; ch.rotation.y = track.heading(a.s) + (a.dir > 0 ? Math.PI / 2 : -Math.PI / 2); if (a.startled > 0) ch.rotation.z = Math.sin(t * 30) * 0.4; else ch.rotation.z = 0; });
     if (rain) { rain.position.copy(camera.position); const pa = rain.geometry.attributes.position; for (let i = 0; i < pa.count; i += 2) { let y = pa.getY(i) - 26 * dt; if (y < -6) y += 30; pa.setY(i, y); pa.setY(i + 1, y + 0.9); } pa.needsUpdate = true; }
 
     // camera
-    const pv = visuals.get(sim.player).root;
-    const h = pv.rotation.y; fwd.set(Math.sin(h), 0, Math.cos(h));
-    let wantPos, wantLook;
+    const pvis = visuals.get(sim.player), pv = pvis.root;
+    const h = pvis.baseH;   // the way the team is travelling: in a spin-out the chariot whirls but the camera holds steady
+    fwd.set(Math.sin(h), 0, Math.cos(h));
     if (phase === 'intro') {
       const k = Math.min(1, introT / 2.6), e = k * k * (3 - 2 * k);
       const a0 = -1.4 + e * 1.4, r = 46 - e * 36, y = 26 - e * 21.8;
-      wantPos = tmp.set(pv.position.x - Math.sin(h + a0) * r, y, pv.position.z - Math.cos(h + a0) * r).clone();
-      wantLook = pv.position.clone().addScaledVector(fwd, 6 + e * 4).setY(1.4);
+      wantPos.set(pv.position.x - Math.sin(h + a0) * r, y, pv.position.z - Math.cos(h + a0) * r);
+      wantLook.copy(pv.position).addScaledVector(fwd, 6 + e * 4).setY(1.4);
       camPos.copy(wantPos); camLook.copy(wantLook);
     } else if (phase === 'finish' || phase === 'over') {
       const a = finishT * 0.7;
-      wantPos = pv.position.clone().add(new THREE.Vector3(Math.sin(h + 1.2 + a) * 9, 3.2, Math.cos(h + 1.2 + a) * 9));
-      wantLook = pv.position.clone().setY(1.5);
+      wantPos.copy(pv.position).add(tmp.set(Math.sin(h + 1.2 + a) * 9, 3.2, Math.cos(h + 1.2 + a) * 9));
+      wantLook.copy(pv.position).setY(1.5);
       camPos.lerp(wantPos, damp(3, dt)); camLook.lerp(wantLook, damp(5, dt));
     } else {
       const ks = sim.goT == null ? 0 : Math.min(1, Math.max(0, (sim.t - sim.goT - 1) / 4)), ke = ks * ks * (3 - 2 * ks);
-      wantPos = pv.position.clone().addScaledVector(fwd, -5.8 - 1.4 * ke).setY(7.0 - 2.6 * ke);
-      wantLook = pv.position.clone().addScaledVector(fwd, 9).setY(1.5);
+      wantPos.copy(pv.position).addScaledVector(fwd, -5.8 - 1.4 * ke).setY(7.0 - 2.6 * ke);
+      wantLook.copy(pv.position).addScaledVector(fwd, 9).setY(1.5);
       if (!camInit) { camPos.copy(wantPos); camLook.copy(wantLook); camInit = true; }
       camPos.lerp(wantPos, damp(6, dt)); camLook.lerp(wantLook, damp(8, dt));
     }
@@ -303,14 +315,15 @@ export async function createRace(container, cfg, hooks) {
     if (canvas.clientWidth && canvas.width !== Math.round(canvas.clientWidth * renderer.getPixelRatio())) resize();
     if (paused) { renderer.render(scene, camera); return; }
     acc += dt;
-    while (acc >= 1 / 60 && alive) { step(1 / 60); acc -= 1 / 60; }
+    while (acc >= 1 / 60 && alive) { snap(); step(1 / 60); acc -= 1 / 60; }
     if (!alive) return;
+    alpha = Math.min(1, acc * 60);
     render(dt);
     const P = sim.player;
     raceLoops(dt, P.v, Math.min(1, sim.t / 30 + (sim.laps - sim.curLap(P) === 0 ? 0.5 : 0)));
     // adapt resolution if the iPad struggles
     fpsT += dt; fpsN++;
-    if (fpsT > 2.5) { const fps = fpsN / fpsT; if (fps < 42 && pr > 1) { pr = 1; renderer.setPixelRatio(pr); resize(); } fpsT = 0; fpsN = 0; }
+    if (fpsT > 2.5) { const fps = fpsN / fpsT; if (fps < 50 && pr > 1 && ++slowN >= 2) { pr = pr > 1.5 ? 1.5 : 1; slowN = 0; renderer.setPixelRatio(pr); resize(); } else if (fps >= 50) slowN = 0; fpsT = 0; fpsN = 0; }
     hudT += dt;
     if (hudT > 0.08) {
       hudT = 0;

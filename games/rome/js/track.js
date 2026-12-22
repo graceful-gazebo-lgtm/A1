@@ -440,7 +440,7 @@ export function preloadGround() {
 // Julian's painted ground: the dirt is neutral grey so each arena tints it with its own sand colour
 function paintedGround(kind, col, rx, ry) {
   if (!groundTex) return null;
-  const t = groundTex[kind].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(rx, ry); t.needsUpdate = true;
+  const t = groundTex[kind].clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(rx, ry); t.needsUpdate = true;
   const c = new THREE.Color(col); if (kind === 'dirt') c.multiplyScalar(1.5);
   return new THREE.MeshLambertMaterial({ map: t, color: c });
 }

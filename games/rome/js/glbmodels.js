@@ -8,7 +8,9 @@ const BASE = new URL('../models/', import.meta.url).href;
 const cache = {};
 const loader = new GLTFLoader();
 export function preload(names) { return Promise.all(names.map((n) => load(n).catch(() => null))); }
-function load(name) { if (!cache[name]) cache[name] = loader.loadAsync(BASE + name + '.glb'); return cache[name]; }
+// painted textures stay crisp when seen at a slant (the track side of a chariot, a horse's flank from behind)
+const crisp = (g) => { g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.map) m.map.anisotropy = 4; }); return g; };
+function load(name) { if (!cache[name]) cache[name] = loader.loadAsync(BASE + name + '.glb').then(crisp); return cache[name]; }
 export function loaded(name) { return cache[name] && cache[name].__done ? cache[name].__gltf : null; }
 
 function cloneSkinned(src) {
@@ -141,14 +143,14 @@ export async function buildHorseGLB(h, opts = {}) {
     { off: { HL: 0, HR: 0.1, FL: 0.36, FR: 0.47 }, duty: 0.3, reach: 0.62, fold: 1.15 }     // gallop: hind, hind, fore, fore, then all four in the air
   ];
   const ease = (x) => x * x * (3 - 2 * x);
-  const acc = {};
+  const acc = {}; let tailPh = Math.random() * 6;
   g.tick = (dt, v, forceTrot) => {
     clock += dt;
     const k = Math.min(1, v / 6);
     // which gait: blend weights follow the speed, quickly but without popping
     const tw = forceTrot ? [0, 1, 0] : [1 - ease(Math.min(1, Math.max(0, (v - 2.2) / 1.4))), 0, ease(Math.min(1, Math.max(0, (v - 6.2) / 1.6)))];
     if (!forceTrot) tw[1] = Math.max(0, 1 - tw[0] - tw[2]);
-    for (let i = 0; i < 3; i++) wG[i] += (tw[i] - wG[i]) * Math.min(1, dt * 6);
+    for (let i = 0; i < 3; i++) wG[i] += (tw[i] - wG[i]) * (1 - Math.exp(-6 * dt));
     const moving = Math.min(1, v / 0.8);
     ph = (ph + dt * Math.min(2.75, 0.75 + v * 0.135) * (0.25 + 0.75 * moving)) % 1;
     for (const L of LEGS) { acc[L + 'u'] = 0; acc[L + 'l'] = 0; acc[L + 'h'] = 0; }
@@ -186,13 +188,14 @@ export async function buildHorseGLB(h, opts = {}) {
     // the tail lifts and streams back with speed, and swishes when standing
     const stream = Math.min(1, v / 11);
     set('Tail1', X, stream * 0.8 + lift * 1.2);
+    tailPh += dt * (2.2 + stream * 9);   // the swish speeds up smoothly; multiplying the clock made the tail jump whenever the speed changed
     b_tail(stream);
     model.position.y = lift;
   };
   const b_tail = (stream) => {
     const t1 = B.Tail1, t2 = B.Tail2;
-    if (t1) t1.quaternion.multiply(q.setFromAxisAngle(Z, Math.sin(clock * (2.2 + stream * 9)) * (0.16 - stream * 0.08)));
-    if (t2) t2.quaternion.copy(rest.Tail2).multiply(q.setFromAxisAngle(X, stream * 0.5 + Math.sin(clock * (2.2 + stream * 9) - 1.2) * 0.1)).multiply(q.setFromAxisAngle(Z, Math.sin(clock * (2.2 + stream * 9) - 0.9) * 0.2));
+    if (t1) t1.quaternion.multiply(q.setFromAxisAngle(Z, Math.sin(tailPh) * (0.16 - stream * 0.08)));
+    if (t2) t2.quaternion.copy(rest.Tail2).multiply(q.setFromAxisAngle(X, stream * 0.5 + Math.sin(tailPh - 1.2) * 0.1)).multiply(q.setFromAxisAngle(Z, Math.sin(tailPh - 0.9) * 0.2));
   };
   g.userData.glb = true;
   return g;
