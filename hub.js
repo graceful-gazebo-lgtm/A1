@@ -127,6 +127,13 @@
       if (!real) { Hub.update((s) => { delete s.tester; }); return false; }
       const now = load(), back = JSON.parse(real);
       back.unlocked = now.unlocked; // stay signed in on this iPad
+      // Parent settings changed while testing (passwords, name, timers, sound, hidden games) stay as they are now.
+      // Only the two switches tester mode forced on go back to what they were before.
+      if (now.settings) {
+        const was = back.settings || {}, keep = Object.assign({}, now.settings);
+        ['unlockAll', 'contentUnlocked'].forEach((k) => { if (k in was) keep[k] = was[k]; else delete keep[k]; });
+        back.settings = keep;
+      }
       save(back); localStorage.removeItem(KEY + '.realSave');
       return true;
     },
