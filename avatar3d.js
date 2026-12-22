@@ -207,7 +207,7 @@ export function createAvatarView(canvas, params, opts = {}) {
       Object.values(m.bodies).forEach((b) => {
         if (!b) return;
         const mats = []; b.traverse((o) => { if (o.isMesh && o.material) mats.push(o.material); });
-        const tintable = mats.filter((mt) => /_(tint|robe)$/i.test(mt.name || ''));
+        const tintable = mats.filter((mt) => hasMaskTint(mt) || /_(tint|robe)$/i.test(mt.name || ''));
         const col = (current.outfitColor || '').toLowerCase();
         tintable.forEach((mt) => {
           // Dec 17 bodies: painted texture + per-pixel cloth mask (avatarTint.js); white = the painted colours
