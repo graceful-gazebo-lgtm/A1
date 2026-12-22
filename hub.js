@@ -68,7 +68,7 @@
         timers: s.timers || 'normal',
         breakMinutes: s.breakMinutes || 0,
         contentUnlocked: s.contentUnlocked || {},
-        sound: s.sound !== false, music: s.music !== false,               // parent mode: sound effects / music on
+        sound: s.sound !== false, music: s.music !== false, voices: s.voices !== false, // parent mode: sound effects / music on
         sfxVol: typeof s.sfxVol === 'number' ? s.sfxVol : 0.9, musicVol: typeof s.musicVol === 'number' ? s.musicVol : 0.6
       };
     },

@@ -53,7 +53,7 @@ function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 1800);
 }
-function show(id) { ['title', 'names', 'story', 'hall'].forEach((s) => { $(s).hidden = s !== id; }); }
+function show(id) { AviVoice.stop(); ['title', 'names', 'story', 'hall'].forEach((s) => { $(s).hidden = s !== id; }); }
 function setSide(side) { stage.className = side === 'dark' ? 'side-dark' : 'side-light'; }
 function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function richText(s) {
@@ -298,6 +298,9 @@ function advance() {
   renderPage();
 }
 
+// Character voices: every spoken line on the page, in order. Narration is left for the reader.
+function speakPage() { if (page && !$('story').hidden && $('minigame').hidden) AviVoice.say(page.lines.filter((l) => l.who)); }
+
 // ---------- Drawing a page ----------
 async function renderPage() {
   cancelTimer();
@@ -342,6 +345,7 @@ async function renderPage() {
   });
   textEl.scrollTop = 0;
   requestAnimationFrame(moreCue);
+  speakPage();
 
   // Buttons
   const box = $('choices'); box.innerHTML = '';
@@ -419,6 +423,7 @@ function chapterCard(card) {
 
 // ---------- Mini-games ----------
 async function playMinigame(id) {
+  AviVoice.stop();
   const ch = story.variablesState['chapter'];
   // the trial screen shows the current scene behind it, darkened
   try { const bgv = await backgroundFor(page.bg); $('minigame').style.setProperty('--scene-bg', bgv.startsWith('url(') ? bgv : 'none'); } catch (e) {}
@@ -482,6 +487,7 @@ function finishSide(endingId) {
 
 // ---------- Chapter end ----------
 function endChapter(n, after) {
+  AviVoice.stop();
   const won = session.wins[n] || 0, played = session.played[n] || 0;
   const holosHere = Object.values(session.holoFound).filter((c) => c === n).length;
   const seen = Math.max(session.holoSeen[n] || 0, 1);
@@ -574,7 +580,8 @@ $('text').addEventListener('click', (e) => {
 stage.addEventListener('click', (e) => { if (!e.target.closest('.word') && !e.target.closest('#wordPop')) $('wordPop').hidden = true; }, true);
 
 // ---------- Pause ----------
-$('pauseBtn').addEventListener('click', () => { cancelTimer(); $('pause').hidden = false; });
+$('meter').before(AviVoice.button(speakPage));
+$('pauseBtn').addEventListener('click', () => { AviVoice.stop(); cancelTimer(); $('pause').hidden = false; });
 $('resumeBtn').addEventListener('click', () => { $('pause').hidden = true; renderPage(); });
 $('titleBtn').addEventListener('click', () => { $('pause').hidden = true; renderTitle(); });
 

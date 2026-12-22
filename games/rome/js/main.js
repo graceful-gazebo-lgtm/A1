@@ -41,6 +41,7 @@ function horseName(id) { if (id === 'starter_a') return (S.horseNames || {}).a |
 
 // ---------------------------------------------------------------- screens
 function show(id) {
+  AviVoice.stop();
   document.querySelectorAll('.screen').forEach((s) => {
     const on = s.id === id;
     if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
@@ -81,12 +82,15 @@ function playScene(key, done) {
   S.seen[key] = true; save();
   show('story'); playMusic('stable');
   let i = 0;
+  const speak = () => { if (lines[i]) AviVoice.say([lines[i]]); };
+  $('storyVoice').replaceChildren(AviVoice.button(speak));
   const step = () => {
     if (i >= lines.length) { done && done(); return; }
     const L = lines[i];
     $('storyChar').innerHTML = portrait(L.who);
     $('storyName').textContent = (WHO[L.who] || {}).name || L.who;
     $('storyText').innerHTML = fmt(L.text);
+    speak();
     const btns = $('storyBtns'); btns.innerHTML = '';
     if (L.choice) {
       L.choice.forEach((c) => { const b = el('button', 'btn primary', esc(c.label)); b.onclick = () => { sfx.good(); S.choice = c.set; if (c.set === 'oats') Hub.addGems(10, 'Fresh oats deal', GAME); save(); i++; step(); }; btns.append(b); });
@@ -531,6 +535,7 @@ function setupControls() {
 }
 function pauseRace(on) {
   if (on) hushShout();
+  if (on) AviVoice.stop();
   if (!R) return;
   $('pauseMenu').hidden = !on; R.pause(on);
   $('tiltToggle').textContent = S.tilt ? 'Steering: tilt the iPad' : 'Steering: arrow buttons';

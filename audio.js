@@ -8,7 +8,7 @@
 (function () {
   if (window.AviAudio) return;
   let ctx = null, master = null, musicBus = null, fxBus = null, verb = null, unlocked = false;
-  let themeBus = null, muffleF = null, intens = 0, stingUntil = 0; // adaptive score: duck under stings, muffle, extra drum layer
+  let themeBus = null, muffleF = null, intens = 0, stingUntil = 0, talk = 1; // adaptive score: duck under stings, muffle, extra drum layer
   let current = null, wanted = null, duckLevel = 1, timer = 0;
   const THEMES = {};
 
@@ -26,7 +26,7 @@
   function apply() {
     if (!ctx) return;
     const p = prefs(), t = ctx.currentTime;
-    musicBus.gain.setTargetAtTime(p.music ? p.musicVol * 0.55 * duckLevel : 0, t, 0.15);
+    musicBus.gain.setTargetAtTime(p.music ? p.musicVol * 0.55 * duckLevel * talk : 0, t, 0.15);
     fxBus.gain.setTargetAtTime(p.sound ? p.sfxVol : 0, t, 0.05);
     if (!p.music && current) stopTheme(current, 0.3), current = null;
     if (p.music && !current && wanted && unlocked) start(wanted);
@@ -508,6 +508,7 @@
       [ctx, master, musicBus, fxBus, verb, current, noiseBuf, unlocked] = saved; themeBus = savedTB;
       return buf;
     },
+    talking(on) { const v = on ? 0.35 : 1; if (v !== talk) { talk = v; apply(); } }, // music dips while a character speaks (voice.js)
     duck(level) { duckLevel = level == null ? 1 : level; apply(); },
     // adaptive score: 0 calm, 1 adds a big drum on the downbeats, 2 full drive (drums on every beat, shimmer, fills)
     intensity(n) { intens = Math.max(0, Math.min(2, n | 0)); },

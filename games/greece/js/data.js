@@ -126,8 +126,8 @@ G.ISLANDS = [
       { who: 'ariadne', text: "Take this ball of thread. Tie one end at the door and it will lead you home. Inside, it is easy to get [[disoriented|confused about where you are]]." },
       { who: 'minotaur', text: "(From deep below) MOOOOOO-RRRRR!",
         choices: [
-          { label: 'Was that a moo?', reply: "Please don't tell him it sounded like a moo. He's very sensitive about it." },
-          { label: "Let's go.", reply: "Stay out of his sight lines. Good luck!" }
+          { label: 'Was that a moo?', who: 'ariadne', reply: "Please don't tell him it sounded like a moo. He's very sensitive about it." },
+          { label: "Let's go.", who: 'ariadne', reply: "Stay out of his sight lines. Good luck!" }
         ] }
     ],
     win: "(The Minotaur charges into a dead end, bonks his horns, and sits down to sulk. Avi follows the thread back out into the sunshine.)",
@@ -177,8 +177,8 @@ G.BONUS = {
     { who: 'cerberus', text: "WOOF! Woof! woof? (Big head, medium head, small head.)" },
     { who: 'apollo', text: "Psst, Avi. Remember my lyre? Every dog loves a [[lullaby|a soft, gentle song to help someone fall asleep]]. Even this one.",
       choices: [
-        { label: 'Good boy?', reply: "WOOF. (He wags his tail so hard the gate rattles.)" },
-        { label: 'Time for bed, doggies.', reply: "Three huge yawns. Three tails thump. Play softly..." }
+        { label: 'Good boy?', who: 'cerberus', reply: "WOOF. (He wags his tail so hard the gate rattles.)" },
+        { label: 'Time for bed, doggies.', who: 'cerberus', reply: "Three huge yawns. Three tails thump. Play softly..." }
       ] }
   ],
   win: "Zzzzz. Zzzzz. zzz. All three heads are fast asleep, and one is snoring in harmony.",

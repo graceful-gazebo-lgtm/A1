@@ -18,6 +18,7 @@
 
   // ---------- screens ----------
   function show(id) {
+    AviVoice.stop();
     document.querySelectorAll('.screen').forEach((s) => {
       const on = s.id === id;
       if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
@@ -261,7 +262,7 @@
     const stars = S.stars[isl.id] || 0;
     box.append(el('h2', '', r.firstWin ? (k === 1 && isl.id !== 'olympus' ? 'Token won!' : 'Round ' + k + ' complete!') : 'Nice replay!'));
     box.append(el('div', 'big-stars', starStr(stars)));
-    if (k === (isl.id === 'olympus' ? 3 : 1) && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); }
+    if (k === (isl.id === 'olympus' ? 3 : 1) && r.firstWin && isl.win) { const w = el('p', 'win-line'); w.innerHTML = lexify(isl.win); box.append(w); AviVoice.say([{ who: isl.char, text: isl.win }]); }
     if (r.newToken) { const tu = art.url('greece_token_' + isl.id); box.append(el('p', 'reward', tu ? '<img class="token-img" src="' + tu + '" alt=""><br>' + isl.token : '🏺 ' + isl.token)); }
     box.append(el('p', 'reward', '💎 +' + r.gems + ' Gems'));
     const row = el('div', 'row center');
@@ -292,6 +293,9 @@
       if (art.url(art.charName('avi'))) av.append(art.char('avi', p.avi || (p.choices ? 'point' : /\b(oh no|uh-oh|yikes|scary|danger|beware|growl|roar)/i.test(p.text) ? 'worried' : 'idle')));
       $('storyName').textContent = (G.CHARS[p.who] || {}).name || '';
       $('storyText').innerHTML = lexify(p.text);
+      let said = [{ who: p.who, text: p.text }];
+      const speak = () => AviVoice.say(said);
+      $('storyVoice').replaceChildren(AviVoice.button(speak)); speak();
       const btns = $('storyBtns'); btns.innerHTML = '';
       const next = () => { audio.sfx('page'); i++; if (i < pages.length) page(); else onDone(); };
       if (p.choices) {
@@ -301,6 +305,9 @@
             audio.unlock(); audio.sfx('tap');
             if (islandId && S) { S.picks = Object.assign({}, S.picks, { [islandId]: ci }); save(); } // the guests remember this at the feast
             $('storyText').innerHTML = lexify(c.reply);
+            const by = c.who || p.who;
+            if (by !== p.who) { $('storyName').textContent = (G.CHARS[by] || {}).name || ''; $('storyChar').innerHTML = ''; $('storyChar').append(art.char(by)); } // someone else answers
+            said = [{ who: by, text: c.reply }]; speak();
             if ($('storyAvi').firstChild) { $('storyAvi').innerHTML = ''; $('storyAvi').append(art.char('avi', 'cheer')); }
             btns.innerHTML = '';
             const n = el('button', 'btn primary', 'Next ▸'); n.onclick = next; btns.append(n);
@@ -396,6 +403,7 @@
 
   // ---------- pause ----------
   function pause() {
+    AviVoice.stop();
     const m = el('div', 'modal'), s = el('div', 'sheet small');
     s.append(el('h2', '', 'Paused'));
     const add = (label, fn, cls) => { const b = el('button', 'btn ' + (cls || ''), label); b.onclick = () => { m.remove(); fn && fn(); }; s.append(b); };
