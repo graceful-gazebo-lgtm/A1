@@ -851,33 +851,43 @@ function starsPuzzle(ctx) {
   const v = once(ctx, 'starsV', () => ({ a: rnd(1, 7), b: rnd(1, 7), q: pick(['flood']) }));
   return {
     id: 'stars', title: 'The star ceiling', timer: 200,
-    hints: () => [(ctx.flag('starStep') || 0) === 0 ? 'Turn each dial until its stars point at the right god on the rim.' : 'Sopdet rising meant the river was about to rise too.', (ctx.flag('starStep') || 0) === 0 ? 'Sah, the hunter\'s stars, belongs to Osiris. Sopdet, the brightest star, belongs to Isis.' : 'The flood season is Akhet.', (ctx.flag('starStep') || 0) === 0 ? 'Keep tapping each dial. The arrow should point at the god\'s name.' : 'Tap Akhet.'],
+    hints: () => [(ctx.flag('starStep') || 0) === 0 ? 'Three gods stand on each rim, but only one owns those stars. Turn each arrow to the right one.' : 'Sopdet rising meant the river was about to rise too.', (ctx.flag('starStep') || 0) === 0 ? 'Sah, the hunter\'s stars, belongs to Osiris. Sopdet, the brightest star, belongs to Isis.' : 'The flood season is Akhet.', (ctx.flag('starStep') || 0) === 0 ? 'Point Sah at Osiris and Sopdet at Isis. Then tap Lock the stars.' : 'Tap Akhet.'],
     build(body, c) {
       const draw = () => {
         body.innerHTML = '';
         if ((ctx.flag('starStep') || 0) === 0) {
-          body.appendChild(P('Egyptians named star groups after gods. <b>Sah</b> (we call it Orion) belonged to <b>Osiris</b>. <b>Sopdet</b> (Sirius, the brightest star) belonged to <b>Isis</b>. Tap each dial to turn it until it points at its god.'));
+          body.appendChild(P('Egyptians named star groups after gods. <b>Sah</b> (Orion) belonged to <b>Osiris</b>. <b>Sopdet</b> (Sirius, the brightest star) belonged to <b>Isis</b>. Turn each arrow to its god, then tap <b>Lock the stars</b>.'));
           const row = h('div', 'dials');
           const pos = { sah: ctx.flag('dialSah') || 0, sop: ctx.flag('dialSop') || 0 };
           const target = { sah: v.a, sop: v.b };
-          const dial = (k, label, god) => {
+          // Three gods stand on each rim, so he has to know which one the stars belong to (it used to be the only name there).
+          // The two extra places are worked out from the right one, never the top (where the arrow starts) and never next to it.
+          const dial = (k, label, god, others) => {
             const d = h('div', 'dialbox');
             const ring = h('div', 'ring');
+            const free = [1, 2, 3, 4, 5, 6, 7].filter((i) => i !== target[k] && Math.abs(i - target[k]) !== 1);
+            const who = { [target[k]]: god, [free[target[k] % free.length]]: others[0], [free[(target[k] + 2) % free.length]]: others[1] };
             for (let i = 0; i < 8; i++) {
-              const m = h('span', 'rim' + (i === target[k] ? ' god' : ''), i === target[k] ? `${artOr('egypt_char_god_' + god.toLowerCase(), '')}<b>${god}</b>` : '★');
-              m.style.transform = `translate(-50%,-50%) rotate(${i * 45}deg) translate(0,${i === target[k] ? -172 : -134}px) rotate(${-i * 45}deg)`; ring.appendChild(m);
+              const m = h('span', 'rim' + (who[i] ? ' god' : ''), who[i] ? `${artOr('egypt_char_god_' + who[i].toLowerCase(), '')}<b>${who[i]}</b>` : '★');
+              m.style.transform = `translate(-50%,-50%) rotate(${i * 45}deg) translate(0,${who[i] ? -172 : -134}px) rotate(${-i * 45}deg)`; ring.appendChild(m);
             }
             const arrow = h('button', 'needle', CONSTELLATION[k]); arrow.setAttribute('aria-label', 'Turn ' + label);
             arrow.style.transform = `rotate(${pos[k] * 45}deg)`;
             arrow.onclick = () => {
               pos[k] = (pos[k] + 1) % 8; ctx.flag(k === 'sah' ? 'dialSah' : 'dialSop', pos[k]); sfx('tap');
               arrow.style.transform = `rotate(${pos[k] * 45}deg)`;
-              if (pos.sah === target.sah && pos.sop === target.sop) { ctx.flag('starStep', 1); sfx('pick'); c.fb('Both star groups line up!', 'good'); setTimeout(draw, 1100); }
             };
             ring.appendChild(arrow); d.append(ring, h('b', null, label)); return d;
           };
-          row.append(dial('sah', 'Sah (Orion)', 'Osiris'), dial('sop', 'Sopdet (Sirius)', 'Isis'));
+          row.append(dial('sah', 'Sah (Orion)', 'Osiris', ['Isis', 'Horus']), dial('sop', 'Sopdet (Sirius)', 'Isis', ['Osiris', 'Ra']));
           body.appendChild(row);
+          const lock = h('button', 'btn primary starlock', 'Lock the stars');
+          lock.onclick = () => {
+            const okSah = pos.sah === target.sah, okSop = pos.sop === target.sop;
+            if (okSah && okSop) { ctx.flag('starStep', 1); sfx('pick'); c.fb('Both star groups line up!', 'good'); lock.disabled = true; setTimeout(draw, 1100); }
+            else c.wrong(okSah ? 'Sah is right. Sopdet is not pointing at its god yet.' : okSop ? 'Sopdet is right. Sah is not pointing at its god yet.' : 'Neither arrow is pointing at its god yet. Read the top line again.');
+          };
+          row.appendChild(lock);
         } else {
           body.appendChild(P('Every year, <b>Sopdet</b> rose just before the sun after months out of sight. Soon after, the Nile flooded and made the fields rich. Which season began then?'));
           choices(body, shuffle([{ html: season('flood') + 'Akhet<br><small>flood</small>', ok: true }, { html: season('growing') + 'Peret<br><small>growing</small>', ok: false }, { html: season('harvest') + 'Shemu<br><small>harvest</small>', ok: false }]),

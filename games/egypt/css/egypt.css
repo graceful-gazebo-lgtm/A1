@@ -417,3 +417,8 @@ img.saved { max-width: 900px; max-height: 480px; border-radius: 8px; -webkit-tou
 /* Scribe School's tracing board is tall, so its panel is packed a little tighter */
 .pz-school .pbody { gap: 6px; padding: 8px 28px; } .pz-school .phead { min-height: 70px; padding: 6px 18px; } .pz-school::after { height: 24px; } .pz-school .trace-row { margin: 0 0 6px; }
 .pz-school .pfoot { min-height: 66px; padding: 4px 24px 8px; }
+/* star ceiling, three gods on each rim: the dial's name sits above it (no god ever stands at the top),
+   and Lock the stars sits between the two dials, level with the lowest god */
+.pcard .dials { position: relative; padding: 0 0 84px; } .pcard .dialbox { flex-direction: column-reverse; gap: 0; } .pcard .dialbox > b { margin: 0 0 32px; }
+.pcard .starlock { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+#makerOut { justify-content: center; } #makerOut > p { text-align: center; } .mcell small { font-size: 17px; }

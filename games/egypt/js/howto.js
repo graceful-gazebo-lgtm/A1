@@ -16,7 +16,7 @@ export const HOW = {
   fewest: { goal: 'Open the number lock.', steps: ['Write the number using EXACTLY the number of signs the lock asks for.', 'Coil = 100, hobble = 10, stroke = 1.', 'Tap Check when you\'re ready.'] },
   big: { goal: 'Bonus: read a really big number.', steps: ['The lotus means 1,000.', 'Add up all the signs on the label.', 'Pick how many beads are inside. No timer here!'] },
   gods: { goal: 'Put each god\'s statue back in its own niche.', steps: ['Tap a statue, then tap the niche it belongs in.', 'Each niche shows a clue, like a crown or an animal head.', 'Two niches are faded, so read the written clues too.'] },
-  stars: { goal: 'Point the star dials at their gods, then answer the river question.', steps: ['Tap a dial to turn it.', 'Stop when its arrow points at the right god on the rim.', 'Then pick the answer about the Nile.'] },
+  stars: { v: 2, goal: 'Point the star dials at their gods, then answer the river question.', steps: ['Three gods stand on each rim. Only one owns those stars.', 'Tap a dial to turn its arrow to the right god. Do both dials, then tap Lock the stars.', 'Then pick the answer about the Nile.'] },
   judges: { goal: 'Answer all six judges.', steps: ['Each judge asks about something you learned in the tomb.', 'Tap the right answer. Your journal can help.', 'Get all six to nod.'] },
   scales: { goal: 'Balance your heart against the feather of Ma\'at.', steps: ['Tap a weight, then tap a pan to put it there.', 'Make both sides equal, then tap Weigh.', 'Tap a weight on a pan to take it off.'] },
   door: { goal: 'Open the 3 locks on the great door.', steps: ['Lock 1: write your name.', 'Lock 2: write a number in signs.', 'Lock 3: spell an Egyptian word.'] },

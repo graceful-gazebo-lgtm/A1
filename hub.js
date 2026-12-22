@@ -90,6 +90,13 @@
     progress(id) { return (load().progress || {})[id] || {}; },
     saveProgress(id, data) { Hub.update((s) => { s.progress = s.progress || {}; s.progress[id] = Object.assign({}, s.progress[id], data); }); },
     resetProgress(game) {
+      if (game === 'all') { // a brand-new player: only the parent settings (passwords, name, timers, sound) and the sign-in stay
+        const s = load(), keep = { settings: s.settings, unlocked: s.unlocked };
+        if (keep.settings) { delete keep.settings.unlockAll; delete keep.settings.contentUnlocked; }
+        save(keep);
+        [KEY + '.realSave', 'aviHub.play', 'rome.warmRecent'].forEach((k) => localStorage.removeItem(k));
+        return;
+      }
       Hub.update((s) => {
         if (!game) { s.progress = {}; s.trophies = {}; s.unlocks = {}; return; }
         if (s.progress) delete s.progress[game];

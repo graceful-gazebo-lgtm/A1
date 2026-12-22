@@ -139,9 +139,14 @@
     if (S.at === isl.id) return islandIntro(isl);
     if (sailKind) {
       show('sail');
-      G.sail.start($('sailArea'), { kind: sailKind, timeScale: api.timeScale(), boat: api.boat(),
+      // The first crossing of each sea pays every drachma as a Gem. After that it is a small tip, so sailing back and
+      // forth is not a faster way to fill the wallet than playing the islands (a good run collects 60 or more).
+      const sailedKey = 'sailed_' + sailKind, again = api.flagged(sailedKey);
+      G.sail.start($('sailArea'), { kind: sailKind, timeScale: api.timeScale(), boat: api.boat(), again,
         onDone: (r) => {
-          if (r.coins) { api.addGems(r.coins, 'sail run'); }
+          const pay = again ? Math.min(G.GEMS.sailAgainMax, Math.ceil(r.coins / 12)) : r.coins;
+          if (pay) api.addGems(pay, again ? 'sail run (again)' : 'sail run');
+          if (!again) api.flag(sailedKey);
           if (sailKind === 'sirens' && !S.cards.sirens) { S.cards.sirens = true; save(); checkBeastKeeper(); cardPopup('sirens', arrive); }
           else arrive();
         } });

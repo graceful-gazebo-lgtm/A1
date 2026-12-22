@@ -9,10 +9,10 @@
 // set   = 1 learned in chamber 1, 2 learned in chamber 2, 0 = special sign (not a sound sign)
 export const SIGNS = {
   // ---- chamber 1: the first 12 sound signs
-  G17: { cp: 0x13153, key: 'm', say: 'm', pic: 'owl', set: 1, fact: 'Owls hunt at night, so scribes often painted this sign in dark colours.' },
+  G17: { cp: 0x13153, key: 'm', say: 'm', pic: 'owl', set: 1, fact: 'Most animal signs are drawn from the side. The owl is special: it turns its face to look straight at you.' },
   N35: { cp: 0x13216, key: 'n', say: 'n', pic: 'water ripple', set: 1, fact: 'Three of these stacked up mean "water".' },
   D21: { cp: 0x1308B, key: 'r', say: 'r', pic: 'mouth', set: 1, fact: 'Egyptian had no L sound of its own, so the mouth sometimes stood in for L.' },
-  D58: { cp: 0x130C0, key: 'b', say: 'b', pic: 'foot', set: 1, fact: 'A foot and a leg. Scribes drew the toes pointing the way the line reads.' },
+  D58: { cp: 0x130C0, key: 'b', say: 'b', pic: 'foot', set: 1, fact: 'A foot and a leg. The toes point toward the start of the line, just like the animals\' faces.' },
   X1: { cp: 0x133CF, key: 't', say: 't', pic: 'bread loaf', set: 1, fact: 'A round loaf. Tomb builders were paid in bread!' },
   Q3: { cp: 0x132AA, key: 'p', say: 'p', pic: 'stool', set: 1, fact: 'A little reed mat or stool.' },
   I9: { cp: 0x13191, key: 'f', say: 'f', pic: 'horned viper', set: 1, fact: 'A desert snake with two little horns. Egyptian had no V, so it can stand in for V.' },
@@ -66,7 +66,7 @@ export const SIGNS = {
   N14: { cp: 0x131FC, pic: 'star', set: 0, fact: 'A five-pointed star, painted by the hundreds on tomb ceilings.' },
   G5: { cp: 0x13143, pic: 'falcon', set: 0, fact: 'The falcon is Horus, god of the sky and protector of the king.' },
   G26: { cp: 0x1315D, pic: 'sacred ibis', set: 0, fact: 'The ibis, bird of Thoth, god of writing.' },
-  E15: { cp: 0x130E2, pic: 'lying jackal', set: 0, fact: 'A jackal lying on a shrine: Anubis, guardian of tombs.' },
+  E15: { cp: 0x130E2, pic: 'lying jackal', set: 0, fact: 'A jackal lying down, ears up: Anubis, guardian of tombs.' },
   Q1: { cp: 0x132A8, pic: 'throne', set: 0, fact: 'A throne. Isis\'s name begins with it, and she wears it on her head.' },
   A40: { cp: 0x1302D, pic: 'seated god', set: 0, fact: 'A seated god after a name shows the name belongs to a god.' },
   H6: { cp: 0x13184, pic: 'ostrich feather', set: 0, fact: 'The feather of Ma\'at, goddess of truth.' },

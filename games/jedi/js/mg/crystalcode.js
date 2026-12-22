@@ -30,7 +30,7 @@ register('guardian', async (host, ctx) => {
     // An old apprentice left the first guess on the wall, so Avi starts with a clue instead of a blind guess.
     let code, first; do { code = shuffle(all)[0]; first = shuffle(all)[0]; } while (score(code, first)[0] !== 1);
     const history = [{ guess: first, s: score(code, first), old: true }], known = []; // known = places the Guardian has given away
-    let row = Array(n).fill(null), opened = null, busy = false;
+    let row = Array(n).fill(null), opened = null, busy = false, tries = 0;
     g.area.innerHTML = '';
     const art = el('img', 'quiz-art idle'); art.src = 'assets/final/jedi_char_guardian_bust_neutral.webp'; art.alt = ''; art.onerror = () => art.remove();
     const face = (m) => { art.src = 'assets/final/jedi_char_guardian_bust_' + m + '.webp'; };
@@ -60,7 +60,8 @@ register('guardian', async (host, ctx) => {
       sfx.block(); face('determined');
       say.textContent = 'GUARDIAN: "' + (s[0] + s[1] === 0 ? 'None of those crystals belong.' : s[0] + ' in the right place. ' + s[1] + ' in the wrong place.') + '"';
       await wait(900); face('neutral');
-      if (history.length % TRIES === 0 && known.length < n - 1) {
+      tries++; // counted on its own: the wall of old guesses is trimmed below, so its length stops growing
+      if ((tries + 1) % TRIES === 0 && known.length < n - 1) {
         const i = code.findIndex((c, k) => !known.includes(k)); known.push(i);
         say.textContent = 'GUARDIAN: "You do not give up. I like that. Crystal ' + (i + 1) + ' is ' + code[i] + '."';
       }
