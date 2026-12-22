@@ -558,15 +558,29 @@ The stormtroopers raised their blasters.
     TOLLA: Stormtroopers! This temple is protected by Jedi Law, scroll seven, section nine! Out, all of you!
     The stormtroopers looked at each other, confused, and shuffled backward.
 - else:
-    Avi wished he had someone, anyone, to help. But no one came.
+    Then a slow, creaky voice echoed from the doorway. It was Archivist Tolla, holding a clipboard.
+    TOLLA: Official scroll inspection! Nobody move!
+    The stormtroopers froze. One of them put down his blaster and started looking for a scroll.
+    TOLLA: You were a terrible inspector, child. I came to show you how it is done.
 }
+# page
 { gub_helped:
     GUB: Soup delivery! Coming through!
     Gub burst out of a side tunnel, swinging four pots of soup. Stormtroopers slipped and slid in every direction.
     GUB: I told you! Gub never forgets!
+- else:
+    GUB: You jumped right over my soup, little Jedi. Gub noticed!
+    Gub stood in a side tunnel with one very small pot. He looked at Avi. He looked at the stormtroopers.
+    GUB: But Gub likes stormtroopers even less.
+    He tipped it out. One trooper slipped, and knocked over all the others.
+    AVI: I'm sorry about your soup, Gub!
 }
 { nima_trust == 1:
     And outside, the Little Comet roared past the windows, chasing off Morvane's shuttle.
+    NIMA: You trusted my flying, Avi. Now watch THIS!
+- else:
+    And outside, the Little Comet limped past the windows, trailing smoke, and bumped Morvane's shuttle right off its landing pad.
+    NIMA: I still say my plan was better! But I'm here, Avi.
 }
 OREN: Avi. Go. Morvane is mine.
 -> duel3
@@ -631,11 +645,23 @@ What will Avi do?
 Avi set the Heartstone back above its pool of light, where it would be safe. Then he sent the decoded location to Nima and the Rebel fleet.
 Weeks later, the Rebels built their new base on an ice planet at the very edge of the galaxy, where the Empire would never think to look.
 It was very cold. Master Oren wore three cloaks. Sera taught Avi to ride a fluffy snow lizard, and he fell off nine times.
+{ mirror_good:
+    SERA: You know, you could have taken that tunnel in the cave without me. Thanks for coming back.
+- else:
+    SERA: Next time you find a secret tunnel, you take me WITH you. Deal?
+    AVI: Deal.
+}
 # page
 # chars:tibbo:happy:right
 { rival_spared:
     Kael was there too. He had left Morvane and joined the Rebellion. He still scowled a lot, but now he scowled while fixing X-wings. # bg:end_hero # chars:
+    KAEL: You held out your hand. Nobody ever did that before. Don't make it weird.
+- else:
+    One evening, a crackly message came in from far, far away.
+    KAEL: Avi. Rematch. Someday.
+    Avi wondered if that was a threat or a promise. He hoped it was a promise.
 }
+# page
 Then Tibbo threw a snowball. It hit Master Oren right in the face.
 There was a long silence.
 Then the greatest snowball fight in the history of the Rebellion began.
