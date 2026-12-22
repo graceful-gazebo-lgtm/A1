@@ -19,7 +19,7 @@ register('guardian', async (host, ctx) => {
   const dark = ctx.side === 'dark';
   const g = shell(host, {
     title: "The Guardian's Seals", side: ctx.side,
-    how: (dark ? 'The ancient Guardian glares at you. ' : 'The ancient Guardian speaks. ') + 'Each seal hides a secret row of crystals, all different colors. Fill the row with your guess, then tap Ask the Guardian. A bright flame means one crystal is the right color in the right place. A small blue flame means one crystal is a right color in the wrong place. Use the flames to work out the code.'
+    how: (dark ? 'The ancient Guardian glares at you. ' : 'The ancient Guardian speaks. ') + 'The first two seals each hide a secret row of crystals, all different colors. Fill the row with your guess, then tap Ask the Guardian. A bright flame means one crystal is the right color in the right place. A small blue flame means one crystal is a right color in the wrong place. Use the flames to work out both codes, then answer the Guardian\'s last question.'
   });
   g.root.classList.add('bubble-top');
   await g.ready();

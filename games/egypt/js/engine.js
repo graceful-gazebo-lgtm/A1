@@ -198,17 +198,20 @@ let onBreak = false; // the hub's break reminder pauses the sand
 window.addEventListener('hub:break', (e) => { onBreak = !!(e.detail && e.detail.on); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 let howOpen = false; // the sand waits while the how-to-play card is up
+// What each panel is made of: carved wall, starry ceiling, or (the default) a sheet of papyrus.
+const SKINS = { scrollcase: 'stone', direction: 'stone', doorpad: 'stone', fallen: 'stone', name: 'stone', champollion: 'stone', boyking: 'stone', gods: 'stone', door: 'stone', fewest: 'stone', stars: 'night' };
 export function openPuzzle(def) {
   const cs = chamberSave(def.chamber);
   const meta = cs.meta[def.id] = cs.meta[def.id] || { wrong: 0, timedOut: false, used: 0, left: null, hint: 0 };
   const ov = $('panel'); ov.innerHTML = ''; ov.hidden = false;
-  const card = h('div', 'pcard');
+  const card = h('div', 'pcard skin-' + (SKINS[def.id] || 'papyrus') + ' pz-' + def.id);
   const head = h('div', 'phead');
   const close = h('button', 'icon', '✕'); close.setAttribute('aria-label', 'Close');
   const title = h('h2', null, def.title);
   const glass = h('div', 'glass');
   const hintBtn = h('button', 'btn hint', '🐦 Hint');
   const how = HOW[def.id];
+  const howKey = 'how_' + def.id + (how && how.v ? '_' + how.v : ''); // raise `v` in howto.js when a puzzle's rules change, so its card shows once more
   const howBtn = h('button', 'icon howbtn', '?'); howBtn.setAttribute('aria-label', 'How to play'); howBtn.hidden = !how;
   head.append(close, title, glass, howBtn, hintBtn);
   const body = h('div', 'pbody');
@@ -275,11 +278,11 @@ export function openPuzzle(def) {
     if (!glass.hidden) box.appendChild(h('p', 'howsand', '⌛ The sand timer is just for fun. Nothing bad happens if it runs out.'));
     box.appendChild(h('p', 'howsand', '🐦 Stuck? Tap Hint. Hints are always free.'));
     const go = h('button', 'btn primary', "Let's go!");
-    go.onclick = () => { sfx('tap'); howOpen = false; ov2.remove(); S.seen['how_' + def.id] = 1; save(); };
+    go.onclick = () => { sfx('tap'); howOpen = false; ov2.remove(); S.seen[howKey] = 1; save(); };
     box.appendChild(go); ov2.appendChild(box); card.appendChild(ov2);
   };
   howBtn.onclick = () => { sfx('tap'); if (!card.querySelector('.howto')) showHow(); };
-  if (how && !S.seen['how_' + def.id] && !cs.solved[def.id]) showHow();
+  if (how && !S.seen[howKey] && !cs.solved[def.id]) showHow();
   if (cs.solved[def.id]) fb('Already solved. You can try it again for fun.', 'good');
 }
 function stopTimer() { if (running) clearInterval(running); running = null; howOpen = false; }
@@ -343,7 +346,7 @@ export function numpad(parent, { lotus = false, onChange } = {}) {
   };
   const pad = h('div', 'numpad');
   [['Z1', '1'], ['V20', '10'], ['V1', '100']].concat(lotus ? [['M12', '1,000']] : []).forEach(([c, lbl]) => {
-    const b = h('button', 'key'); b.appendChild(signEl(c, { size: 44 })); b.appendChild(h('small', null, lbl));
+    const b = h('button', 'key'); b.appendChild(signEl(c, { size: 60 })); b.appendChild(h('small', null, lbl));
     b.onclick = () => { if (entered.length < 30) { entered.push(c); sfx('pick'); render(); } };
     pad.appendChild(b);
   });

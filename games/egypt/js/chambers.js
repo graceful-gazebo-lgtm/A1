@@ -13,6 +13,12 @@ const once = (ctx, k, make) => { let v = ctx.flag(k); if (v === undefined) v = c
 const keysOf = (codes) => codes.map((c) => (c === 'D36' ? 'a' : SIGNS[c].key)); // both A signs accepted for A
 const sameSounds = (codes, sounds) => codes.length === sounds.length && codes.every((c, i) => SIGNS[c].key === sounds[i] || (sounds[i] === 'a' && c === 'D36') || (sounds[i] === 'aa' && c === 'G1'));
 const P = (text) => h('p', 'ptext', text);
+// A painted figure or object on the left and the working part of the puzzle on the right. Returns [left, right].
+function beside(body, key, cls = '') {
+  const row = h('div', 'beside'), pic = h('div', 'bpic ' + cls), side = h('div', 'bside');
+  if (key && ART[key]) pic.innerHTML = `<img src="${ART[key]}" alt="">`;
+  row.append(pic, side); body.appendChild(row); return [pic, side];
+}
 
 // Shows a word the way a scribe wrote it, after Avi spells its sounds.
 function revealWord(parent, w) {
@@ -126,6 +132,20 @@ export const C1 = {
   }
 };
 
+// The lid pictures, painted flat like the tomb art. They must not look like the signs themselves, or there is no puzzle.
+const LID = (() => {
+  const s = (inner) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#42281a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none">${inner}</g></svg>`;
+  return {
+    G17: s('<path d="M22 40C20 14 34 12 38 18h24c4-6 18-4 16 22 6 34-8 52-28 52S16 74 22 40z" fill="#b8743a"/><path d="M34 56c0 20 6 30 16 30s16-10 16-30z" fill="#f0d49a"/><path d="M42 62l4 5 4-5 4 5 4-5M42 73l4 5 4-5 4 5 4-5" stroke-width="3"/><circle cx="37" cy="37" r="13" fill="#fbeccb"/><circle cx="63" cy="37" r="13" fill="#fbeccb"/><circle cx="38" cy="38" r="5" fill="#42281a"/><circle cx="62" cy="38" r="5" fill="#42281a"/><path d="M45 45h10l-5 11z" fill="#e8a02c"/><path d="M38 92v5M46 92v5M54 92v5M62 92v5" stroke="#e8a02c"/>'),
+    I9: s('<path d="M12 78c14 14 24-12 38-4s26 6 26-8-22-10-22-24 12-20 24-20" stroke-width="19"/><path d="M12 78c14 14 24-12 38-4s26 6 26-8-22-10-22-24 12-20 24-20" stroke="#5f9a55" stroke-width="12"/><path d="M27 80l6-5M44 72l6 6M62 78l3-7M56 52l7-4M56 36l7 3" stroke="#2f5f3a" stroke-width="4"/><path d="M68 14c10-6 24 0 24 9s-14 13-24 7z" fill="#5f9a55"/><path d="M72 13l-3-9M81 12l3-9" stroke-width="5"/><circle cx="80" cy="20" r="2.5" fill="#42281a"/><path d="M92 24l7 2" stroke="#b8332a"/>'),
+    G43: s('<path d="M44 84v12M58 84v12M44 96h-8M44 96h7M58 96h-7M58 96h8" stroke="#d9822b" stroke-width="5"/><circle cx="50" cy="60" r="28" fill="#f3bf3c"/><circle cx="50" cy="28" r="20" fill="#f7cf58"/><path d="M50 8c-2-5 2-6 4-4M48 8c-6-4-6-6-5-7" /><circle cx="43" cy="26" r="3" fill="#42281a"/><circle cx="58" cy="26" r="3" fill="#42281a"/><path d="M45 34h11l-5 8z" fill="#d9822b"/><path d="M24 56c4 14 12 16 16 12M76 56c-4 14-12 16-16 12"/>'),
+    D58: s('<path d="M30 92c-14 0-16-12-10-24 8-16 10-34 22-46 12-10 34-4 32 14-2 14-14 16-16 28s6 28-28 28z" fill="#c9793f"/><circle cx="38" cy="14" r="6.5" fill="#c9793f"/><circle cx="50" cy="8" r="6" fill="#c9793f"/><circle cx="62" cy="8" r="6.5" fill="#c9793f"/><circle cx="77" cy="14" r="9" fill="#c9793f"/><circle cx="27" cy="24" r="5.5" fill="#c9793f"/>'),
+    D46: s('<path d="M28 58L14 42c-5-7 4-13 10-7l10 10V18c0-9 12-9 12 0V12c0-9 12-9 12 0v6c0-9 12-9 12 0v8c0-8 11-8 11 0v38c0 20-10 30-26 30S36 80 28 58z" fill="#c9793f"/><path d="M46 18v24M58 18v24M70 26v18M38 66c10-8 24-8 32 0"/>'),
+    D21: s('<path d="M6 50c14-16 28-26 36-22 4 2 6 4 8 4s4-2 8-4c8-4 22 6 36 22-12 18-28 26-44 26S18 68 6 50z" fill="#b8432f"/><path d="M16 50c12-6 22-8 34-6 12-2 22 0 34 6-10 9-22 12-34 12S26 59 16 50z" fill="#fbeccb"/><path d="M34 45v13M50 44v18M66 45v13" stroke-width="2.5"/>'),
+    Q3: s('<path d="M20 52l-8 42M80 52l8 42M34 52l-3 32M66 52l3 32" stroke-width="13"/><path d="M20 52l-8 42M80 52l8 42M34 52l-3 32M66 52l3 32" stroke="#8a5226" stroke-width="6"/><path d="M8 38h84v14H8z" fill="#a9652f"/><path d="M12 38c2-16 14-18 38-18s36 2 38 18z" fill="#2f5fa8"/><path d="M34 21v17M50 20v18M66 21v17" stroke="#e8a82c" stroke-width="6"/>'),
+    X1: s('<path d="M6 66c0-26 20-38 44-38s44 12 44 38c0 10-6 14-14 14H20C12 80 6 76 6 66z" fill="#d99a48"/><path d="M28 40l10 16M46 35l10 18M65 38l9 16" stroke="#8a5226" stroke-width="6"/>')
+  };
+})();
 const LID_SETS = [
   [['G17', '🦉', 'an owl'], ['I9', '🐍', 'a horned viper'], ['G43', '🐤', 'a quail chick']],
   [['D58', '🦶', 'a foot'], ['D46', '✋', 'a hand'], ['D21', '👄', 'a mouth']],
@@ -143,16 +163,17 @@ function scrollPuzzle(ctx) {
     build(body, c) {
       body.appendChild(P('The lid has three pictures. Tap the matching signs on the wall, in the same order, to open it.'));
       const lid = h('div', 'lid');
-      set.forEach((s) => lid.appendChild(h('div', 'lidpic', s[1])));
+      set.forEach((s) => lid.appendChild(h('div', 'lidpic', LID[s[0]] || `<img src="${ART.egypt_obj_basket}" alt="">`)));
+      if (ART.egypt_item_scroll) lid.appendChild(h('div', 'lidscroll', `<img src="${ART.egypt_item_scroll}" alt="">`));
       body.appendChild(lid);
       let step = 0;
       const pool = shuffle(set.map((s) => s[0]).concat(shuffle(SET1.filter((x) => !set.some((s) => s[0] === x))).slice(0, 5)));
       const grid = h('div', 'signgrid');
       pool.forEach((code) => {
-        const b = h('button', 'sbtn'); b.appendChild(signEl(code, { size: 52, grey: true }));
+        const b = h('button', 'sbtn'); b.appendChild(signEl(code, { size: 64, grey: true }));
         b.onclick = () => {
           if (code === set[step][0]) {
-            b.innerHTML = ''; b.appendChild(signEl(code, { size: 52 })); b.disabled = true;
+            b.innerHTML = ''; b.appendChild(signEl(code, { size: 64 })); b.disabled = true;
             lid.children[step].classList.add('done'); step++; sfx('pick');
             if (step === 3) {
               c.solve('Click! The lid slides open.');
@@ -191,7 +212,7 @@ function directionPuzzle(ctx) {
         body.appendChild(P(`Egyptians could write left to right OR right to left. Tap the end of the line where reading starts. (${r + 1} of 2)`));
         const row = h('div', 'dirrow');
         const L = h('button', 'btn endbtn', '◀ Start here'); const R = h('button', 'btn endbtn', 'Start here ▶');
-        row.append(L, lineEl(rounds[r].signs, 70, rounds[r].dir), R);
+        row.append(L, lineEl(rounds[r].signs, 104, rounds[r].dir), R);
         body.appendChild(row);
         const ans = (side) => {
           if ((side === 'left') === (rounds[r].dir === 'ltr')) {
@@ -324,7 +345,7 @@ function fallenPuzzle(ctx) {
           s.onclick = () => {
             if (!sel) { toast('Pick a fallen tile first.'); return; }
             if (sel.code === code) {
-              s.innerHTML = ''; s.appendChild(signEl(code, { size: 46 })); s.appendChild(h('span', null, SIGNS[code].key)); s.disabled = true;
+              s.innerHTML = ''; s.appendChild(signEl(code, { size: 62 })); s.appendChild(h('span', null, SIGNS[code].key)); s.disabled = true;
               sel.el.remove(); left.delete(code); sel = null; learnSigns([code]); sfx('pick');
               if (!left.size) {
                 r++; ctx.flag('fallenR', r);
@@ -335,7 +356,7 @@ function fallenPuzzle(ctx) {
           wall.appendChild(s);
         });
         shuffle(rounds[r]).forEach((code) => {
-          const t = h('button', 'tile'); t.appendChild(signEl(code, { size: 46, grey: true }));
+          const t = h('button', 'tile'); t.appendChild(signEl(code, { size: 62, grey: true }));
           t.onclick = () => { tiles.querySelectorAll('.tile').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); sel = { code, el: t }; sfx('tap'); };
           tiles.appendChild(t);
         });
@@ -390,7 +411,7 @@ function champPuzzle(ctx) {
         body.innerHTML = '';
         const names = v.order === 0 ? ['ptolemy', 'cleopatra'] : ['cleopatra', 'ptolemy'];
         const cart = h('div', 'cartrow');
-        names.forEach((n, i) => { const b = h('div', 'cartbox'); b.appendChild(h('b', null, i ? 'B' : 'A')); b.appendChild(cartoucheEl(CARTOUCHES[n].groups, 44)); cart.appendChild(b); });
+        names.forEach((n, i) => { const b = h('div', 'cartbox'); b.appendChild(h('b', null, i ? 'B' : 'A')); b.appendChild(cartoucheEl(CARTOUCHES[n].groups, 52)); cart.appendChild(b); });
         if (step === 0) {
           body.appendChild(P('In 1822, Jean-François Champollion cracked hieroglyphs by comparing these two names. Which cartouche says <b>PTOLEMY</b>?'));
           body.appendChild(cart);
@@ -427,12 +448,13 @@ function boyPuzzle(ctx) {
     hints: ['Amun was the king of the gods.', 'Would a scribe put a god first, or last?', 'Out of respect: the god\'s name goes first.'],
     build(body, c) {
       body.appendChild(P('This is the cartouche of <b>Tutankhamun</b>, who became king at about 9 years old. His name is said <b>Tut-ankh-amun</b>, "living image of Amun". But look: the first signs spell <b>i-m-n</b>, Amun! Why is Amun written first?'));
-      const b = h('div', 'cartrow'); b.appendChild(cartoucheEl(CARTOUCHES.tut.groups, 52)); body.appendChild(b);
-      choices(body, shuffle([
+      const [pic, side] = beside(body, 'egypt_char_statue_boyking', 'tall');
+      const b = h('div', 'cartrow'); b.appendChild(cartoucheEl(CARTOUCHES.tut.groups, 70)); side.appendChild(b);
+      choices(side, shuffle([
         { html: 'Out of respect: a god\'s name goes first', ok: true },
         { html: 'The scribe made a mistake', ok: false },
         { html: 'Tutankhamun didn\'t like his name', ok: false }
-      ]), (o) => (o.ok ? c.solve('Exactly. Scribes moved a god\'s name to the front to honour it, even if it was said last.') : c.wrong('Hmm, scribes were very careful. Think about Amun being a god.')));
+      ]), (o) => (o.ok ? c.solve('Exactly. Scribes moved a god\'s name to the front to honour it, even if it was said last.') : c.wrong('Hmm, scribes were very careful. Think about Amun being a god.')), 'stack');
     },
     solveDelay: 2400,
     onSolved() {
@@ -487,9 +509,9 @@ export const C3 = {
   }
 };
 
-const ANSWER = (c, pad, target, okMsg, check) => {
+const ANSWER = (c, pad, target, okMsg, check, where) => {
   const b = h('button', 'btn primary', 'Check'); b.onclick = () => (check ? check() : pad.value() === target) ? c.solve(okMsg) : c.wrong('Not that number. Count again!');
-  c.body.appendChild(b);
+  (where || c.body).appendChild(b);
 };
 
 // Little drawn pieces for the treasury puzzles (no emoji next to the painted art).
@@ -516,7 +538,8 @@ function countPuzzle(ctx) {
         body.innerHTML = '';
         body.appendChild(P(`Two bags of gold rings go into one chest (${n + 1} of 2). Tie the signs into bundles: <b>10 strokes</b> make a hobble${n ? ', and <b>10 hobbles</b> make a <b>coil</b> of rope, 100' : ''}. Then say how many rings there are in all.`));
         const bags = h('div', 'ringbags');
-        j.forEach((v, i) => { const b = h('div', 'ringbag', SACK); b.appendChild(h('b', null, `${v} rings`)); if (i) bags.appendChild(h('i', null, '+')); bags.appendChild(b); });
+        j.forEach((v, i) => { const b = h('div', 'ringbag', tradePic('egypt_item_sack') || SACK); b.appendChild(h('b', null, `${v}<small>rings</small>`)); if (i) bags.appendChild(h('i', null, '+')); bags.appendChild(b); });
+        if (ART.egypt_obj_chest_open) bags.append(h('i', null, '➜'), h('div', 'ringchest', `<img src="${ART.egypt_obj_chest_open}" alt="">`));
         body.appendChild(bags);
         const mat = h('div', 'ringmat'); body.appendChild(mat);
         const heap = { V1: 0, V20: Math.floor(j[0] / 10) + Math.floor(j[1] / 10), Z1: j[0] % 10 + j[1] % 10 }, UP = { Z1: 'V20', V20: 'V1' }, NAME = { V20: 'one hobble, 10', V1: 'one coil, 100' };
@@ -611,9 +634,12 @@ function tradePuzzle(ctx) {
     id: 'trade', title: 'The trader', timer: 200,
     hints: [`Work out what ${v.k} sacks are worth first.`, `${v.k} sacks × 2 deben = ${2 * v.k} deben. The ${name} is worth ${val}.`, `${val} − ${2 * v.k} = ${v.ans} loaves.`],
     build(body, c) {
-      body.appendChild(P(`Egypt had no coins. Things were valued in <b>deben</b> of copper. A ${name} ${emo} is worth <b>${val} deben</b>. A sack of grain ${SACK} is worth <b>2 deben</b>. A loaf ${tradePic('egypt_item_bread')} is worth <b>1 deben</b>.<br>You trade your ${name} for <b>${v.k} sack${v.k > 1 ? 's' : ''}</b> of grain. How many loaves should the trader give you to make it fair?`));
-      const pad = numpad(body);
-      ANSWER(c, pad, v.ans, `${v.ans} loaves. A fair trade!`);
+      body.appendChild(P(`Egypt had no coins. Things were valued in <b>deben</b> of copper. You trade your ${name} for <b>${v.k} sack${v.k > 1 ? 's' : ''}</b> of grain. How many loaves should the trader give you to make it fair?`));
+      const [prices, side] = beside(body, null, 'prices');
+      [[emo, 'A ' + name, val], [tradePic('egypt_item_grain') || SACK, 'A sack of grain', 2], [tradePic('egypt_item_bread'), 'A loaf of bread', 1]]
+        .forEach(([p, t, d]) => prices.appendChild(h('div', 'price', `${p}<span>${t}<b>${d} deben</b></span>`)));
+      const pad = numpad(side);
+      ANSWER(c, pad, v.ans, `${v.ans} loaves. A fair trade!`, null, side);
     },
     onSolved() { discover('deben', 'Deben', 'A deben was a weight of copper, about 91 grams. Prices were counted in deben even when people swapped goats for grain.'); ctx.refresh(); }
   };
@@ -626,13 +652,21 @@ function crewPuzzle(ctx) {
     hints: [`First work out how many loaves the whole crew needs.`, `${v.crew} workers × 10 loaves = ${v.crew * 10} loaves.`, `${v.crew * 10} − ${v.has} = ${v.d}.`],
     build(body, c) {
       body.appendChild(P(`Tomb workers were paid in bread and beer. The crew has <b>${v.crew} workers</b>, and each gets <b>10 loaves</b>. The baker has baked <b>${v.has}</b>. How many <b>more</b> loaves does the baker need to bake? Answer in signs.`));
-      const pad = numpad(body);
-      ANSWER(c, pad, v.d, `${v.d} more loaves. Everyone gets paid!`);
+      const [pic, side] = beside(body, 'egypt_item_bread');
+      pic.appendChild(h('div', 'plaque', `<b>${v.has}</b> loaves baked`));
+      const pad = numpad(side);
+      ANSWER(c, pad, v.d, `${v.d} more loaves. Everyone gets paid!`, null, side);
     },
     onSolved() { discover('pay', 'Paid in bread', 'The workmen who built royal tombs lived in the village of Deir el-Medina and were paid in grain, bread and beer. When pay was late they went on strike, the first strike we know of in history.'); ctx.refresh(); }
   };
 }
 
+// The painted gold lock. Its three round windows show [text, class].
+function lockPlate(windows) {
+  const p = h('div', 'lockplate');
+  windows.forEach(([t, cls], i) => p.appendChild(h('span', `win w${i} ${cls}`, t)));
+  return p;
+}
 function fewestPuzzle(ctx) {
   const v = once(ctx, 'fewest', () => { const a = rnd(1, 4), b = rnd(1, 4), cc = rnd(1, 4); return { n: a * 100 + b * 10 + cc, k: a + b + cc }; });
   return {
@@ -640,13 +674,15 @@ function fewestPuzzle(ctx) {
     hints: [`Use as few signs as possible: big signs first.`, `${v.n} is ${Math.floor(v.n / 100)} hundreds, ${Math.floor(v.n / 10) % 10} tens and ${v.n % 10} ones.`, `${Math.floor(v.n / 100)} coils, ${Math.floor(v.n / 10) % 10} hobbles, ${v.n % 10} strokes.`],
     build(body, c) {
       body.appendChild(P(`The lock says: <b>"Write ${v.n} using exactly ${v.k} signs."</b> The <b>coil of rope</b> means 100.`));
-      const info = h('div', 'muted'); body.appendChild(info);
-      const pad = numpad(body, { onChange: (e) => { info.textContent = `Signs used: ${e.length} of ${v.k}`; } });
+      const [plate, side] = beside(body, null);
+      plate.appendChild(lockPlate(String(v.n).split('').map((d) => [d, 'num'])));
+      const info = h('div', 'muted'); side.appendChild(info);
+      const pad = numpad(side, { onChange: (e) => { info.textContent = `Signs used: ${e.length} of ${v.k}`; } });
       ANSWER(c, pad, v.n, 'Click, clunk, CLANK. The lock opens!', () => {
         if (pad.value() !== v.n) return false;
         if (pad.count() !== v.k) { c.fb(`Right number, but use exactly ${v.k} signs.`, 'info'); return false; }
         return true;
-      });
+      }, side);
     },
     solveDelay: 1800,
     onSolved() {
@@ -667,8 +703,9 @@ function bigPuzzle(ctx) {
     hints: ['The lotus means 1,000.', 'Add the lotus, then coils (100), hobbles (10) and strokes (1).', `It says ${v.x.toLocaleString()}.`],
     build(body, c) {
       body.appendChild(P('A bonus! The great chest is labelled with a huge number. The <b>lotus</b> means 1,000. How many beads are inside?'));
-      const board = h('div', 'board'); board.appendChild(numberEl(v.x, 40)); body.appendChild(board);
-      choices(body, v.opts.map((o) => ({ html: o.toLocaleString(), ok: o === v.x })), (o) => (o.ok ? c.solve(`${v.x.toLocaleString()} beads!`) : c.wrong('Add it up again.')));
+      const [, side] = beside(body, 'egypt_obj_chest_open', 'wide');
+      const board = h('div', 'board'); board.appendChild(numberEl(v.x, 72)); side.appendChild(board);
+      choices(side, v.opts.map((o) => ({ html: o.toLocaleString(), ok: o === v.x })), (o) => (o.ok ? c.solve(`${v.x.toLocaleString()} beads!`) : c.wrong('Add it up again.')));
     },
     onSolved() { trophy('big_numbers'); if (!S.seen.bigGems) { S.seen.bigGems = 1; addGems(5, 'Great chest'); } ctx.refresh(); }
   };
@@ -767,7 +804,7 @@ function godsPuzzle(ctx) {
     hints: ['Each niche shows a clue to its god. Two niches are faded, and both falcons look alike.', 'Ra wears the sun disk. Horus wears the double crown. Use the two written clues to choose between their faded niches.', `From left to right: ${v.order.map((id) => GODS.find((x) => x.id === id).name).join(', ')}.`],
     build(body, c) {
       body.appendChild(P('Tap a statue, then tap the niche it belongs in. Each niche shows a clue. Two niches have faded, so use the written clues too.'));
-      const clueBox = h('div', 'clues'); v.clues.forEach((t) => clueBox.appendChild(h('div', 'clue', '📜 ' + t))); body.appendChild(clueBox);
+      const clueBox = h('div', 'clues'); v.clues.forEach((t) => clueBox.appendChild(h('div', 'clue', t))); body.appendChild(clueBox);
       const placed = {}; let sel = null;
       const nichesEl = h('div', 'niches'); const tray = h('div', 'tray');
       const draw = () => {
@@ -801,6 +838,15 @@ function godsPuzzle(ctx) {
   };
 }
 
+// The two star groups, drawn with the ceiling's own five-pointed gold stars.
+const CONSTELLATION = (() => {
+  const star = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; d += (i ? 'L' : 'M') + (x + q * Math.cos(a)).toFixed(1) + ' ' + (y + q * Math.sin(a)).toFixed(1); } return `<path d="${d}z"/>`; };
+  const svg = (lines, stars) => `<svg viewBox="0 0 100 150" aria-hidden="true"><path class="ray" d="M50 2L66 26H57L53 146H47L43 26H34z"/><path class="join" d="${lines}"/><g class="st">${stars}</g></svg>`;
+  return {
+    sah: svg('M24 34L40 72L22 112M76 30L60 66L80 108M40 72L60 66M24 34L76 30', [[24, 34, 11], [76, 30, 10], [40, 72, 8], [50, 69, 8], [60, 66, 8], [22, 112, 9], [80, 108, 11]].map((a) => star(...a)).join('')),
+    sop: svg('', star(50, 62, 34) + star(24, 104, 7) + star(76, 100, 7))
+  };
+})();
 function starsPuzzle(ctx) {
   const v = once(ctx, 'starsV', () => ({ a: rnd(1, 7), b: rnd(1, 7), q: pick(['flood']) }));
   return {
@@ -818,10 +864,10 @@ function starsPuzzle(ctx) {
             const d = h('div', 'dialbox');
             const ring = h('div', 'ring');
             for (let i = 0; i < 8; i++) {
-              const m = h('span', 'rim' + (i === target[k] ? ' god' : ''), i === target[k] ? god : '·');
-              m.style.transform = `rotate(${i * 45}deg) translate(0,-118px) rotate(${-i * 45}deg)`; ring.appendChild(m);
+              const m = h('span', 'rim' + (i === target[k] ? ' god' : ''), i === target[k] ? `${artOr('egypt_char_god_' + god.toLowerCase(), '')}<b>${god}</b>` : '★');
+              m.style.transform = `translate(-50%,-50%) rotate(${i * 45}deg) translate(0,${i === target[k] ? -172 : -134}px) rotate(${-i * 45}deg)`; ring.appendChild(m);
             }
-            const arrow = h('button', 'needle', k === 'sah' ? '⋰⋱<br>✦✦✦' : '✸');
+            const arrow = h('button', 'needle', CONSTELLATION[k]); arrow.setAttribute('aria-label', 'Turn ' + label);
             arrow.style.transform = `rotate(${pos[k] * 45}deg)`;
             arrow.onclick = () => {
               pos[k] = (pos[k] + 1) % 8; ctx.flag(k === 'sah' ? 'dialSah' : 'dialSop', pos[k]); sfx('tap');
@@ -834,7 +880,7 @@ function starsPuzzle(ctx) {
           body.appendChild(row);
         } else {
           body.appendChild(P('Every year, <b>Sopdet</b> rose just before the sun after months out of sight. Soon after, the Nile flooded and made the fields rich. Which season began then?'));
-          choices(body, shuffle([{ html: '🌊 Akhet<br><small>flood</small>', ok: true }, { html: '🌱 Peret<br><small>growing</small>', ok: false }, { html: '🌾 Shemu<br><small>harvest</small>', ok: false }]),
+          choices(body, shuffle([{ html: season('flood') + 'Akhet<br><small>flood</small>', ok: true }, { html: season('growing') + 'Peret<br><small>growing</small>', ok: false }, { html: season('harvest') + 'Shemu<br><small>harvest</small>', ok: false }]),
             (o) => (o.ok ? c.solve('Akhet, the flood season! A panel slides open...') : c.wrong('Think: what was the river about to do?')), 'seasons');
         }
       };
@@ -878,12 +924,13 @@ function judgesPuzzle(ctx) {
         const i = ctx.flag('judgeI') || 0;
         body.innerHTML = '';
         const q = qs[i];
-        body.appendChild(h('div', 'judgehead', `${artOr('egypt_char_judge_' + (i % 3 + 1) + '_seated', '🧑‍⚖️', 'judge')}<div><b>Judge ${i + 1} of 6</b><br>${q.q}</div>`));
-        if (q.sign) body.appendChild(signEl(q.sign, { size: 90 }));
-        if (q.cart) body.appendChild(cartoucheEl(CARTOUCHES[q.cart].groups, 46));
-        if (q.num) body.appendChild(numberEl(q.num, 42));
+        const [, side] = beside(body, 'egypt_char_judge_' + (i % 3 + 1) + '_seated', 'judgepic');
+        side.appendChild(h('div', 'judgesay', `<small>Judge ${i + 1} of 6</small>${q.q}`));
+        if (q.sign) side.appendChild(signEl(q.sign, { size: 120 }));
+        if (q.cart) side.appendChild(cartoucheEl(CARTOUCHES[q.cart].groups, 54));
+        if (q.num) { const nb = h('div', 'board'); nb.appendChild(numberEl(q.num, 64)); side.appendChild(nb); }
         const opts = q.opts.map((o) => ({ html: String(o), ok: q.a === null ? TRUE_SAYINGS.includes(o) : o === q.a }));
-        choices(body, opts, (o) => {
+        choices(side, opts, (o) => {
           if (o.ok) { sfx('pick'); if (i < 5) { ctx.flag('judgeI', i + 1); c.fb('The judge nods.', 'good'); setTimeout(draw, 900); } else c.solve('All six judges nod. "True of voice," they murmur.'); }
           else c.wrong(q.a === null ? 'Hmm. Would you say THAT to a judge? Ba giggles.' : 'The judge raises an eyebrow. Try again.');
         }, i === 5 ? 'stack' : '');
@@ -895,6 +942,17 @@ function judgesPuzzle(ctx) {
   };
 }
 
+// Little flat pictures for the three seasons.
+function season(k) {
+  const wave = (y, c) => `<path d="M0 ${y}q10-9 20 0t20 0 20 0 20 0 20 0V70H0z" fill="${c}"/>`;
+  const stalk = (x, c, top) => `<path d="M${x} 62V${top}" stroke="${c}" stroke-width="4"/>`;
+  const art = {
+    flood: wave(24, '#6fa3d8') + wave(38, '#3f76bd') + wave(52, '#27508f'),
+    growing: '<path d="M0 54h100v16H0z" fill="#7a4a24"/>' + [18, 40, 62, 84].map((x) => stalk(x, '#3f8a4c', 34) + `<path d="M${x} 44c-12 0-13-10-13-14 9 0 13 6 13 14zM${x} 40c12 0 13-10 13-14-9 0-13 6-13 14z" fill="#5aa85f"/>`).join(''),
+    harvest: '<path d="M0 56h100v14H0z" fill="#b8762c"/>' + [16, 33, 50, 67, 84].map((x) => stalk(x, '#d99a2c', 26) + `<path d="M${x} 36c-9-3-9-12-4-24 3-6 5-6 8 0 5 12 5 21-4 24z" fill="#f0b93c" stroke="#a8691c" stroke-width="2"/>`).join('')
+  };
+  return `<svg class="seasonpic" viewBox="0 0 100 70" aria-hidden="true">${art[k]}</svg>`;
+}
 const TRAYS = [{ w: [10, 5, 2], hard: [13, 8, 3] }, { w: [10, 4, 1], hard: [13, 9, 6] }];
 function scalesPuzzle(ctx) {
   const v = once(ctx, 'scales', () => ({ easy: rnd(6, 14), t: rnd(0, 1), hard: null }));
@@ -910,30 +968,35 @@ function scalesPuzzle(ctx) {
         const H = r === 0 ? v.easy : v.hard;
         const trayW = r === 0 ? [10, 5, 2, 2, 1, 1] : TRAYS[v.t].w.slice();
         body.innerHTML = '';
-        body.appendChild(P(r === 0
+        const say = P(r === 0
           ? `Your heart goes on the left pan. The feather of Ma'at goes on the right. Today your heart weighs <b>${H} deben</b>. Add weights to the feather's pan to balance it, then tap <b>Weigh</b>.`
-          : `<b>Last weighing!</b> Now the heart weighs <b>${H} deben</b>, and you only have these weights. You may put weights on <b>either</b> pan.`));
+          : `<b>Last weighing!</b> Now the heart weighs <b>${H} deben</b>, and you only have these weights. You may put weights on <b>either</b> pan.`);
         const state = { left: [], right: [], tray: trayW };
         let sel = null;
-        const sc = h('div', 'scale');
-        const beam = h('div', 'beam');
+        const row = h('div', 'weigh'), sc = h('div', 'scale'), desk = h('div', 'weighside');
+        const beam = h('img', 'beam'); beam.src = ART.egypt_obj_scales_beam; beam.alt = '';
+        const stand = h('img', 'stand'); stand.src = ART.egypt_obj_scales_stand; stand.alt = '';
         const L = h('button', 'pan left'); const R = h('button', 'pan right'); const T = h('div', 'wtray');
+        L.setAttribute('aria-label', 'Heart pan'); R.setAttribute('aria-label', 'Feather pan');
         const sum = (a) => a.reduce((x, y) => x + y, 0);
+        const stone = (w) => `<img src="${ART['egypt_item_stone_' + (w >= 10 ? 10 : w >= 4 ? 5 : w)]}" alt=""><b>${w}</b>`;
         const paint = () => {
           const diff = (H + sum(state.left)) - sum(state.right);
-          beam.style.transform = `rotate(${Math.max(-14, Math.min(14, -diff * 1.5))}deg)`;
-          L.innerHTML = `<div class="panlbl">${g('F34')} heart ${H}</div>`; R.innerHTML = `<div class="panlbl">${g('H6')} feather</div>`;
-          const wbtn = (w, from, i) => { const b = h('span', 'wt', w); b.onclick = (e) => { e.stopPropagation(); state[from].splice(i, 1); state.tray.push(w); sfx('tap'); paint(); }; return b; };
-          state.left.forEach((w, i) => L.appendChild(wbtn(w, 'left', i)));
-          state.right.forEach((w, i) => R.appendChild(wbtn(w, 'right', i)));
+          const ang = Math.max(-11, Math.min(11, -diff * 1.3)), dy = 169 * Math.sin(ang * Math.PI / 180); // the beam tips; the pans hang straight down from its ends
+          beam.style.transform = `rotate(${ang}deg)`; L.style.transform = `translateY(${-dy}px)`; R.style.transform = `translateY(${dy}px)`;
+          L.innerHTML = `<img class="onpan heart" src="${ART.egypt_item_heart}" alt=""><b class="hw">${H}</b><span class="load"></span>`;
+          R.innerHTML = `<img class="onpan feather" src="${ART.egypt_item_feather}" alt=""><span class="load"></span>`;
+          const wbtn = (w, from, i) => { const b = h('span', 'wt w' + w, stone(w)); b.onclick = (e) => { e.stopPropagation(); state[from].splice(i, 1); state.tray.push(w); sel = null; sfx('tap'); paint(); }; return b; };
+          state.left.forEach((w, i) => L.lastChild.appendChild(wbtn(w, 'left', i)));
+          state.right.forEach((w, i) => R.lastChild.appendChild(wbtn(w, 'right', i)));
           T.innerHTML = '';
-          state.tray.sort((a, b) => b - a).forEach((w, i) => { const b = h('button', 'wt big' + (sel === i ? ' sel' : ''), w + '<small>deben</small>'); b.onclick = () => { sel = i; sfx('tap'); paint(); }; T.appendChild(b); });
+          state.tray.sort((a, b) => b - a).forEach((w, i) => { const b = h('button', 'wt big w' + w + (sel === i ? ' sel' : ''), stone(w)); b.onclick = () => { sel = i; sfx('tap'); paint(); }; T.appendChild(b); });
         };
         const put = (side) => { if (sel === null) { toast('Tap a weight first.'); return; } const w = state.tray.splice(sel, 1)[0]; state[side].push(w); sel = null; sfx('pick'); paint(); };
         L.onclick = () => (r === 0 ? toast('In this weighing, weights go on the feather\'s pan.') : put('left'));
         R.onclick = () => put('right');
-        beam.append(L, R); sc.append(beam, h('div', 'post')); body.append(sc, T);
-        const weigh = h('button', 'btn primary', '⚖️ Weigh');
+        sc.append(stand, beam, L, R); desk.append(say, h('small', 'wlabel', 'Your weights, in deben'), T); row.append(sc, desk); body.append(row);
+        const weigh = h('button', 'btn primary', 'Weigh');
         weigh.onclick = () => {
           if (H + sum(state.left) === sum(state.right)) {
             sfx('pick');
@@ -941,7 +1004,7 @@ function scalesPuzzle(ctx) {
             else c.solve('The scales balance exactly. Your heart is as light as the feather!');
           } else c.wrong((H + sum(state.left)) > sum(state.right) ? 'The heart side is heavier. Ammit licks her lips...' : 'The feather side is heavier.');
         };
-        body.appendChild(weigh); paint();
+        desk.appendChild(weigh); paint();
       };
       draw();
     },
@@ -973,19 +1036,19 @@ function finalPuzzle(ctx) {
       const draw = () => {
         const st = ctx.flag('finalStep') || 0;
         body.innerHTML = '';
-        body.appendChild(h('div', 'locks', [0, 1, 2].map((i) => `<span class="lock ${i < st ? 'open' : ''}">${i < st ? '🔓' : '🔒'}</span>`).join('')));
+        const head = h('div', 'lockhead'); head.appendChild(lockPlate([0, 1, 2].map((i) => (i < st ? [g('S34'), 'open'] : [i + 1, i === st ? 'now' : ''])))); body.appendChild(head);
         const next = (msg) => { sfx('pick'); if (st < 2) { ctx.flag('finalStep', st + 1); c.fb(msg, 'good'); setTimeout(draw, 1100); } else c.solve('The last lock opens. Light pours in...'); };
         if (st === 0) {
-          body.appendChild(P('<b>Lock 1:</b> "Who wishes to leave? Write your name."'));
+          head.appendChild(P('<b>Lock 1:</b> "Who wishes to leave? Write your name."'));
           const kp = keypad(body, SOUND_SIGNS, { showKeys: false, slots: 3, size: 36, onChange: (cs) => { if (cs.length === 3) (['G1', 'D36'].includes(cs[0]) && cs[1] === 'I9' && cs[2] === 'M17') ? next('AVI. The first lock clicks.') : c.wrong('That isn\'t your name in signs.'); } });
           kp.out.classList.add('in-cartouche');
         } else if (st === 1) {
-          body.appendChild(P(`<b>Lock 2:</b> "Write the treasury number, <b>${v.num}</b>, in signs."`));
+          head.appendChild(P(`<b>Lock 2:</b> "Write the treasury number, <b>${v.num}</b>, in signs."`));
           const pad = numpad(body);
           const b = h('button', 'btn primary', 'Check'); b.onclick = () => (pad.value() === v.num ? next('The second lock clicks.') : c.wrong('Not that number.')); body.appendChild(b);
         } else {
-          body.appendChild(P(`<b>Lock 3:</b> "Write the word for <b>${w.mean.toUpperCase()}</b>." (It is said ${w.say}.)`));
-          keypad(body, SOUND_SIGNS, { showKeys: false, slots: w.sounds.length, size: 36, onChange: (cs) => { if (cs.length === w.sounds.length) sameSounds(cs, w.sounds) ? (revealWord(body, w), next('')) : c.wrong('Those sounds don\'t spell it. Check your journal\'s Words page.'); } });
+          head.appendChild(P(`<b>Lock 3:</b> "Write the word for <b>${w.mean.toUpperCase()}</b>." (It is said ${w.say}.)`));
+          keypad(body, SOUND_SIGNS, { showKeys: false, slots: w.sounds.length, size: 36, onChange: (cs) => { if (cs.length === w.sounds.length) sameSounds(cs, w.sounds) ? (head.lastChild.remove(), revealWord(head, w), next('')) : c.wrong('Those sounds don\'t spell it. Check your journal\'s Words page.'); } });
         }
       };
       draw();
