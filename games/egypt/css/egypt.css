@@ -334,3 +334,86 @@ img.saved { max-width: 900px; max-height: 480px; border-radius: 8px; -webkit-tou
 .trace-board .trace-ink { touch-action: none; cursor: crosshair; }
 .trace-label { position: absolute; left: 12px; bottom: 10px; font-size: 15px; color: #6b4a22; background: rgba(255,245,215,.7); padding: 3px 10px; border-radius: 10px; pointer-events: none; }
 .trace-board.traced { box-shadow: inset 0 0 30px rgba(120,70,20,.35), 0 0 24px rgba(255,210,120,.9); }
+
+/* ---------- Puzzle panels made from the tomb itself (Dec 22): papyrus, carved wall or star ceiling, with the painted pieces */
+.pcard { width: 1100px; min-height: 640px; max-height: 790px; border-radius: 12px; border: 4px solid #42281a; color: #3a2410; background: #f3d594 url(../assets/final/egypt_tex_papyrus.webp) center / 100% 100%; box-shadow: 0 0 0 5px #d9962e, 0 0 0 9px #42281a, 0 24px 60px rgba(0,0,0,.65); }
+.pcard.skin-stone { background-color: #e2c49a; background-image: url(../assets/final/egypt_tex_stone.webp); background-size: cover; }
+.pcard::after { content: ""; flex: none; height: 34px; background: #26335f url(../assets/final/egypt_tex_arches.webp) center / auto 100%; border-top: 3px solid #42281a; }
+@keyframes won { 0% { box-shadow: 0 0 0 5px #d9962e, 0 0 0 9px #42281a, 0 0 0 0 rgba(242,184,75,.9); } 50% { box-shadow: 0 0 0 5px #ffd36e, 0 0 0 9px #42281a, 0 0 70px 26px rgba(255,205,100,.8); } 100% { box-shadow: 0 0 0 5px #d9962e, 0 0 0 9px #42281a, 0 24px 60px rgba(0,0,0,.65); } }
+.phead { padding: 10px 18px; min-height: 80px; background: #26335f url(../assets/final/egypt_tex_frieze.webp) center / 100% 100%; border-bottom: 3px solid #42281a; }
+.phead h2 { flex: none; margin-right: auto; padding: 9px 26px; border-radius: 999px; border: 4px solid #8a5a22; background: #f8e3b0; color: #3a2410; font-size: 25px; }
+.pcard .icon, .pcard .btn { background: #27407f; border: 3px solid #42281a; color: #fff3d2; box-shadow: inset 0 0 0 2px #e0a53a; }
+.pcard .btn.primary { background: #f2b84b; color: #3a2410; box-shadow: inset 0 0 0 2px #ffe09a, 0 4px 0 #8a5a22; }
+.pcard .glass { background: #3a2410; border: 3px solid #42281a; box-shadow: inset 0 0 0 2px #e0a53a; }
+.pcard .muted { color: #6b4a22; font-weight: 600; }
+.pbody { justify-content: safe center; padding: 14px 28px; }
+.pfoot { padding: 6px 24px 12px; min-height: 72px; }
+.ptext { font-size: 22px; line-height: 1.4; font-weight: 500; }
+.pcard .fb { border: 3px solid #42281a; color: #fff3d2; font-weight: 600; box-shadow: 0 4px 10px rgba(66,40,26,.35); }
+.pcard .fb.good { background: #2c6b45; } .pcard .fb.bad { background: #9c3524; } .pcard .fb.info { background: #27407f; } .pcard .fb.hint { background: #f8e3b0; color: #3a2410; border-color: #d9962e; }
+.pcard .glyph.paint-ochre { color: #8f5410; } .pcard .glyph.grey { color: #4f3a24; }
+/* answers: painted lapis tiles */
+.pcard .choice { border: 3px solid #42281a; border-radius: 14px; background: #27407f; color: #fff3d2; box-shadow: inset 0 0 0 3px #e0a53a, 0 5px 0 #6b4a22; }
+.pcard .choices.stack { width: 100%; }
+.pcard .choices.seasons .choice { width: 220px; padding: 14px; } .seasonpic { display: block; width: 100%; height: 110px; margin-bottom: 8px; border-radius: 8px; border: 3px solid #42281a; background: #f8e3b0; }
+/* keys and tiles: little limestone blocks */
+.pcard .key, .pcard .sbtn, .pcard .tile { border: 3px solid #5a3a1e; background: #f6e2b8 url(../assets/final/egypt_tex_stone.webp) center / 900px; background-blend-mode: soft-light; box-shadow: inset 0 3px 0 rgba(255,255,255,.65), inset 0 -4px 0 rgba(120,76,34,.35), 0 4px 0 #6b4a22; }
+.pcard .sbtn:nth-child(3n), .pcard .key:nth-child(3n) { background-position: 20% 80%; } .pcard .sbtn:nth-child(3n+1), .pcard .key:nth-child(3n+1) { background-position: 80% 30%; }
+.pcard .keypad { max-width: 1036px; } .pcard .keypad .key { width: 71px; } .pcard .keypad .key:has(small) { width: 78px; height: 100px; justify-content: space-between; padding: 8px 0 6px; } .pcard .numpad .key { width: 112px; height: 104px; } .pcard .key small { font-size: 15px; color: #5a3a1e; }
+.kp-out, .np-out { background: #fdf1d0; border: 3px solid #5a3a1e; border-radius: 12px; box-shadow: inset 0 5px 10px rgba(90,58,30,.4); }
+.pcard .kp-out.in-cartouche { background: #fdf1d0; }
+.np-out { min-width: 420px; max-width: 620px; flex-wrap: wrap; }
+.pcard .btn .btn { box-shadow: none; }
+/* a painted figure beside the work */
+.beside { display: flex; gap: 40px; align-items: center; justify-content: center; align-self: stretch; }
+.bpic { flex: none; width: 270px; display: flex; flex-direction: column; align-items: center; gap: 12px; } .bpic > img { max-width: 100%; max-height: 300px; filter: drop-shadow(0 8px 6px rgba(66,40,26,.4)); }
+.bpic.tall { width: 190px; } .bpic.tall > img { max-height: 390px; } .bpic.wide { width: 400px; } .bpic.wide > img { max-height: 400px; }
+.bpic.judgepic { width: 330px; } .bpic.judgepic > img { max-height: 440px; }
+.bside { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.plaque { padding: 10px 20px; border: 3px solid #5a3a1e; border-radius: 10px; background: #fdf1d0; font-size: 21px; } .plaque b { font-size: 28px; }
+.pcard .board { background: #fdf1d0; border: 3px solid #5a3a1e; border-radius: 12px; box-shadow: inset 0 5px 10px rgba(90,58,30,.35); }
+/* scroll case */
+.lid { gap: 16px; align-items: center; } .pcard .lidpic { width: 118px; height: 118px; border-radius: 12px; border: 4px solid #42281a; background: #f8e3b0; box-shadow: inset 0 0 0 4px #d9962e; } .lidpic svg { width: 88px; height: 88px; } .lidpic img { width: 88px; height: 88px; object-fit: contain; }
+.lidpic.done { background: #bfe0a8; } .lidscroll { margin-left: 26px; } .lidscroll img { width: 220px; filter: drop-shadow(0 8px 6px rgba(66,40,26,.4)); }
+.pcard .signgrid:not(.small) { grid-template-columns: repeat(4, 150px); gap: 16px; } .pcard .signgrid:not(.small) .sbtn { height: 112px; } .pcard .sbtn:disabled { background-color: #cfe8b6; }
+/* which way to read */
+.pcard .dirrow { background: none; padding: 30px 0; gap: 40px; } .pcard .endbtn { height: 96px; font-size: 21px; }
+/* fallen signs: sockets cut into the wall, chipped tiles below */
+.pcard .slot { width: 134px; height: 128px; border: 3px solid #7a5430; border-radius: 10px; background: rgba(96,60,28,.42); box-shadow: inset 0 9px 14px rgba(50,28,10,.6), inset 0 -2px 0 rgba(255,240,210,.6), 0 2px 0 rgba(255,244,220,.7); color: #fff6dd; text-shadow: 0 2px 3px rgba(40,20,5,.75); } .pcard .slot b { font-size: 32px; color: #ffe09a; } .pcard .slot span:not(.glyph) { font-size: 16px; font-weight: 600; }
+.pcard .slot:disabled { background: #f6e2b8; color: #3a2410; text-shadow: none; box-shadow: inset 0 3px 0 rgba(255,255,255,.65), inset 0 -4px 0 rgba(120,76,34,.35); }
+.pcard .tiles { margin-top: 26px; gap: 14px; } .pcard .tile { width: 116px; height: 112px; border-radius: 8px 26px 10px 18px; rotate: -3deg; } .pcard .tile:nth-child(2n) { rotate: 4deg; border-radius: 24px 8px 20px 9px; } .pcard .tile:nth-child(3n) { rotate: -6deg; border-radius: 10px 10px 30px 8px; }
+.pcard .tile.sel { outline: none; rotate: 0deg; scale: 1.1; background-color: #ffd97a; box-shadow: 0 0 0 5px #f2b84b, 0 12px 16px rgba(66,40,26,.5); }
+.pcard .cartbox b { color: #3a2410; font-size: 26px; } .pcard .cartrow { gap: 34px; }
+/* treasury */
+.pcard .ringbags { gap: 18px; } .pcard .ringbags i { color: #6b4a22; } .pcard .ringbag { position: relative; padding: 0; background: none; } .ringbag .trade-pic { width: 128px; height: 142px; } .ringbag b { position: absolute; left: 0; right: 0; top: 60px; text-align: center; font: 700 36px/1 "Space Grotesk", sans-serif; color: #3a2410; } .ringbag small { display: block; font-size: 17px; }
+.ringchest img { height: 142px; display: block; }
+.pcard .ringmat { background: #e2c49a url(../assets/final/egypt_tex_stone.webp) center / cover; border: 4px solid #5a3a1e; box-shadow: inset 0 6px 14px rgba(66,40,26,.45); } .pcard .ringsign { border-color: #a8742a; }
+.pcard .ledger { width: 960px; grid-template-columns: 170px 260px 230px 238px; background: #d9b583 url(../assets/final/egypt_tex_stone.webp) center / cover; border: 4px solid #5a3a1e; box-shadow: 0 8px 14px rgba(66,40,26,.4); } .pcard .ledrow { background: rgba(253,241,208,.85); border-color: #8a5a22; } .pcard .ledsum { background: #fdf1d0; border: 3px solid #5a3a1e; }
+.bpic.prices { width: 380px; } .price { display: flex; align-items: center; gap: 16px; width: 100%; padding: 8px 14px; border: 3px solid #5a3a1e; border-radius: 12px; background: rgba(253,241,208,.8); font-size: 19px; } .price .trade-pic { width: 88px; height: 84px; } .price span { display: flex; flex-direction: column; } .price b { font: 700 26px "Space Grotesk", sans-serif; }
+.lockplate { position: relative; width: 290px; height: 279px; background: url(../assets/final/egypt_obj_numberlock.webp) center / 100% 100%; filter: drop-shadow(0 8px 6px rgba(66,40,26,.4)); }
+.lockplate .win { position: absolute; top: 24%; width: 27%; height: 28%; display: flex; align-items: center; justify-content: center; border-radius: 50%; font: 700 46px "Space Grotesk", sans-serif; color: #8a5a22; } .lockplate .w0 { left: 7.5%; } .lockplate .w1 { left: 36.5%; } .lockplate .w2 { left: 65.5%; }
+.lockplate .num { color: #3a2410; } .lockplate .now { color: #3a2410; box-shadow: 0 0 0 5px #f2b84b, 0 0 22px 8px #ffd97a; } .lockplate .open { font-family: "EgyGlyphs"; background: #3f8a55; color: #fff3d2; }
+.lockhead { display: flex; align-items: center; gap: 30px; align-self: stretch; } .lockhead .lockplate { flex: none; width: 178px; height: 171px; } .lockhead .win { font-size: 28px; } .lockhead .ptext { flex: 1; align-self: center; font-size: 25px; }
+/* gods */
+.pcard .clue { border: 2px solid #8a5a22; background: #fdf1d0; }
+.pcard .niches { gap: 14px; } .pcard .niche { width: 136px; height: 184px; justify-content: flex-end; border: none; border-radius: 0; padding: 18px 20px 24px; background: url(../assets/final/egypt_obj_niche.webp) center / 100% 100%; color: #fff3d2; text-shadow: 0 2px 4px rgba(50,20,0,.9); } .pcard .niche small { font-size: 16px; font-weight: 700; margin-bottom: 40px; } .pcard .niche.faded { filter: saturate(.35) brightness(.85); } .pcard .niche.faded:has(img) { filter: none; } .pcard .niche .god-emoji.art { height: 122px; margin: 0; } .pcard .niche b { display: none; }
+.pcard .statue { width: 160px; border: none; background: none; box-shadow: none; } .pcard .statue .god-emoji.art { height: 116px; } .lockhead .reveal { flex: 1; align-self: center; } .pcard .statue b { font-size: 20px; } .pcard .statue small { font-size: 14.5px; line-height: 1.2; font-weight: 500; } .pcard .statue.sel { outline: none; background: #ffe09a; box-shadow: 0 0 0 4px #d9962e; }
+/* star ceiling */
+.pcard.skin-night { background: #232c63 url(../assets/final/egypt_tex_stars.webp) center / auto 230px; } .skin-night .ptext { padding: 12px 20px; border: 3px solid #42281a; border-radius: 8px; background: #f3d594 url(../assets/final/egypt_tex_papyrus.webp) center / 100% 100%; }
+.pcard .dials { gap: 60px; padding-top: 44px; } .pcard .dialbox { width: 400px; } .pcard .dialbox > b { padding: 6px 20px; border-radius: 999px; border: 3px solid #42281a; background: #f8e3b0; font-size: 19px; margin-top: 34px; }
+.pcard .ring { width: 300px; height: 300px; border: 6px solid #42281a; background: radial-gradient(circle, #2f4ba0 0, #1c2658 100%); box-shadow: 0 0 0 9px #e0a53a, 0 0 0 13px #42281a; }
+.pcard .rim { margin: 0; width: auto; font-size: 20px; color: #e0a53a; line-height: 1; } .pcard .rim.god { z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 4px 10px; border: 3px solid #42281a; border-radius: 12px; background: #f8e3b0; color: #3a2410; font-size: 16px; } .pcard .rim .god-emoji.art { height: 88px; }
+.pcard .needle { z-index: 2; width: 100px; height: 150px; margin: -146px 0 0 -50px; padding: 0; transform-origin: 50% 146px; border-radius: 0; background: none; transition: transform .3s; } .needle svg { width: 100%; height: 100%; overflow: visible; } .needle .ray { fill: rgba(255,217,122,.8); } .needle .join { stroke: #ffe9b0; stroke-width: 2; stroke-dasharray: 3 4; fill: none; } .needle .st path { fill: #ffc84a; stroke: #42281a; stroke-width: 2; }
+/* judges */
+.judgesay { position: relative; align-self: stretch; padding: 18px 26px; border: 4px solid #5a3a1e; border-radius: 20px; background: #fdf1d0; font: 500 25px/1.35 Literata, Georgia, serif; } .judgesay small { display: block; font: 700 16px "Space Grotesk", sans-serif; color: #8a5a22; } .judgesay::before { content: ""; position: absolute; left: -17px; top: 34px; width: 26px; height: 26px; background: #fdf1d0; border: solid #5a3a1e; border-width: 0 0 4px 4px; transform: rotate(45deg); }
+/* the weighing of the heart, with the painted scales */
+.weigh { display: flex; gap: 20px; align-self: stretch; align-items: center; } .weighside { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; } .wlabel { font-size: 16px; font-weight: 700; color: #6b4a22; }
+.pcard .scale { flex: none; width: 600px; height: 520px; } .scale .stand { position: absolute; left: 180px; top: 36px; } .scale .beam { left: 100px; right: auto; top: 120px; width: 400px; height: 56px; background: none; border-radius: 0; display: block; transform-origin: 200px 31px; }
+.pcard .pan { position: absolute; top: 166px; width: 210px; height: 255px; min-height: 0; margin: 0; padding: 0; display: block; border: none; border-radius: 0; background: url(../assets/final/egypt_obj_scales_pan.webp) center / 100% 100%; transition: transform .5s; } .pan.left { left: 31px; } .pan.right { left: 368px; }
+.onpan { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); } .onpan.heart { height: 128px; } .onpan.feather { height: 172px; transform: translateX(-50%) rotate(14deg); } .hw { position: absolute; left: 0; right: 0; bottom: 92px; text-align: center; font: 700 34px "Space Grotesk", sans-serif; color: #fff3d2; text-shadow: 0 2px 3px #42281a; }
+.load { position: absolute; left: 14px; right: 14px; bottom: 34px; display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 0 2px; }
+.pcard .wt { position: relative; min-width: 0; width: 56px; height: 34px; background: none; border-radius: 0; } .pcard .wt img { position: absolute; inset: 0; width: 100%; height: 100%; } .pcard .wt b { position: relative; font: 700 20px "Space Grotesk", sans-serif; color: #2e1a0c; } .pcard .wt.w5 b, .pcard .wt.w4 b { color: #fff3d2; } .pcard .wt.w10 { width: 72px; } .pcard .wt.w1 { width: 46px; }
+.pcard .wtray { flex-wrap: wrap; justify-content: center; gap: 12px 14px; } .pcard .wt.big { height: 74px; width: 112px; } .pcard .wt.big.w10 { width: 148px; } .pcard .wt.big.w1 { width: 92px; } .pcard .wt.big b { font-size: 32px; } .pcard .wt.big.sel { outline: none; filter: drop-shadow(0 0 5px #fff3b0) drop-shadow(0 0 10px #f2a01c); scale: 1.1; }
+/* Scribe School's tracing board is tall, so its panel is packed a little tighter */
+.pz-school .pbody { gap: 6px; padding: 8px 28px; } .pz-school .phead { min-height: 70px; padding: 6px 18px; } .pz-school::after { height: 24px; } .pz-school .trace-row { margin: 0 0 6px; }
+.pz-school .pfoot { min-height: 66px; padding: 4px 24px 8px; }

@@ -198,11 +198,13 @@ let onBreak = false; // the hub's break reminder pauses the sand
 window.addEventListener('hub:break', (e) => { onBreak = !!(e.detail && e.detail.on); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 let howOpen = false; // the sand waits while the how-to-play card is up
+// What each panel is made of: carved wall, starry ceiling, or (the default) a sheet of papyrus.
+const SKINS = { scrollcase: 'stone', direction: 'stone', doorpad: 'stone', fallen: 'stone', name: 'stone', champollion: 'stone', boyking: 'stone', gods: 'stone', door: 'stone', fewest: 'stone', stars: 'night' };
 export function openPuzzle(def) {
   const cs = chamberSave(def.chamber);
   const meta = cs.meta[def.id] = cs.meta[def.id] || { wrong: 0, timedOut: false, used: 0, left: null, hint: 0 };
   const ov = $('panel'); ov.innerHTML = ''; ov.hidden = false;
-  const card = h('div', 'pcard');
+  const card = h('div', 'pcard skin-' + (SKINS[def.id] || 'papyrus') + ' pz-' + def.id);
   const head = h('div', 'phead');
   const close = h('button', 'icon', '✕'); close.setAttribute('aria-label', 'Close');
   const title = h('h2', null, def.title);
@@ -344,7 +346,7 @@ export function numpad(parent, { lotus = false, onChange } = {}) {
   };
   const pad = h('div', 'numpad');
   [['Z1', '1'], ['V20', '10'], ['V1', '100']].concat(lotus ? [['M12', '1,000']] : []).forEach(([c, lbl]) => {
-    const b = h('button', 'key'); b.appendChild(signEl(c, { size: 44 })); b.appendChild(h('small', null, lbl));
+    const b = h('button', 'key'); b.appendChild(signEl(c, { size: 60 })); b.appendChild(h('small', null, lbl));
     b.onclick = () => { if (entered.length < 30) { entered.push(c); sfx('pick'); render(); } };
     pad.appendChild(b);
   });
