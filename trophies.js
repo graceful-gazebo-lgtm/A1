@@ -97,7 +97,7 @@ export function createTrophyShelf(canvas, { onPick }) {
 
   // shelf furniture
   const wood = new THREE.MeshPhysicalMaterial({ color: '#7a4f2e', roughness: 0.55, clearcoat: 0.3 });
-  const back = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.9, 0.05), new THREE.MeshStandardMaterial({ color: '#2a2148', roughness: 0.9 })); back.position.set(0, 0.55, -0.35); scene.add(back);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.9, 0.05), new THREE.MeshStandardMaterial({ color: '#2a2148', roughness: 0.9 })); back.position.set(0, 0.55, -0.35); scene.add(back);
   [-0.12, 0.62].forEach((y) => { const plank = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.06, 0.6), wood); plank.position.set(0, y, -0.05); scene.add(plank); });
   const items = new THREE.Group(); scene.add(items);
   let pickables = [], spinning = [], selected = null;

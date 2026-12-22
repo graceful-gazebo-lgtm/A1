@@ -67,6 +67,12 @@
         'linear-gradient(180deg, ' + sky + ' 0%, ' + sky + ' 55%, ' + ground + ' 56%, ' + shade(ground, -25) + ' 100%)';
     },
 
+    // Paints one exact picture behind a mini-game's own cards. Leaves the background alone if the picture is missing.
+    scene(el, key) {
+      const u = Art.url(key); if (!u) return false;
+      el.classList.remove('kb'); el.style.background = '#000 url(' + u + ') center/cover no-repeat'; return true;
+    },
+
     // Side-view boat as an SVG string. boat = {hull, figurehead, sailColor, sailPattern, flag}
     boat(boat, w) {
       w = w || 220;

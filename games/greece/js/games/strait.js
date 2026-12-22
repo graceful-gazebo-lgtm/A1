@@ -6,6 +6,7 @@
       const r = ctx.round, ts = ctx.timeScale === 0 ? 0.6 : Math.max(0.6, ctx.timeScale);
       const runLen = [0, 20, 25, 30][r], dashes = [0, 1, 2, 3][r];
       let totalHits = 0, alive = true, runner = null;
+      G.art.scene(host, 'greece_bg_sail_strait');
       const startRun = () => {
         G.audio.sfx('set_sail');
         host.querySelectorAll('canvas, .mg-center').forEach((e) => e.remove());
@@ -52,7 +53,7 @@
         let done = 0, phase = 0, raf = 0, last = performance.now(), locked = false, frozen = 0;
         const box = document.createElement('div'); box.className = 'mg-center';
         box.innerHTML = '<style>.wp{font-size:200px;transition:transform .1s}.gauge{position:relative;width:700px;height:46px;border-radius:23px;background:linear-gradient(90deg,#c0392b 0,#e67e22 30%,#27ae60 42%,#27ae60 58%,#e67e22 70%,#c0392b 100%);border:4px solid #fff}.gauge i{position:absolute;top:-12px;width:12px;height:62px;background:#fff;border-radius:5px;box-shadow:0 0 8px #000}</style>' +
-          '<div class="mg-msg" id="wpMsg">Charybdis! Tap DASH to stop the needle. Stop it in the green (calm) part!</div><div class="wp" id="wp">' + (G.art.url('greece_whirlpool') ? '<img src="' + G.art.url('greece_whirlpool') + '" alt="" style="width:260px;height:260px;border-radius:50%;display:block;box-shadow:0 0 0 6px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.6)">' : '🌀') + '</div><div class="gauge"><i id="needle"></i></div>' +
+          '<div class="mg-msg" id="wpMsg">Charybdis! Tap DASH to stop the needle. Stop it in the green (calm) part!</div><div class="wp" id="wp">' + (G.art.url('greece_whirlpool') ? '<img src="' + G.art.url('greece_whirlpool') + '" alt="" style="width:260px;height:260px;border-radius:50%;display:block;margin:26px 0;box-shadow:0 0 0 6px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.6)">' : '🌀') + '</div><div class="gauge"><i id="needle"></i></div>' +
           '<button class="btn primary" id="dash" style="min-width:260px;min-height:90px;font-size:32px">⛵ DASH!</button><div class="mg-msg" id="wpCount"></div>';
         host.append(box);
         const needle = box.querySelector('#needle'), wp = box.querySelector('#wp');

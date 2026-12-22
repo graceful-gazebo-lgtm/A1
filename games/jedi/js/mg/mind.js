@@ -191,9 +191,9 @@ function forceLift(id, cfg) {
     return g.finish(true, cfg.doneText);
   });
 }
-forceLift('calm_mind', { title: 'Calm Mind', how: 'Take one slow breath. Then use the Force: hold anywhere to lift the stone, let go to let it sink. Float it through the gaps and set it down gently on the stand.', doneText: 'Your mind is calm and your Force is steady. Now, how will you answer?' });
-forceLift('focus_fire', { title: 'Focus the Fire', how: 'Breathe in your power. Then hold anywhere to lift the stone, let go to let it sink. Guide it through the gaps and set it down without a crash.', doneText: 'Power hums inside you, under control. Now, how will you answer?' });
-forceLift('mirror_cave', { title: 'The Mirror Cave', obj: 'crystal', bg: 'cave', how: 'The cave is dark and strange. Breathe once, then float your crystal through the shifting rocks to the mirror stand. Hold to lift, let go to sink.', doneText: 'The mirror glows. Something is moving inside the crystal...' });
+forceLift('calm_mind', { title: 'Calm Mind', how: 'A quiet mind can move the heaviest stone. First, take one slow breath. Hold your finger anywhere to lift the stone, and let go to let it sink. Float the stone through the gaps to reach the stand.', doneText: 'Your mind is calm and your Force is steady. Now, how will you answer?' });
+forceLift('focus_fire', { title: 'Focus the Fire', how: 'Power is no use if you cannot steer it. First, take one deep breath. Hold your finger anywhere to lift the stone, and let go to let it sink. Guide the stone through the gaps without a crash.', doneText: 'Power hums inside you, under control. Now, how will you answer?' });
+forceLift('mirror_cave', { title: 'The Mirror Cave', obj: 'crystal', bg: 'cave', how: 'The cave is dark and strange. First, take one slow breath. Hold your finger anywhere to lift your crystal, and let go to let it sink. Float the crystal through the shifting rocks to reach the mirror stand.', doneText: 'The mirror glows. Something is moving inside the crystal...' });
 
 // ---------- Music crystals (Dec 10): each crystal is a real note, C D E F G A B C, like piano keys ----------
 // Round kinds: 'echo' = watch and listen, then play it back; 'ear' = listen only (the first note glows);

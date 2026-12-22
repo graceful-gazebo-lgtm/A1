@@ -180,7 +180,7 @@
         : '🎶 The Sirens are singing! Now and then their song pulls your boat up one lane toward their rock. Tap a lane to steer back, and grab the drachmas.') + '</div>';
       const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Set sail!';
       intro.append(go); host.append(intro);
-      host.style.background = theme.sea;
+      if (!G.art.scene(host, 'greece_bg_sail_' + kind)) host.style.background = theme.sea;
       go.onclick = () => {
         intro.remove(); G.audio.sfx('set_sail');
         let nextSpawn = 0.8, nextBolt = 3;
