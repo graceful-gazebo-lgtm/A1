@@ -40,11 +40,11 @@ const GOALS = {
   crystal_call: 'Play back every tune, right to the last round.',
   echo_lock: 'Play back every tune, right to the last round.',
   riddles_tolla: 'Answer all of Tolla\'s riddles.',
-  scroll_index: 'Put every scroll in order, smallest number first.',
-  bargain_brixx: 'Work out every price so Brixx cannot trick you.',
+  scroll_index: 'Find the one scroll on each shelf that fits every clue.',
+  bargain_brixx: 'Make sure you get the right change, all four times.',
   guard_trick: 'Find the answer that fools the droid without breaking a rule.',
-  hyperspace: 'Find every missing number to plot the jump.',
-  guardian: 'Answer all of the Guardian\'s questions.',
+  hyperspace: 'Find the route that burns exactly all your fuel.',
+  guardian: 'Open all three seals.',
   crystal_pick: 'Choose the crystal for your lightsaber.',
   workshop: 'Build your lightsaber, then tap Done.',
   market_chase: 'Keep up the chase all the way to the end.',
@@ -115,6 +115,7 @@ export function shell(host, opts) {
       clearTimeout(bubbleT); bubbleT = setTimeout(() => { bubble.hidden = true; }, ms);
       (opts.side === 'dark' ? sfx.beep : sfx.chirp)();
     },
+    hush() { clearTimeout(bubbleT); bubble.hidden = true; }, // drop a hint that belongs to the last round
     // hints: array of up to 3 strings or functions; free, never cost stars.
     hintsUsed: 0,
     hints(list) {

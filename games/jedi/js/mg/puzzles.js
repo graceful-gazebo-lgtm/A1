@@ -1,4 +1,4 @@
-// Thinking trials: Words (riddles, tricks), Numbers (keypad answers), Sort (put in order), Logic grid.
+// Thinking trials: Words (riddles, tricks), Numbers (keypad answers), Logic grid.
 import { register } from '../minigames.js';
 import { shell, wait, el } from './shell.js';
 import { sfx } from '../sfx.js';
@@ -7,8 +7,7 @@ import { sfx } from '../sfx.js';
 // Question kinds:
 //   { q, choices: [a, b, c], answer: index, hints: [..] }    3 answer buttons
 //   { q, number: 42, hints: [..] }                            keypad answer
-//   { q, sort: [312, 132, 231], hints: [..] }                  tap from smallest to largest
-async function askAll(g, questions, allowedMisses, art) {
+export async function askAll(g, questions, allowedMisses, art) {
   let misses = 0; g.firstTry = 0;
   for (let n = 0; n < questions.length; n++) {
     const Q = questions[n];
@@ -59,21 +58,6 @@ async function askAll(g, questions, allowedMisses, art) {
           });
           pad.appendChild(b);
         });
-      } else if (Q.sort) {
-        const order = [...Q.sort].sort((a, b) => a - b);
-        const row = el('div', 'sort-row'); ans.appendChild(row);
-        const picked = el('div', 'sort-picked'); ans.appendChild(picked);
-        let k = 0;
-        Q.sort.forEach((num) => {
-          const b = el('button', 'btn scroll-tag has-art', '<span class="tag-num">' + num + '</span>');
-          b.style.setProperty('--tilt', (Math.random() * 10 - 5).toFixed(1) + 'deg');
-          b.addEventListener('click', () => {
-            if (b.disabled) return;
-            if (num === order[k]) { k++; sfx.tap(); b.disabled = true; b.classList.add('right'); picked.appendChild(el('span', 'scroll-done', String(num))); if (k === order.length) right(); }
-            else { wrong(b); setTimeout(() => b.classList.remove('wrong'), 600); }
-          });
-          row.appendChild(b);
-        });
       }
     });
     if (!ok) misses++;
@@ -81,7 +65,7 @@ async function askAll(g, questions, allowedMisses, art) {
   }
   return true;
 }
-function reveal(Q) { return Q.choices ? '"' + Q.choices[Q.answer].replace(/<[^>]+>/g, '') + '"' : Q.number != null ? Q.number : [...Q.sort].sort((a, b) => a - b).join(', '); }
+function reveal(Q) { return Q.choices ? '"' + Q.choices[Q.answer].replace(/<[^>]+>/g, '') + '"' : Q.number; }
 
 function quiz(id, cfg) {
   register(id, async (host, ctx) => {
@@ -108,31 +92,6 @@ quiz('riddles_tolla', {
   winText: 'Tolla hands you the first piece of the map.', loseText: 'Tolla chuckles. "Close enough. I like you anyway."'
 });
 
-// ----- Chapter 2, Light: scroll index (place value, Challenge) -----
-quiz('scroll_index', {
-  title: 'The Scroll Index', art: 'jedi_prop_scrolls',
-  how: 'The archive scrolls got jumbled! Tap the catalogue numbers in order, from the smallest to the largest.',
-  allowedMisses: 1,
-  questions: [
-    { q: 'Shelf one: tap these from smallest to largest.', sort: [47, 74, 7, 40], hints: ['Look at the tens first. Which number has the fewest tens?', 'A one-digit number is always smaller than a two-digit number.'] },
-    { q: 'Shelf two: these have three digits. Smallest to largest!', sort: [312, 132, 231, 321], hints: ['Compare the hundreds digit first.', 'If the hundreds are the same, compare the tens.'] },
-    { q: 'The last shelf. Careful, some look alike!', sort: [508, 580, 58, 805, 850], hints: ['58 has only two digits, so it is the smallest.', 'Then look at the hundreds: 5, 5, 8, 8. For the 5s, compare the tens.'] }
-  ],
-  winText: 'Every scroll is back in its place. Tolla is very impressed.', loseText: 'Tolla helps you finish. "Numbers are slippery things."'
-});
-
-// ----- Chapter 2, Dark: Brixx's bargain (money sums, Standard) -----
-quiz('bargain_brixx', {
-  title: "Brixx's Bargain", art: 'jedi_char_brixx_bust_happy',
-  how: 'Captain Brixx will sell you the map piece, but he is sneaky with numbers. Work out each price before he tricks you.',
-  questions: [
-    { q: 'Brixx: "The map piece costs 45 credits. You give me 50 credits. How much change do I give you?"', number: 5, hints: ['Count up from 45 to 50.', '46, 47, 48, 49, 50. How many steps?'], yay: 'Brixx grumbles and hands you 5 credits.' },
-    { q: 'Brixx: "Fine. But my song costs extra! The piece is 45 and the song is 18. What is the total?"', number: 63, hints: ['Add the tens first: 40 + 10.', '40 + 10 = 50. Then 5 + 8 = 13. Now add 50 + 13.'], yay: 'Brixx: "Sharp, kid. Very sharp."' },
-    { q: 'Brixx: "Last deal! You have 100 credits. You pay 63. How many credits do you have left?"', number: 37, hints: ['Count up from 63 to 70, then from 70 to 100.', '63 to 70 is 7. 70 to 100 is 30. Add them.'], yay: 'Brixx: "No more deals! You will ruin me!"' }
-  ],
-  winText: 'You keep your credits and get the map piece.', loseText: 'Brixx overcharges you a little, but you get the piece.'
-});
-
 // ----- Chapter 2, Dark: guard trick (inference, Standard) -----
 quiz('guard_trick', {
   title: 'The Mind Trick', art: 'jedi_enemy_guarddroid', icon: 'jedi_icon_mindtrick',
@@ -144,32 +103,6 @@ quiz('guard_trick', {
   ],
   winText: 'The droid waves you through. Hex is speechless, for once.', loseText: 'The droid gets confused and short-circuits. Close enough.'
 });
-
-// ----- Chapter 3, both: hyperspace jump (sequences and sums within 100) -----
-quiz('hyperspace', (ctx) => ({
-  title: ctx.side === 'dark' ? 'Plot the Escape' : 'Plot the Jump', art: ctx.side === 'dark' ? 'jedi_ship_avi_dark' : 'jedi_ship_avi_light',
-  how: 'The navicomputer needs the missing number in each pattern to plot a safe jump through hyperspace. Type it on the keypad.',
-  questions: [
-    { q: 'Star coordinates: <b>5, 10, 15, 20, ?</b>', number: 25, hints: ['How much bigger is each number?', 'It goes up by 5 each time.'] },
-    { q: 'Star coordinates: <b>3, 6, 12, 24, ?</b>', number: 48, hints: ['Each number is double the one before.', '24 + 24 = ?'] },
-    { q: 'Star coordinates: <b>90, 80, 71, 63, ?</b>', number: 56, hints: ['The jumps are getting smaller: 10, 9, 8...', '63 take away 7.'] },
-    { q: 'Fuel check: the ship has 64 units of fuel. The jump uses 29. How many are left?', number: 35, hints: ['Take away 30 first, then add 1 back.', '64 - 30 = 34. Then add 1.'] }
-  ],
-  winText: 'The stars stretch into lines. You jump to hyperspace!', loseText: 'The navicomputer finishes the math for you. Off you go!'
-}));
-
-// ----- Chapter 6, both: the Guardian's questions (reading + two-step word problem) -----
-quiz('guardian', (ctx) => ({
-  title: "The Guardian's Questions", riddle: true, art: 'jedi_char_guardian_bust_neutral',
-  how: ctx.side === 'dark' ? 'The ancient Guardian glares at you. Answer its questions, and the Heartstone may be yours.' : 'The ancient Guardian speaks. Answer its questions, and the Heartstone may be yours.',
-  allowedMisses: 1,
-  questions: [
-    { q: 'GUARDIAN: "I can be cracked, made, told and played. What am I?"', choices: ['A joke', 'A rock', 'A lightsaber'], answer: 0, hints: ['Master Oren tells a lot of them.', 'You crack it, make it, tell it, and play it on someone.'] },
-    { q: 'GUARDIAN: "Twelve Jedi guarded this temple. Each one had 4 crystals. They gave away 8 crystals. How many crystals were left?"', number: 40, hints: ['First find how many crystals there were: 12 groups of 4.', '12 × 4 = 48. Then take away 8.'] },
-    { q: 'GUARDIAN: "What makes a warrior strong?"', choices: ctx.side === 'dark' ? ['Never losing', 'Knowing when to listen', 'A scary mask'] : ['Never losing', 'Knowing when to listen', 'A big lightsaber'], answer: 1, hints: ['The Guardian is very old and very wise.', 'Strength is not only about winning fights.'] }
-  ],
-  winText: 'The Guardian bows. The way to the Heartstone is open.', loseText: 'The Guardian rumbles. "You are not ready... but you are brave." It steps aside.'
-}));
 
 // ---------- Logic grid ----------
 // rows: things to place; cols: places; clues: strings; solution: col index per row.

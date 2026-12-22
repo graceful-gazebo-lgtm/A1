@@ -454,7 +454,7 @@ export const C3 = {
   ],
   hint(ctx) {
     if (!ctx.solved('count')) return 'Start with the open chest of rings. Count them!';
-    if (!ctx.solved('ledger')) return 'The scribe\'s tally board has a number on it. Read it.';
+    if (!ctx.solved('ledger')) return 'The scribe added things up on his tally board, but he made a mistake. Find it!';
     if (!ctx.solved('trade')) return 'A trader wants to swap. Tap the goat.';
     if (!ctx.solved('crew')) return 'The baker needs help paying the crew. Tap the bread.';
     return 'The treasure door has a number lock. Tap it.';
@@ -493,37 +493,111 @@ const ANSWER = (c, pad, target, okMsg, check) => {
 };
 
 // Little drawn pieces for the treasury puzzles (no emoji next to the painted art).
-const RING = '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="19" r="9.5" fill="none" stroke="#8a5a12" stroke-width="6"/><circle cx="16" cy="19" r="9.5" fill="none" stroke="#f2b84b" stroke-width="4"/><path d="M9.5 14a9.5 9.5 0 0 1 5-4" fill="none" stroke="#fff0c0" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="16" cy="7.5" rx="5" ry="3.8" fill="#1f8f8a" stroke="#8a5a12" stroke-width="1.4"/></svg>';
-const CHEST = '<svg viewBox="0 0 80 60" width="80" height="60" aria-hidden="true"><path d="M8 26 16 8h48l8 18z" fill="#8a5426" stroke="#3a2410" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="26" width="64" height="28" rx="3" fill="#a5682f" stroke="#3a2410" stroke-width="3"/><path d="M8 34h64M22 26v28M58 26v28" stroke="#f2b84b" stroke-width="4"/><rect x="34" y="29" width="12" height="13" rx="2" fill="#1f6f8a" stroke="#f2b84b" stroke-width="2.5"/></svg>';
 const SACK = '<svg class="trade-pic" viewBox="0 0 40 44" aria-hidden="true"><path d="M13 12C3 20 2 40 8 42h24c6-2 5-22-5-30z" fill="#d8b478" stroke="#6a4218" stroke-width="2.5"/><path d="M12 12h16M14 4l3 8M26 4l-3 8M20 3v9" stroke="#6a4218" stroke-width="2.5" stroke-linecap="round"/><path d="M20 36V21M20 26l-5-4M20 26l5-4M20 32l-5-4M20 32l5-4" stroke="#9a6a1c" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>';
 const tradePic = (key) => (ART[key] ? `<img class="trade-pic" src="${ART[key]}" alt="">` : '');
 
+// Bags of rings are poured together as signs. Ten strokes can be tied into a hobble, and ten hobbles into a coil:
+// the way a scribe really added, and the "carry" of modern sums. Two totals, the second one past a hundred.
 function countPuzzle(ctx) {
-  const n = once(ctx, 'rings', () => rnd(12, 39));
+  const jobs = once(ctx, 'ringBags', () => {
+    const make = (lo, hi, past) => { for (;;) { const a = rnd(lo, hi), b = rnd(lo, hi), ones = a % 10 + b % 10; if (ones >= 11 && ones <= 16 && (past ? a + b > 105 : a + b < 96)) return [a, b]; } };
+    return [make(16, 58, false), make(45, 78, true)];
+  });
+  const total = (j) => j[0] + j[1];
   return {
-    id: 'count', title: 'Count the treasure', timer: 180,
-    hints: [`Count the rings carefully. Group them in tens if it helps.`, `Each hobble is 10 and each stroke is 1.`, `There are ${n} rings: ${Math.floor(n / 10)} hobbles and ${n % 10} strokes.`],
+    id: 'count', title: 'Count the treasure', timer: 240,
+    hints: () => {
+      const j = jobs[Math.min(ctx.flag('ringJob') || 0, 1)], ones = j[0] % 10 + j[1] % 10;
+      return ['Tap ten strokes, and they turn into one hobble. Ten hobbles turn into one coil.', `There are ${ones} strokes. Tie up ten, and ${ones - 10} are left over.`, `${j[0]} + ${j[1]} = ${total(j)}.`];
+    },
     build(body, c) {
-      body.appendChild(P('How many gold rings are in the chest? Write the number in Egyptian signs. The <b>hobble</b> means 10 and the <b>stroke</b> means 1.'));
-      const box = h('div', 'rings');
-      for (let i = 0; i < n; i++) box.appendChild(h('span', null, RING));
-      body.appendChild(box);
-      const pad = numpad(body);
-      ANSWER(c, pad, n, `${n} rings! A scribe would be proud.`);
+      const draw = () => {
+        const n = ctx.flag('ringJob') || 0, j = jobs[n];
+        body.innerHTML = '';
+        body.appendChild(P(`Two bags of gold rings go into one chest (${n + 1} of 2). Tie the signs into bundles: <b>10 strokes</b> make a hobble${n ? ', and <b>10 hobbles</b> make a <b>coil</b> of rope, 100' : ''}. Then say how many rings there are in all.`));
+        const bags = h('div', 'ringbags');
+        j.forEach((v, i) => { const b = h('div', 'ringbag', SACK); b.appendChild(h('b', null, `${v} rings`)); if (i) bags.appendChild(h('i', null, '+')); bags.appendChild(b); });
+        body.appendChild(bags);
+        const mat = h('div', 'ringmat'); body.appendChild(mat);
+        const heap = { V1: 0, V20: Math.floor(j[0] / 10) + Math.floor(j[1] / 10), Z1: j[0] % 10 + j[1] % 10 }, UP = { Z1: 'V20', V20: 'V1' }, NAME = { V20: 'one hobble, 10', V1: 'one coil, 100' };
+        const picked = { V20: new Set(), Z1: new Set() };
+        const row = h('div', 'ringasks'); body.appendChild(row);
+        const lay = (fresh) => {
+          mat.innerHTML = '';
+          ['V1', 'V20', 'Z1'].forEach((k) => {
+            const grp = h('div', 'ringgrp ' + k);
+            for (let i = 0; i < heap[k]; i++) {
+              const b = h('button', 'ringsign' + (picked[k] && picked[k].has(i) ? ' on' : '') + (fresh === k && i === heap[k] - 1 ? ' fresh' : '')); b.dataset.k = k; b.appendChild(signEl(k, { size: 62 }));
+              b.onclick = () => {
+                if (!picked[k]) return;
+                if (picked[k].has(i)) picked[k].delete(i); else picked[k].add(i);
+                sfx('tap');
+                if (picked[k].size === 10) { heap[k] -= 10; heap[UP[k]]++; picked[k].clear(); picked.V20.clear(); sfx('pick'); c.fb(`Ten tied up! They make ${NAME[UP[k]]}.`, 'good'); lay(UP[k]); }
+                else { lay(); c.fb(`${picked[k].size} of 10 picked.`, 'info'); }
+              };
+              grp.appendChild(b);
+            }
+            mat.appendChild(grp);
+          });
+          const tidy = heap.Z1 < 10 && heap.V20 < 10;
+          row.innerHTML = '';
+          if (!tidy) { row.appendChild(h('div', 'muted', heap.Z1 >= 10 ? 'There are ten or more strokes. Tap ten of them to tie a bundle.' : 'Now there are ten or more hobbles. Tap ten of them to make a coil.')); return; }
+          const t = total(j), swap = Math.floor(t / 100) * 100 + (t % 10) * 10 + Math.floor(t / 10) % 10;
+          const opts = shuffle([...new Set([t, t - 10, swap, t + 10])].slice(0, 3));
+          choices(row, opts.map((o) => ({ html: `${o} rings`, ok: o === t })), (o) => {
+            if (!o.ok) { c.wrong('Read the bundles again: coils, then hobbles, then strokes.'); return; }
+            if (n) { c.solve(`${t} rings! A scribe would be proud.`); return; }
+            row.innerHTML = ''; ctx.flag('ringJob', 1); sfx('ok'); c.fb(`${t} rings! One more chest, and this one is bigger.`, 'good'); setTimeout(draw, 1300);
+          });
+        };
+        lay();
+      };
+      if ((ctx.flag('ringJob') || 0) > 1) ctx.flag('ringJob', 0);
+      draw();
     },
     onSolved() { ctx.refresh(); }
   };
 }
 
+// The tally board has three sums in signs, and the sleepy scribe got one wrong. Find it, then write the right number.
+const GOODS = ['Bread', 'Beer jars', 'Grain sacks', 'Tools', 'Honey pots', 'Linen'];
 function ledgerPuzzle(ctx) {
-  const v = once(ctx, 'ledger', () => { const x = rnd(24, 149); const d = [x, x + 10, x - 10].map((y) => y); const sw = Number(String(x).split('').reverse().join('')); if (sw !== x && sw > 0 && sw < 1000) d[2] = sw; return { x, opts: shuffle([...new Set(d)]) }; });
+  const v = once(ctx, 'ledgerRows', () => {
+    const names = shuffle(GOODS).slice(0, 3), bad = rnd(0, 2);
+    const rows = names.map((name, i) => {
+      for (;;) {
+        const a = rnd(14, 57), b = rnd(12, 38), carry = a % 10 + b % 10 >= 11; if (a + b > 95 || !carry) continue;
+        return { name, a, b, says: a + b + (i === bad ? pick([-10, -10, 10, -1]) : 0) };
+      }
+    });
+    return { rows, bad };
+  });
+  const R = v.rows[v.bad], ans = R.a + R.b;
   return {
-    id: 'ledger', title: 'Read the ledger', timer: 150,
-    hints: ['Add up the signs: coils are 100, hobbles are 10, strokes are 1.', 'Count the coils first, then the hobbles, then the strokes.', `The board says ${v.x}.`],
+    id: 'ledger', title: 'The scribe\'s mistake', timer: 240,
+    hints: ['Work out each row: read the two numbers, add them, then check the total.', `The mistake is in the ${R.name.toLowerCase()} row. It starts with ${R.a} and ${R.b}.`, `${R.a} + ${R.b} = ${ans}. That is ${Math.floor(ans / 10)} hobbles and ${ans % 10} strokes.`],
     build(body, c) {
-      body.appendChild(P('The scribe wrote how many items should be in the chest. Read the number, then tap the chest with that many.'));
-      const board = h('div', 'board'); board.appendChild(numberEl(v.x, 44)); body.appendChild(board);
-      choices(body, v.opts.map((o) => ({ html: `${CHEST}<br>${o} items`, ok: o === v.x })), (o) => (o.ok ? c.solve(`${v.x}. Perfect reading!`) : c.wrong('That chest has a different number. Add the signs again.')), 'chests');
+      const find = () => {
+        body.innerHTML = '';
+        body.appendChild(P('The scribe added up the treasure yesterday, but he was very sleepy. One of his three totals is <b>wrong</b>. Read the signs, check his sums, and tap the wrong row.'));
+        const board = h('div', 'ledger');
+        ['', 'In the morning', 'Then came', 'He wrote'].forEach((t) => board.appendChild(h('small', null, t)));
+        v.rows.forEach((r, i) => {
+          const b = h('button', 'ledrow'); b.appendChild(h('b', null, r.name));
+          [r.a, r.b, r.says].forEach((n, k) => { const s = h('span', k === 2 ? 'tot' : ''); s.appendChild(numberEl(n, 46)); b.appendChild(s); });
+          b.onclick = () => { if (i !== v.bad) { c.wrong(`The ${r.name.toLowerCase()} row is right. Check another one.`); return; } sfx('pick'); c.fb('You found it! Now write the right total.', 'good'); fix(); };
+          board.appendChild(b);
+        });
+        body.appendChild(board);
+      };
+      const fix = () => {
+        body.innerHTML = '';
+        body.appendChild(P(`<b>${R.name}:</b> these two numbers should make what total? Write it in signs.`));
+        const sum = h('div', 'ledsum'); sum.append(numberEl(R.a, 54), h('i', null, '+'), numberEl(R.b, 54), h('i', null, '= ?')); body.appendChild(sum);
+        const pad = numpad(body);
+        ANSWER(c, pad, ans, `${ans}. The tally board is right again!`);
+      };
+      find();
     },
     onSolved() { discover('numbers', 'Egyptian numbers', 'Egyptians had signs for 1, 10, 100, 1,000 and more, and repeated each sign as many times as needed. There was no zero sign: you just left that sign out.'); ctx.refresh(); }
   };
