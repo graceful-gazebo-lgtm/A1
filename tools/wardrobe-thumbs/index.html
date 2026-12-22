@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Renders the wardrobe tile pictures from the real 3D models. Run gen.js (see its header); not linked from the app. -->
+<meta charset="utf-8"><title>Wardrobe thumbnails</title>
+<style>html,body{margin:0;background:transparent}#av{width:400px;height:400px;display:block}</style>
+<canvas id="av" width="400" height="400"></canvas>
+<script src="../../catalog.js"></script>
+<script type="module">
+import * as THREE from '../../vendor/three.module.min.js';
+import { createAvatarView } from '../../avatar3d.js';
+import { buildSaber } from '../../saber3d.js';
+
+let view = null;
+// kind 'body' frames all of Avi, 'head' frames his head and shoulders
+window.avatar = async (kind, params) => {
+  if (view) view.dispose();
+  const old = document.getElementById('av'), cv = old.cloneNode(); old.replaceWith(cv);
+  view = createAvatarView(cv, Object.assign({ outfit: 'default', hat: 'none', acc: {}, saber: null }, params),
+    kind === 'head' ? { camY: 1.92, camZ: 2.5, fov: 30 } : { camY: 1.03, camZ: 4.15, fov: 30 });
+  window.view = view;
+};
+
+// One saber part on its own (or the whole hilt for accents), as a WebP data URL.
+const SLOT = ['pommel', 'grip', 'switch', 'emitter', 'accents'];
+window.saberPart = async (slot, id) => {
+  const W = 320, H = 240, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.SRGBColorSpace;
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x445066, 1.7)); const k = new THREE.DirectionalLight(0xffffff, 2.2); k.position.set(2, 3, 4); sc.add(k);
+  const g = await buildSaber({ [slot]: id }, { lit: false });
+  const hilt = g.getObjectByName('Hilt'), i = SLOT.indexOf(slot);
+  if (slot !== 'accents') hilt.children.forEach((c, n) => { c.visible = n === i; });
+  // lay the hilt on its side, turned a little toward the camera
+  const holder = new THREE.Group(); holder.add(g); g.rotation.y = 0.6; holder.rotation.z = -Math.PI / 2 + 0.18; sc.add(holder); holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(slot === 'accents' ? hilt : hilt.children[i]), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const half = Math.max(s.x / 2, s.y / 2 * W / H, 0.02) * 1.12;
+  const cam = new THREE.OrthographicCamera(-half, half, half * H / W, -half * H / W, 0.01, 10); cam.position.set(c.x, c.y, c.z + 3); cam.lookAt(c);
+  r.render(sc, cam); await new Promise((res) => requestAnimationFrame(res)); r.render(sc, cam);
+  const url = cv.toDataURL('image/webp', 0.9); r.dispose(); return url;
+};
+window.ready = true;
+</script>
