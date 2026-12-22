@@ -336,6 +336,7 @@ HEX: Ooh, dramatic. I am recording this. # minigame:duel_1
 Inside, Hex handed him a small part with a crackle of sparks.
 HEX: Your emitter got scorched. Here. A vented emitter, from the Imperial supply crate. Stops the blade overheating. Also looks cool. I have taste.
 # page
+# bg:shuttle_night
 # chars:kael:sad:right
 Kael was sitting alone by the window, staring at the stars.
 KAEL: Can I tell you something? Morvane says I'm only useful as long as I win. If I lose too many times, Lord Vader won't want me anymore. Nobody will.
@@ -352,6 +353,7 @@ KAEL: Can I tell you something? Morvane says I'm only useful as long as I win. I
     He turned back to the window.
 - 
 # page
+# bg:hyperspace
 # chars:kael:neutral:right
 KAEL: Morvane says the third piece is on a Rebel convoy near the gas giant Oberix. A TIE squadron is already on its way. We'll meet them there.
 KAEL: But we need a fast jump. Sera's friends are right behind us.
