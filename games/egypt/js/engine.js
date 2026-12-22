@@ -209,6 +209,7 @@ export function openPuzzle(def) {
   const glass = h('div', 'glass');
   const hintBtn = h('button', 'btn hint', '🐦 Hint');
   const how = HOW[def.id];
+  const howKey = 'how_' + def.id + (how && how.v ? '_' + how.v : ''); // raise `v` in howto.js when a puzzle's rules change, so its card shows once more
   const howBtn = h('button', 'icon howbtn', '?'); howBtn.setAttribute('aria-label', 'How to play'); howBtn.hidden = !how;
   head.append(close, title, glass, howBtn, hintBtn);
   const body = h('div', 'pbody');
@@ -275,11 +276,11 @@ export function openPuzzle(def) {
     if (!glass.hidden) box.appendChild(h('p', 'howsand', '⌛ The sand timer is just for fun. Nothing bad happens if it runs out.'));
     box.appendChild(h('p', 'howsand', '🐦 Stuck? Tap Hint. Hints are always free.'));
     const go = h('button', 'btn primary', "Let's go!");
-    go.onclick = () => { sfx('tap'); howOpen = false; ov2.remove(); S.seen['how_' + def.id] = 1; save(); };
+    go.onclick = () => { sfx('tap'); howOpen = false; ov2.remove(); S.seen[howKey] = 1; save(); };
     box.appendChild(go); ov2.appendChild(box); card.appendChild(ov2);
   };
   howBtn.onclick = () => { sfx('tap'); if (!card.querySelector('.howto')) showHow(); };
-  if (how && !S.seen['how_' + def.id] && !cs.solved[def.id]) showHow();
+  if (how && !S.seen[howKey] && !cs.solved[def.id]) showHow();
   if (cs.solved[def.id]) fb('Already solved. You can try it again for fun.', 'good');
 }
 function stopTimer() { if (running) clearInterval(running); running = null; howOpen = false; }
