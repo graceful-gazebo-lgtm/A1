@@ -199,10 +199,76 @@ G.INTRO = [
 ];
 
 G.ENDING = [
-  { who: 'narrator', bg: 'olympus', text: "That night, Avi sat at the Feast of the Gods with a laurel crown on his head and Glaukos asleep on his shoulder." },
+  { who: 'narrator', bg: 'olympus', text: "That night, Avi sat at the Feast of the Gods with a laurel crown on his head and Glaukos nibbling crumbs on his shoulder." },
+  { who: 'hermes', bg: 'olympus', text: "And now, our special guests! Avi, I think you know everybody. Please keep your fingers away from the Hydra." },
   { who: 'athena', bg: 'olympus', text: "Odysseus was clever. But you, Avi, are clever AND kind. That is rarer than ambrosia." },
   { who: 'narrator', bg: 'olympus', text: "Far away, under the earth, a very large dog was having a very loud dream. Maybe it was time for one more voyage..." }
 ];
+
+// Everyone Avi met comes to the feast and remembers the answer he picked on their island (S.picks[island] = 0 or 1).
+// picks[0] and picks[1] follow the two story choices; any is used when no answer was saved (games started before this).
+G.GUESTS = [
+  { from: 'delos',
+    picks: [
+      [{ who: 'apollo', text: "There's my pianist! Tonight I'll play the melody and you play the chords. The Muses are already fighting over the front row." }],
+      [{ who: 'apollo', text: "You said, 'I can try.' Remember? And trying was the first note. Listen to you now. You're the whole song!" }]
+    ],
+    any: [{ who: 'apollo', text: "My favorite sailor! Sit by me. The Muses want to hear you play, and they never stop talking for anybody." }] },
+  { from: 'thebes',
+    picks: [
+      [{ who: 'sphinx', text: "You told me you were not afraid. Not even a little. ...I was. No one had ever answered them all before." }],
+      [{ who: 'sphinx', text: "You told me you were a little afraid, and then you did it anyway. That is the answer to the hardest riddle I know." }]
+    ],
+    any: [{ who: 'sphinx', text: "A riddle for you, sailor. What wears a crown and has honey cake on its nose? ...Go and find a mirror." }] },
+  { from: 'helicon',
+    picks: [
+      [{ who: 'pegasus', text: "Neeeigh! Up, up and away! One more ride after dessert? I only do loop-the-loops on a full stomach. YOUR full stomach." }],
+      [{ who: 'pegasus', text: "Neeeigh! Look, I made you a seatbelt! It's a string of figs. Please don't eat it while we're flying." }]
+    ],
+    any: [{ who: 'pegasus', text: "Neeeigh! You're the one who didn't fall off! I've told everyone. They don't believe me." }] },
+  { from: 'aeaea',
+    picks: [
+      [{ who: 'circe', text: "You love a mystery? Here's one. Somebody has eaten my last honey cake. My only clue is the crumbs on your chin." }],
+      [{ who: 'circe', text: "Drink up, dear! It's only grape juice, and it will not turn you into a pig. I'm almost sure." }]
+    ],
+    any: [{ who: 'circe', text: "The fishermen say hello. One of them still oinks when he laughs. I think he does it on purpose." }] },
+  { from: 'cyclops',
+    picks: [
+      [{ who: 'polyphemus', text: "Excuse me. Is this seat taken?" }, { who: 'glaukos', text: "Nobody is sitting there." }, { who: 'polyphemus', text: "NOBODY?! WHERE?! WHERE IS HE?!" }],
+      [{ who: 'polyphemus', text: "AVI! I remember you! You told me your REAL name. Nobody ever does that!" }, { who: 'glaukos', text: "Oh dear. Here we go again." }, { who: 'polyphemus', text: "NOBODY?! WHERE?!" }]
+    ],
+    any: [{ who: 'polyphemus', text: "Excuse me. Is this seat taken?" }, { who: 'glaukos', text: "Nobody is sitting there." }, { who: 'polyphemus', text: "NOBODY?! WHERE?! WHERE IS HE?!" }] },
+  { from: 'gorgon',
+    picks: [
+      [{ who: 'glaukos', text: "The gods carried Medusa's statue in, so she wouldn't miss the party. Don't worry. She's facing the wall." }, { who: 'medusa', text: "Only a hundred yearsss, you said. Ssso ssave me some cake. I'll be hungry." }],
+      [{ who: 'glaukos', text: "The gods carried Medusa's statue in, so she wouldn't miss the party. Don't worry. She's facing the wall." }, { who: 'medusa', text: "You never looked at me. Not once. How rude. ...And how sssmart." }]
+    ],
+    any: [{ who: 'glaukos', text: "The gods carried Medusa's statue in, so she wouldn't miss the party. Don't worry. She's facing the wall." }, { who: 'medusa', text: "Sssomebody has hung a napkin on my best snake. I can feel it." }] },
+  { from: 'lerna',
+    picks: [
+      [{ who: 'hydra', text: "It's the math boy! Seven heads, three figs each. That's twenty-one! Twenty! No, twenty-one! (They still don't agree on anything.)" }],
+      [{ who: 'hydra', text: "You asked how many heads is too many. We've been talking about it. One! None! Eight! Him! (They still don't agree on anything.)" }]
+    ],
+    any: [{ who: 'hydra', text: "I want figs! I want olives! I want HIS olives! (They still don't agree on anything.)" }] },
+  { from: 'crete',
+    picks: [
+      [{ who: 'minotaur', text: "Avi. My sister told me you asked if that was a moo. ...Was it a good one? I've been practicing." }],
+      [{ who: 'minotaur', text: "MOOO-RRR! I got out of the Labyrinth all by myself! I followed the smell of cheese pie." }]
+    ],
+    any: [{ who: 'minotaur', text: "MOOO-RRR! I got out of the Labyrinth all by myself! I followed the smell of cheese pie." }] },
+  { from: 'strait',
+    picks: [
+      [{ who: 'scylla', text: "Ooooh, it's Captain Full Speed! Are you going to finish that bread? We'd only take a nibble. Six nibbles." }],
+      [{ who: 'scylla', text: "You wanted to go around us! But then who would have visited? Pass the bread, please. Just a nibble. Six nibbles." }]
+    ],
+    any: [{ who: 'scylla', text: "Ooooh, the little boat boy! Are you going to finish that bread? We'd only take a nibble. Six nibbles." }] }
+];
+// The ending = the feast opens, each guest says hello, then Athena and the last page.
+G.endingPages = (picks) => {
+  const guests = [];
+  G.GUESTS.forEach((g) => (g.picks[(picks || {})[g.from]] || g.any).forEach((p) => guests.push(Object.assign({ bg: 'olympus' }, p))));
+  return [...G.ENDING.slice(0, 2), ...guests, ...G.ENDING.slice(2)];
+};
 
 // Characters: id -> display name and placeholder look.
 G.CHARS = {
