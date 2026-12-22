@@ -195,7 +195,7 @@ TOLLA: Answer three riddles, young one. # minigame:riddles_tolla
 WHOOP! WHOOP! Red lights flashed across the shelves. Somewhere far away, a door slammed.
 TOLLA: Intruders! Someone has tricked my guard droid at the east door!
 OREN: Then we have very little time. Archivist, where is the map piece?
-TOLLA: That is the problem. The alarm shook the shelves, and the scrolls are all jumbled. The piece is inside one of them. You must put them back in order to find it.
+TOLLA: That is the problem. The alarm shook the shelves, and the scrolls are all jumbled. The piece is inside one of them. The scrolls remember their own numbers. Listen to their clues, and find the right one.
 # page
 # bg:archive_vault
 # chars:sera:determined:right
@@ -212,7 +212,7 @@ SERA: Because you're good at them. Go! # minigame:scroll_index
 # page
 # chars:tolla:happy:right
 # holocron:l2c
-The last scroll clicked into place. A canister at the very top of the shelf began to glow. Avi reached up with the Force, and it floated down into his hands.
+The last scroll slid open. A canister at the very top of the shelf began to glow. Avi reached up with the Force, and it floated down into his hands.
 Inside was a jagged piece of glowing star map, covered with strange symbols.
 TOLLA: The first piece. Keep it safe.
 { tolla_honest:
@@ -537,7 +537,7 @@ Then the tallest statue moved. Its eyes glowed. Its voice was like rocks grindin
 GUARDIAN: Who seeks the Heartstone?
 # page
 # chars:guardian:neutral:right
-GUARDIAN: Many have come. Few have been worthy. Answer my questions, young one.
+GUARDIAN: Many have come. Few have been worthy. Open my three seals, young one.
 Kael tried to sneak past, but the Guardian simply lifted one huge stone finger, and Kael froze in place, unable to move.
 GUARDIAN: Not you. Him. # minigame:guardian
 * [Begin the trial]

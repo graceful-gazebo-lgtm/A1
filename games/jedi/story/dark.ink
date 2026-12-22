@@ -518,7 +518,7 @@ Then the tallest statue moved. Its eyes glowed. Its voice was like rocks grindin
 GUARDIAN: Who seeks the Heartstone?
 # page
 # chars:guardian:angry:right
-GUARDIAN: Many have come. Few have been worthy. You carry darkness, young one. But darkness is not the end of a story. Answer my questions.
+GUARDIAN: Many have come. Few have been worthy. You carry darkness, young one. But darkness is not the end of a story. Open my three seals.
 Sera tried to slip past, but the Guardian lifted one huge stone finger, and she froze in place.
 GUARDIAN: Not you. Him. # minigame:guardian
 * [Begin the trial]

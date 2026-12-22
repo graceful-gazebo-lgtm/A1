@@ -5,6 +5,10 @@ import { runMinigame } from './minigames.js';
 import './mg/action.js';
 import './mg/mind.js';
 import './mg/puzzles.js';
+import './mg/starmap.js';
+import './mg/crystalcode.js';
+import './mg/scrollhunt.js';
+import './mg/haggle.js';
 import './mg/blocks.js';
 import './mg/workshop.js';
 import './mg/duel.js';
@@ -520,7 +524,7 @@ function endChapter(n, after) {
 const TRIAL_NAMES = {
   catch_scrap: 'Catch the Scrap', saber_drills: 'Saber Drills', blaster_deflect: 'Deflect the Bolts', bridge_stones: ['Bridge of Stones', 'Pillar Pull'], crystal_call: 'Singing Crystals',
   calm_mind: 'Calm Mind', focus_fire: 'Focus the Fire', mirror_cave: 'The Mirror Cave', riddles_tolla: "Tolla's Riddles", scroll_index: 'Scroll Index', bargain_brixx: "Brixx's Bargain", guard_trick: 'The Mind Trick',
-  hyperspace: ['Plot the Jump', 'Plot the Escape'], logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "Guardian's Questions",
+  hyperspace: ['Plot the Jump', 'Plot the Escape'], logic_tibbo: 'Find the Stowaway', logic_hex: 'Fix Hex', drifting_gate: 'The Drifting Gate', echo_lock: 'The Echo Lock', guardian: "The Guardian's Seals",
   duel_1: 'Duel 1', duel_2: 'Duel 2', duel_3: 'Final Duel', market_chase: 'Market Chase', starship: 'Convoy Battle', sentinels_1: 'Crystal Sentinels', sentinels_2: 'Sentinel Squad'
 };
 const trialName = (id, s) => { const n = TRIAL_NAMES[id]; return Array.isArray(n) ? n[s === 'dark' ? 1 : 0] : n; }; // same names as the trials' own title cards
