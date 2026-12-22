@@ -225,6 +225,23 @@ TOLLA: The first piece. Keep it safe.
 As they hurried back to the ship, Sera checked her scanner.
 SERA: Rebel spies say the second piece was stolen by a smuggler named Brixx. He sold it in the Dunemarket on Sarrow.
 OREN: Then to Sarrow we go. Whoever tripped that alarm wants the pieces too. We must be faster.
+-> fireside
+
+= fireside
+# bg:ship_night
+# chars:oren:neutral:left, tibbo:happy:right
+That night, while Sera snored and Tibbo slept in a teapot, Avi sat with Master Oren by the little glowing heater.
+AVI: Master Oren? Whoever tripped that alarm... was it Morvane?
+OREN: Perhaps. I know Morvane well, Avi. Long ago, before the Empire, he was my Padawan.
+Avi's mouth fell open.
+OREN: He was the best student I ever had. He wanted to be great so badly that he forgot to be good. And I was too busy being proud of him to notice.
+* [Ask if that could happen to you]
+    AVI: Could that happen to me?
+    OREN: Everyone feels the pull, Avi. Even me. What matters is what you do next, and who you keep close.
+* [Promise you will never be like him]
+    AVI: I'll never be like him. I promise.
+    OREN: I believe you. Just remember: when the pull comes, and it will, you do not have to face it alone.
+- Then Oren yawned, rescued Tibbo from the teapot, and told a joke so bad that Avi giggled himself to sleep.
 # prop:map1
 Avi held the glowing map piece tightly. One down. Two to go. # chapter_end:2
 -> light_ch3
@@ -328,12 +345,30 @@ SERA: Got it!
 Kael scowled, then leapt aboard his ship. Its engines roared, and it shot up into the sky.
 KAEL: This isn't over, Jedi!
 # page
+# chars:sera:worried:right
+The comlink on Sera's belt crackled. Kael had forgotten to switch his off.
+"You lost the map piece," said a cold voice. It was Morvane. "Again. You are nothing without me, Kael. Nothing."
+KAEL: ...Yes, Master. I'm sorry, Master.
+Then the comlink went quiet.
+* [Feel sorry for Kael]
+    ~ rival_seen = true
+    ~ light = light + 1
+    AVI: Nobody should talk to anybody like that. Not even Kael.
+    SERA: ...Yeah. I guess not.
+* [Say he deserves it]
+    ~ dark = dark + 1
+    AVI: Good. He knocked over Gub's soup.
+    Sera nodded. But she looked at the quiet comlink for a long time.
+- 
+# page
 # bg:hyperspace
 # chars:oren:neutral:left
 Back on their own ship, Master Oren examined Avi's saber.
 OREN: You fought well. And look, your emitter took a scratch. Here. A vented emitter, from my own first saber. It will keep your blade cool.
 A new part for his saber! Avi grinned.
 SERA: Nima's convoy is near the gas giant Oberix. The third piece is aboard. But if Kael tells Morvane, the Empire will be there too.
+SERA: And my mom is on that convoy. She fixes the engines. The Empire took our home when I was little, and we've been flying ever since.
+SERA: That's why I fight. So one day, everybody on those ships can stop running.
 OREN: Then we jump now. Avi, help me plot the course. # minigame:hyperspace
 * [Begin the trial]
 -
@@ -412,6 +447,9 @@ NIMA: You saved a lot of people today, Avi.
 Then a young pilot in an orange flight suit walked over. Avi's mouth fell open. It was the hero who had destroyed the Death Star at Yavin!
 "I heard there was a Padawan helping the convoy," the pilot said with a smile. "Thank you. The Force is strong with you."
 Avi could not say anything at all. Tibbo had to close his mouth for him.
+Then a tired woman in a greasy apron pushed through the crowd and hugged Sera so tight her feet left the floor.
+SERA: Mom! Mom, this is Avi. He's my friend.
+Sera's mom hugged Avi too. She smelled like engine oil and cinnamon. Avi decided it was the best smell in the galaxy.
 # page
 # chars:oren:neutral:left, sera:happy:right
 # prop:map1+map2+map3
@@ -504,6 +542,26 @@ Avi looked back. Sera was waiting outside the cave, with Tibbo on her shoulder. 
     But the tunnel only looped back to the cave entrance. Sera looked at him, confused.
     SERA: Where were you going?
     Avi did not answer.
+- -> cavein
+
+= cavein
+# bg:temple_cavein
+# chars:oren:worried:left, sera:worried:right
+They hurried on down a long tunnel. Suddenly the whole temple groaned. CRACK! The ceiling split, and huge stone blocks began to fall.
+Master Oren threw up both hands. The falling stones stopped in midair, shaking.
+OREN: Go! Both of you! I can hold it, but not for long!
+AVI: We're not leaving you!
+OREN: Avi. Listen to me. The Rebels need that map. You can do this without me. You have been able to for a while now.
+# page
+# chars:sera:worried:right, tibbo:worried:left
+Sera grabbed Avi's hand and pulled. They ran. Behind them, the tunnel filled with dust and rumbling, and then everything went quiet.
+Tibbo whimpered and hid inside Avi's hood.
+* [Tell Sera you keep going]
+    AVI: He told us to keep going. So we keep going. Together.
+    SERA: Together.
+* [Tell Sera you're scared]
+    AVI: Sera... I'm scared.
+    SERA: Me too. So let's be scared together. And keep going anyway.
 - -> duel2
 
 = duel2
@@ -521,7 +579,9 @@ He leapt at Avi, his red saber blazing. # minigame:duel_2
 - else:
     Kael pinned Avi against the wall. But the floor shook, and the inner door began to open by itself.
 }
-Light poured out. Avi, Sera, Kael and Master Oren all stared. The heart of the temple was open. # chapter_end:5
+Light poured out. And behind them, out of the dust, came Master Oren, limping and grey with rock powder from head to toe.
+OREN: I told you that you did not need me. But I am very glad I get to watch.
+Avi hugged him so hard that a little cloud of dust puffed out of his cloak. The heart of the temple was open. # chapter_end:5
 -> light_ch6
 
 === light_ch6 ===
@@ -582,6 +642,9 @@ The stormtroopers raised their blasters.
     And outside, the Little Comet limped past the windows, trailing smoke, and bumped Morvane's shuttle right off its landing pad.
     NIMA: I still say my plan was better! But I'm here, Avi.
 }
+OREN: You were my student once, Morvane. There is still a seat by my fire.
+MORVANE: I... Your jokes were TERRIBLE!
+For just a moment, Morvane's red saber wobbled.
 OREN: Avi. Go. Morvane is mine.
 -> duel3
 
@@ -612,6 +675,9 @@ KAEL: Go on. Tell me how weak I am. That's what Morvane always does.
     ~ light = light + 1
     Avi held out his hand.
     AVI: You're not weak. You're just on the wrong side.
+    { rival_seen:
+        AVI: I heard how Morvane talks to you. You deserve better than that.
+    }
     Kael stared at the hand for a long time. Then he took it.
 * [Tell him he lost]
     ~ rival_spared = false
@@ -652,6 +718,12 @@ It was very cold. Master Oren wore three cloaks. Sera taught Avi to ride a fluff
     AVI: Deal.
 }
 # page
+# chars:oren:happy:left
+That night, Master Oren sat down next to Avi by a warm heater, just like on the ship.
+OREN: I am proud of you, Avi. Not because you won. Because of who you chose to be.
+Avi thought about his little scrap starship back on Pell, and all the nights he had wondered where he belonged.
+He did not have to wonder anymore. It was not a place. It was these people.
+# page
 # chars:tibbo:happy:right
 { rival_spared:
     Kael was there too. He had left Morvane and joined the Rebellion. He still scowled a lot, but now he scowled while fixing X-wings. # bg:end_hero # chars:
@@ -676,5 +748,6 @@ He slipped it into his pocket and walked out of the temple alone, while Master O
 # bg:end_tempted
 Years later, travelers on the outer worlds told stories about a hooded wanderer in a grey cloak, who belonged to neither the Jedi nor the Empire.
 Some said he was a hero. Some said he was a mystery.
+Sometimes, on quiet nights, he remembered Master Oren's voice by the little glowing heater: you do not have to face it alone.
 Tibbo still rode on his shoulder. And sometimes, late at night, the wanderer wondered whether he had made the right choice. # ending:light_tempted
 -> END

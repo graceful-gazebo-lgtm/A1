@@ -215,6 +215,24 @@ HEX: There! Top shelf, glowing canister. The map piece!
 From the far end of the hall came footsteps, and the hum of a lightsaber. Someone else was in the archive.
 HEX: Time to go. Now. Immediately. Possibly sooner.
 # page
+# bg:shuttle_night
+# chars:morvane:neutral:left, hex:neutral:right
+Late that night, a small blue hologram of Morvane flickered on above {sith_name}'s bunk.
+MORVANE: The first piece. Well done. ...Do not tell anyone I said that.
+MORVANE: On this hunt you may meet an old Jedi called Oren Vale. Long ago, I was HIS apprentice. He was always too busy telling jokes to notice how hard I worked.
+For a moment, Morvane did not look fearsome at all. He looked a little sad.
+* [Tell him you notice]
+    ~ light = light + 1
+    AVI: I notice how hard you work, Master.
+    MORVANE: ...Hmph. Go to sleep, apprentice.
+    The hologram flickered off. But just before it did, {sith_name} was almost sure he saw a smile.
+* [Ask if Oren was a good teacher]
+    AVI: Was he a good teacher?
+    MORVANE: That is not the point! Go to sleep!
+    The hologram snapped off.
+    HEX: Bzzt. That means yes.
+- 
+# page
 # bg:brixx_ship
 # chars:kael:neutral:right
 # holocron:d2c
@@ -296,6 +314,7 @@ HEX: Docking bay, straight ahead! Dodge the carts! Jump the crates! # minigame:m
 # bg:market_dock
 # chars:sera:determined:right
 Sera ignited a blue lightsaber, borrowed from her Master for the mission.
+SERA: My mom is on the Rebel convoy. If the Empire finds it, she has nowhere left to go.
 SERA: I don't want to fight you. But I will, if I have to.
 AVI: Then you'll have to.
 HEX: Ooh, dramatic. I am recording this. # minigame:duel_1
@@ -316,6 +335,22 @@ HEX: Ooh, dramatic. I am recording this. # minigame:duel_1
 {sith_name} leapt aboard the ship. Hex slammed the door.
 Inside, Hex handed him a small part with a crackle of sparks.
 HEX: Your emitter got scorched. Here. A vented emitter, from the Imperial supply crate. Stops the blade overheating. Also looks cool. I have taste.
+# page
+# chars:kael:sad:right
+Kael was sitting alone by the window, staring at the stars.
+KAEL: Can I tell you something? Morvane says I'm only useful as long as I win. If I lose too many times, Lord Vader won't want me anymore. Nobody will.
+* [Tell him you've got his back]
+    ~ friend_bond = true
+    ~ light = light + 1
+    AVI: Then we don't lose. And if we do, we lose together. I've got your back, Kael.
+    Kael looked at him for a long moment. Then he bumped his shoulder, gently.
+    KAEL: ...Thanks. Partner.
+* [Tell him to toughen up]
+    ~ dark = dark + 1
+    AVI: Then don't lose. Toughen up.
+    KAEL: Yeah. Right. Toughen up.
+    He turned back to the window.
+- 
 # page
 # chars:kael:neutral:right
 KAEL: Morvane says the third piece is on a Rebel convoy near the gas giant Oberix. A TIE squadron is already on its way. We'll meet them there.
@@ -350,7 +385,25 @@ HEX: Incoming! Shields up, apprentice! And try not to scratch the paint! # minig
 - else:
     The Rebel fighters drove the TIEs back. But in the chaos, Kael's tractor beam caught the cargo pod anyway.
 }
--> hex
+-> families
+
+= families
+# bg:cockpit_dark
+# chars:hex:worried:right
+Through the window, {sith_name} saw one of the freighters up close. Families were hurrying into escape pods. A mechanic in a greasy apron was lifting a little kid inside.
+He remembered what Sera had said. My mom is on that convoy.
+A TIE pilot's voice crackled over the comm: "Target the escape pods next."
+* [Order the TIEs to leave the pods alone]
+    ~ rival_seen = true
+    ~ light = light + 1
+    AVI: All fighters! Hold your fire on the escape pods! That's an order!
+    The comm went silent. Then, one by one, the TIEs peeled away.
+    HEX: Bzzt. You do not actually outrank them. But they believed you.
+* [Say nothing]
+    ~ dark = dark + 1
+    {sith_name} looked away from the window.
+    HEX: ...The pods got away anyway. Rebel fighters covered them.
+- -> hex
 
 = hex
 # bg:freighter
@@ -448,7 +501,26 @@ AVI: Back to back. # minigame:sentinels_2
 ~ lose_check()
 When the last sentinel fell, a tiny crystal rolled across the floor and stopped at {sith_name}'s feet. It glowed a color he had never seen in a lightsaber before.
 HEX: A temple crystal. Rare. Shiny. You should keep it. Or give it to me.
--> echo
+-> cavein
+
+= cavein
+# bg:temple_cavein
+# chars:kael:worried:right
+They hurried on down a long tunnel. Suddenly the whole temple groaned. CRACK! The ceiling split, and a huge stone block fell straight toward {sith_name}.
+Hex zoomed in front of him. BONK! The block bounced away. Hex dropped to the floor with a sad little whine, and his red eye went dark.
+AVI: Hex? Hex!
+KAEL: He's switched off. We can't fix him in here. We have to leave him.
+* [Carry Hex with you]
+    ~ hex_carried = true
+    ~ light = light + 1
+    AVI: No. He's coming with us.
+    {sith_name} tucked Hex under his arm. Hex was heavy, and his antenna poked {sith_name} in the ear the whole way. He did not let go.
+* [Leave Hex to fetch later]
+    ~ dark = dark + 1
+    {sith_name} set Hex down gently against the wall.
+    KAEL: We'll come back for him. Promise.
+    But {sith_name} looked back three times.
+- -> echo
 
 = echo
 # bg:asteroid_innerdoor
@@ -534,7 +606,16 @@ GUARDIAN: ...You may approach.
 The temple shook. Morvane swept into the hall with a squad of stormtroopers, just as old Master Oren stepped out of the shadows on the other side.
 MORVANE: Oren Vale! At last! Stand aside, Jedi! The Heartstone belongs to Lord Vader!
 OREN: Nothing here belongs to Lord Vader, Morvane. Not even his own heart.
-Their sabers blazed to life, red against green.
+OREN: You were my student once, Morvane. There is still a seat by my fire.
+MORVANE: I... Your jokes were TERRIBLE!
+For just a moment, Morvane's saber wobbled. Then their sabers blazed to life, red against green.
+{ hex_carried:
+    Under {sith_name}'s arm, something went bzzt. A red eye flickered on.
+    HEX: Rebooting. ...You carried me? All this way? That was very inefficient. Thank you. I will deny saying that.
+- else:
+    Then a familiar buzz echoed down the hall. Hex zoomed in, dented and dusty.
+    HEX: You LEFT me. Against a WALL. I am telling everyone.
+}
 { brixx_kept:
     Then a terrible, out-of-tune song echoed down the hall. Captain Brixx strolled in, strumming his guitar.
     BRIXX: Brixx always remembers an honest customer! Stormtroopers! Free concert! Right now!
@@ -585,6 +666,9 @@ SERA: Go on, then. Take it. That's what the Empire does. Takes things.
     ~ light = light + 1
     {sith_name} held out his hand. Sera stared at it like it might bite her. Then, slowly, she took it.
     SERA: ...You're not like Morvane. Are you?
+    { rival_seen:
+        SERA: You told the TIEs to leave the escape pods alone. I heard it. My mom was in one of them.
+    }
 * [Leave her on the floor]
     ~ rival_spared = false
     ~ dark = dark + 1
@@ -634,6 +718,9 @@ Hundreds of probe droids shot off into the stars. Hex waved at them. They did no
 When Vader had gone, Morvane turned to {sith_name}. For the first time ever, he looked a little nervous.
 MORVANE: Well. Er. That went very well. For me. Mostly because of me.
 HEX: Bzzt. That was all you, apprentice. Not him.
+{ friend_bond:
+    Across the hall, Kael caught {sith_name}'s eye and grinned. Partners.
+}
 * [Bow to Morvane]
     {sith_name} bowed. Morvane let out a huge sigh of relief and did his fanciest cape swirl ever.
     MORVANE: Loyal AND talented! Truly, I am a wonderful teacher.
@@ -671,8 +758,12 @@ They ran. Past the statues, past the stormtroopers, past a very confused Morvane
     AVI: I know. I'm sorry.
     SERA: ...Okay. You can carry my bags for a week.
 }
+{ friend_bond:
+    And right behind them, out of breath, came Kael.
+    KAEL: You said you had my back. Guess I've got yours.
+}
 # page
-Days later, {sith_name} stood with Sera on a quiet Rebel ship, watching the stars.
+Days later, {sith_name} stood with Sera on a quiet Rebel ship, watching the stars. For the first time since the scrap yard, he felt like he was exactly where he belonged.
 SERA: You know, you're going to need a new name. "Darth" doesn't really work for a Rebel.
 AVI: I'll think of something.
 HEX: May I suggest "Hex's Best Friend"? # ending:dark_redemption

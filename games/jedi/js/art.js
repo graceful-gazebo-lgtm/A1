@@ -39,8 +39,11 @@ function tryImage(all) {
   return p;
 }
 
+// newer scenes whose painting may not be in yet borrow a close one
+const BG_STANDIN = { ship_night: 'hyperspace', shuttle_night: 'brixx_ship', temple_cavein: 'asteroid_innerdoor' };
 export async function backgroundFor(id) {
-  const url = await tryImage(['assets/final/jedi_bg_' + id + '.webp', 'assets/final/jedi_bg_' + id + '.png', 'assets/final/jedi_bg_' + id + '.jpg']);
+  const names = [id].concat(BG_STANDIN[id] ? [BG_STANDIN[id]] : []);
+  const url = await tryImage([].concat(...names.map((n) => ['assets/final/jedi_bg_' + n + '.webp', 'assets/final/jedi_bg_' + n + '.png', 'assets/final/jedi_bg_' + n + '.jpg'])));
   if (url) return 'url("' + url + '")';
   const key = Object.keys(BG_TINTS).filter((k) => id.startsWith(k)).sort((a, b) => b.length - a.length)[0] || 'thessa';
   const [a, b] = BG_TINTS[key];

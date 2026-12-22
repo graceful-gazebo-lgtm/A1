@@ -33,6 +33,10 @@ VAR gub_helped = false
 VAR nima_trust = 0
 VAR mirror_good = true
 VAR rival_spared = false
+// heart scenes (Dec 22)
+VAR rival_seen = false
+VAR friend_bond = false
+VAR hex_carried = false
 
 -> DONE
 
@@ -78,6 +82,8 @@ Avi did not think. He just reached out. # minigame:catch_scrap
 That night, the whole town crowded around Old Mags's holo-radio.
 "...the Empire's battle station, the Death Star, has been destroyed! The Rebels won at Yavin!"
 Some people cheered. Some people whispered and looked over their shoulders. Avi climbed onto a junk pile to look at the stars, and he felt something strange. Like the whole galaxy had taken a deep breath.
+Avi had a secret. Under his bunk he kept a little starship he had built out of scrap. Every night he told it where they would fly someday.
+Somewhere out there, he was sure, there was a place where he really belonged, with people who would be glad he was there.
 # page
 # chars:oren:happy:left, avikid:surprised:right
 A man in a hooded brown cloak stepped out from behind a pile of old engines. He had a kind face, a short grey beard, and a bowl of soup in one hand.
@@ -108,7 +114,7 @@ He was standing in a place made of mist and starlight. In front of him stood two
 One glowed warm and blue, like sunrise over a jungle. Through it he could hear a gentle voice, a happy chirp, and friends laughing.
 The other burned cold and red, like lava under a storm. Through it he could hear a deep, mechanical breath, a sarcastic beep, and the hum of great power.
 # page
-Both doors were waiting for him.
+Both doors were waiting for him. And through both of them, Avi could feel the same thing calling: a place to belong.
 Behind the blue door, he could be a Jedi Padawan, training in secret to help the Rebellion.
 Behind the red door, he could be an apprentice of the dark side, hunting for the Empire.
 Avi took a deep breath and stepped forward.
