@@ -20,5 +20,5 @@ export const HOW = {
   judges: { goal: 'Answer all six judges.', steps: ['Each judge asks about something you learned in the tomb.', 'Tap the right answer. Your journal can help.', 'Get all six to nod.'] },
   scales: { goal: 'Balance your heart against the feather of Ma\'at.', steps: ['Tap a weight, then tap a pan to put it there.', 'Make both sides equal, then tap Weigh.', 'Tap a weight on a pan to take it off.'] },
   door: { goal: 'Open the 3 locks on the great door.', steps: ['Lock 1: write your name.', 'Lock 2: write a number in signs.', 'Lock 3: spell an Egyptian word.'] },
-  school: { goal: 'Write 6 Egyptian words, like a young scribe.', steps: ['Each word is said out loud for you.', 'Tap the sign for each sound, in order.', 'No timer here. Take your time.'] }
+  school: { goal: 'Write 4 real Egyptian words by hand, like a young scribe.', steps: ['Trace each faint sign with your finger, one sign at a time.', 'Undo or Clear if the ink goes wrong. Tap Done to check: orange shows what still needs ink.', 'No timer here. Take your time.'] }
 };

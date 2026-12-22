@@ -322,3 +322,15 @@ img.saved { max-width: 900px; max-height: 480px; border-radius: 8px; -webkit-tou
 .ledrow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 92px; padding: 6px 0; border: 3px solid #a8742a; border-radius: 14px; background: #f6e7c1; color: #3a2410; font: inherit; cursor: pointer; }
 .ledrow b { font-size: 20px; } .ledrow span { display: flex; justify-content: center; } .ledrow .tot { border-left: 3px dashed #a8742a; }
 .ledsum { display: flex; align-items: center; gap: 20px; padding: 12px 26px; border-radius: 16px; background: #f6e7c1; color: #3a2410; } .ledsum i { font: 700 34px "Space Grotesk", sans-serif; }
+
+/* Scribe School tracing board */
+.trace-row { display: flex; justify-content: center; gap: 8px; margin: 4px 0 8px; }
+.trace-row .kp-slot.now { outline: 3px solid #f2b84b; }
+.trace-wrap { display: flex; justify-content: center; }
+.trace-board { position: relative; width: 640px; height: 360px; border-radius: 18px; border: 6px solid #8a5a20;
+  background: linear-gradient(180deg, #efdcae, #e3c98f); box-shadow: inset 0 0 30px rgba(120,70,20,.35), 0 6px 14px rgba(0,0,0,.4); overflow: hidden; }
+.trace-board canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.trace-board canvas.trace-ink { pointer-events: auto; }
+.trace-board .trace-ink { touch-action: none; cursor: crosshair; }
+.trace-label { position: absolute; left: 12px; bottom: 10px; font-size: 15px; color: #6b4a22; background: rgba(255,245,215,.7); padding: 3px 10px; border-radius: 10px; pointer-events: none; }
+.trace-board.traced { box-shadow: inset 0 0 30px rgba(120,70,20,.35), 0 0 24px rgba(255,210,120,.9); }
