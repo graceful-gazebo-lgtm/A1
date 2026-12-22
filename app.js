@@ -239,7 +239,7 @@ import { createTrophyShelf, trophyList } from './trophies.js';
     $('setUnlock').value = ''; $('setParent').value = ''; $('parentMsg').textContent = '';
     const box = $('gameToggles'); box.innerHTML = '';
     const cbox = $('contentToggles'); cbox.innerHTML = '';
-    const rw = $('resetWhich'); rw.innerHTML = '<option value="">Everything (all games, Gems kept)</option>';
+    const rw = $('resetWhich'); rw.innerHTML = '<option value="">Everything (all games, Gems kept)</option><option value="all">Fresh start (games, Gems, wardrobe, avatar)</option>';
     HUB_CONFIG.games.forEach((g) => {
       checkRow(box, g.title, !set.hidden[g.id], (on) => { const h = Hub.settings().hidden; h[g.id] = !on; Hub.setSetting('hidden', h); });
       checkRow(cbox, g.title, !!set.contentUnlocked[g.id], (on) => { const c = Hub.settings().contentUnlocked; c[g.id] = on; Hub.setSetting('contentUnlocked', c); });
@@ -277,7 +277,8 @@ import { createTrophyShelf, trophyList } from './trophies.js';
     if (!resetArmed) { resetArmed = true; btn.textContent = 'Tap again to confirm'; setTimeout(() => { resetArmed = false; btn.textContent = 'Reset'; }, 3000); return; }
     const g = $('resetWhich').value;
     Hub.resetProgress(g || undefined); resetArmed = false; btn.textContent = 'Reset';
-    $('parentMsg').textContent = g ? 'Progress reset for ' + $('resetWhich').selectedOptions[0].textContent + '.' : 'All progress reset.';
+    $('parentMsg').textContent = g === 'all' ? 'Fresh start: this iPad is ready for a new player.' : g ? 'Progress reset for ' + $('resetWhich').selectedOptions[0].textContent + '.' : 'All progress reset.';
+    if (g === 'all') { paintParentGems(); paintTester(); $('setUnlockAll').checked = false; $('contentToggles').querySelectorAll('input').forEach((c) => { c.checked = false; }); }
   });
   $('lockNow').addEventListener('click', () => { Hub.setUnlocked(false); closeModal('parentModal'); show('lock'); });
 

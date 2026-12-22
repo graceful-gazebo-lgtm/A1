@@ -18,7 +18,8 @@
       try { if (H.timerMode) return H.timerMode() || 'normal'; const s = (H.state().settings || {}); return s.timers || 'normal'; } catch (e) { return 'normal'; }
     },
     allOpen() { try { return !!(H && H.contentUnlocked && H.contentUnlocked(ID)); } catch (e) { return false; } },
-    flag(k) { const d = {}; d[k] = true; saveProg(d); }, // earn flags the hub wardrobe checks (completed, hoplite, medusa)
+    flag(k) { const d = {}; d[k] = true; saveProg(d); },
+    flagged(k) { return !!prog()[k]; }, // earn flags the hub wardrobe checks (completed, hoplite, medusa)
     timeScale() { const t = API.timers(); return t === 'relaxed' ? 0.6 : t === 'off' ? 0 : 1; },
     boat() {
       try { if (H && H.boat) return Object.assign({}, DEFAULT_BOAT, H.boat()); } catch (e) {}

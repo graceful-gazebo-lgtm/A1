@@ -347,7 +347,7 @@ G.HOME = { x: 86, y: 376 }; // Ithaca on the sea map
 G.ROUTE = ['delos', 'thebes', 'helicon', 'aeaea', 'cyclops', 'gorgon', 'lerna', 'crete', 'strait'];
 G.SAIL_LEGS = { gorgon: 'storm', strait: 'sirens' }; // storm after the Cyclops; Sirens' sea before the strait
 G.FEAST_STARS = 16;
-G.GEMS = { perNewStar: 14, perReplayRound: 2, potPerIsland: 5 }; // about 500 Gems for a full 3-star playthrough (hub rule)
+G.GEMS = { perNewStar: 14, perReplayRound: 2, potPerIsland: 5, sailAgainMax: 5 }; // about 500 Gems for a full 3-star playthrough (hub rule)
 
 // How-to-play cards shown before each mini-game: goal, how it works, and what each round adds.
 G.BRIEF = {

@@ -52,8 +52,11 @@ function map() {
     grid.appendChild(card);
   });
   const ts = totalStars();
-  const school = h('button', 'mcard extra' + (ts >= 8 || allOpen() ? '' : ' locked'), `<div class="mnum">${g('Y3')}</div><b>Scribe School</b><small>${ts >= 8 || allOpen() ? 'Bonus room' : `🔒 ${ts} of 8 stars`}</small>`);
-  school.onclick = () => { if (ts < 8 && !allOpen()) { toast('Earn 8 stars to open the Scribe School.'); return; } sfx('tap'); schoolRoom(); };
+  // Julian, Dec 22: the finger tracing opens once the Hall of Names is done (it used to need 8 of 12 stars, which a
+  // first play-through can finish without).
+  const schoolOpen = allOpen() || !!(S.chambers[2] && S.chambers[2].done);
+  const school = h('button', 'mcard extra' + (schoolOpen ? '' : ' locked'), `<div class="mnum">${g('Y3')}</div><b>Scribe School</b><small>${schoolOpen ? 'Bonus room' : '🔒 Finish the Hall of Names'}</small>`);
+  school.onclick = () => { if (!schoolOpen) { toast('Finish the Hall of Names to open the Scribe School.'); return; } sfx('tap'); schoolRoom(); };
   const done = S.chambers[4] && S.chambers[4].done;
   const maker = h('button', 'mcard extra' + (done || allOpen() ? '' : ' locked'), `<div class="mnum">${g('S34')}</div><b>Message Maker</b><small>${done || allOpen() ? 'Write anything' : '🔒 Escape the tomb'}</small>`);
   maker.onclick = () => { if (!done && !allOpen()) { toast('Escape the tomb to unlock the Message Maker.'); return; } sfx('tap'); makerScreen(); };
@@ -208,13 +211,14 @@ function makerScreen() {
     out.innerHTML = '';
     const words = spellEnglish(inp.value);
     if (!words.length) { out.appendChild(h('p', 'muted', 'Type a name or a message above.')); return; }
+    const big = words.reduce((a, w) => a + w.length, 0) <= 16 ? 84 : 56; // short messages fill the sheet instead of sitting small in a corner
     words.forEach((ws) => {
       const wd = h('div', 'mword');
-      if (words.length === 1 && ws.length <= 8 && !secret) { wd.appendChild(cartoucheEl(ws.map((c) => [c]), 56)); }
+      if (words.length === 1 && ws.length <= 8 && !secret) { wd.appendChild(cartoucheEl(ws.map((c) => [c]), big)); }
       else {
         const line = h('div', 'mline');
         ws.forEach((c) => {
-          const cell = h('span', 'mcell'); cell.appendChild(signEl(c, { size: 56 }));
+          const cell = h('span', 'mcell'); cell.appendChild(signEl(c, { size: big }));
           if (!secret) cell.appendChild(h('small', null, SIGNS[c].key || ''));
           line.appendChild(cell);
         });

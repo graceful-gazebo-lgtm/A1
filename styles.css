@@ -173,3 +173,6 @@ img.gem{object-fit:contain;vertical-align:middle}
 @keyframes glow{50%{transform:scale(1.15);opacity:.6}}
 .avatar-spot{translate:calc(var(--px,0) * 6px) calc(var(--py,0) * 3px)}
 body.calm *{animation:none!important}
+/* wardrobe tile pictures: saber parts are small objects, so their pictures are shorter */
+.tile.img-s .tile-img{height:72px;object-position:center}
+.tile.locked.has-img{opacity:.8}

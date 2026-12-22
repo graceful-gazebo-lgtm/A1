@@ -32,8 +32,9 @@
       const y = (py - r.top) / r.height * H;
       st.lane = Math.max(0, Math.min(LANES - 1, Math.floor((y - top) / ((bottom - top) / LANES))));
     }
-    const down = (e) => { setLaneFromY(e.clientY); if (!G.audio.kit('oar', { vol: 0.7 })) G.audio.sfx('tap'); };
-    const move = (e) => { if (e.buttons || e.pointerType === 'touch') setLaneFromY(e.clientY); };
+    const free = () => { if (st.stuck && st.lane !== st.stuckLane) { st.stuck = false; st.safe = 1.3 /* a moment of safe water after steering off */; G.audio.sfx('splash'); } };
+    const down = (e) => { setLaneFromY(e.clientY); free(); if (!G.audio.kit('oar', { vol: 0.7 })) G.audio.sfx('tap'); };
+    const move = (e) => { if (e.buttons || e.pointerType === 'touch') { setLaneFromY(e.clientY); free(); } };
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
 
     const api = {
@@ -46,7 +47,8 @@
     function frame(now) {
       if (stopped) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (!st.paused && !G.paused) { st.t += dt; update(dt); }
+      // opts.stick (the two sail legs): a rock holds the boat until Avi steers into another lane, so the run cannot finish by itself
+      if (!st.paused && !G.paused && !st.stuck) { st.t += dt; update(dt); } else if (st.stuck) st.stuckFor += dt;
       draw();
       raf = requestAnimationFrame(frame);
     }
@@ -61,13 +63,13 @@
         if (it.update) it.update(dt, api);
         if (it.dead || it.hit) return;
         const near = Math.abs(it.x - bx) < (it.r || 40) && Math.abs(it.y - by) < (it.ry || 42);
-        if (near && (it.active === undefined || it.active)) {
+        if (near && (it.active === undefined || it.active) && (it.kind === 'coin' || !(st.safe > 0))) {
           if (it.kind === 'coin') { it.dead = true; st.coins++; G.audio.sfx('coin'); }
-          else { it.hit = true; st.hits++; st.shake = 0.4; G.audio.sfx(it.kind === 'head' ? 'scylla' : 'rock'); opts.onHit && opts.onHit(it, api); }
+          else { it.hit = true; st.hits++; st.shake = 0.4; G.audio.sfx(it.kind === 'head' ? 'scylla' : 'rock'); opts.onHit && opts.onHit(it, api); if (opts.stick) { st.stuck = true; st.stuckLane = st.lane; st.stuckFor = 0; } }
         }
       });
       st.items = st.items.filter((it) => it.x > -120 && !it.dead);
-      st.shake = Math.max(0, st.shake - dt); st.flash = Math.max(0, st.flash - dt);
+      st.safe = Math.max(0, (st.safe || 0) - dt); st.shake = Math.max(0, st.shake - dt); st.flash = Math.max(0, st.flash - dt);
       if (opts.duration && st.t >= opts.duration) api.end();
     }
     function draw() {
@@ -124,6 +126,12 @@
       if (st.tug > 0) { c.globalAlpha = Math.min(1, st.tug); c.fillStyle = '#ffe9a8'; c.font = '700 40px sans-serif'; c.textAlign = 'center'; c.fillText('♪ ♫ ♪', 230, st.y - 120 - (1.2 - st.tug) * 30); c.globalAlpha = 1; c.textAlign = 'left'; }
       if (st.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + st.flash + ')'; c.fillRect(0, 0, W, H); }
       if (opts.drawFront) opts.drawFront(c, st, api);
+      if (st.stuck) {
+        const up = st.lane > 0 ? st.lane - 1 : 1, y = laneY(up), pulse = 0.55 + 0.35 * Math.sin(st.stuckFor * 6);
+        c.fillStyle = 'rgba(255,209,102,' + (0.18 * pulse + 0.1) + ')'; c.fillRect(0, top + up * ((bottom - top) / LANES) + 4, W, (bottom - top) / LANES - 8);
+        c.fillStyle = 'rgba(20,24,43,.9)'; roundRect(c, W / 2 - 330, y - 34, 660, 60, 18); c.fill();
+        c.fillStyle = '#ffd166'; c.font = '700 26px "Space Grotesk", sans-serif'; c.textAlign = 'center'; c.fillText('Stuck on a rock! Tap another lane to steer off.', W / 2, y + 5); c.textAlign = 'left';
+      }
       // hud
       c.fillStyle = 'rgba(20,24,43,.85)'; roundRect(c, W - 250, 14, 230, 52, 14); c.fill();
       c.fillStyle = '#fff'; c.font = '700 22px "Space Grotesk", sans-serif'; c.textAlign = 'left';
@@ -177,7 +185,8 @@
       const intro = document.createElement('div'); intro.className = 'mg-center';
       intro.innerHTML = '<div class="mg-msg">' + (kind === 'storm'
         ? '🌩️ Poseidon is still cross with Odysseus\'s sailors! Tap the top, middle or bottom of the sea to dodge the rocks.'
-        : '🎶 The Sirens are singing! Now and then their song pulls your boat up one lane toward their rock. Tap a lane to steer back, and grab the drachmas.') + '</div>';
+        : '🎶 The Sirens are singing! Now and then their song pulls your boat up one lane toward their rock. Tap a lane to steer back, and grab the drachmas.') +
+        (o.again ? '<br><small>You have crossed this sea before, so this time the drachmas are mostly for fun: up to 5 Gems.</small>' : '') + '</div>';
       const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Set sail!';
       intro.append(go); host.append(intro);
       if (!G.art.scene(host, 'greece_bg_sail_' + kind)) host.style.background = theme.sea;
@@ -185,7 +194,7 @@
         intro.remove(); G.audio.sfx('set_sail');
         let nextSpawn = 0.8, nextBolt = 3;
         G.runner({
-          host, boat: o.boat, theme, duration: 30, bg: 'greece_bg_sail_' + kind, bgHorizon: kind === 'sirens' ? 0.45 : 0, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
+          host, boat: o.boat, theme, duration: 30, stick: true, bg: 'greece_bg_sail_' + kind, bgHorizon: kind === 'sirens' ? 0.45 : 0, speed: ts ? 320 * Math.max(ts, 0.6) : 220,
           spawn(t, a, dt) {
             if (t > nextSpawn && t < 28) {
               nextSpawn = t + 0.9 + Math.random() * 0.6;

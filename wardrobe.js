@@ -213,6 +213,9 @@ function jediSVG(g) {
     <text x="170" y="352" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Tibbo</text><text x="420" y="352" text-anchor="middle" fill="#eef0ff" font-size="20" font-family="Space Grotesk, sans-serif">Hex</text></svg>`;
 }
 
+// Tile pictures of outfits, hats and saber parts, rendered from the real 3D models by tools/wardrobe-thumbs.
+const THUMB = (name) => 'art/wardrobe/' + name.replace(':', '_') + '.webp';
+
 // ---------- the wardrobe controller ----------
 
 // ---------- painted boat (same compositor as Voyage of the Gods: hull + figurehead art, mast/sail/flag in code) ----------
@@ -285,7 +288,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
   function paintGems() { gemsEl.innerHTML = GEM + '<span>' + Hub.gems() + '</span>'; }
 
   // One tile per item. key = ownership key; equipped = boolean; onEquip = what to do once owned.
-  function tile({ key, name, sub, equipped, onEquip, swatch, img }) {
+  function tile({ key, name, sub, equipped, onEquip, swatch, img, small }) {
     const b = document.createElement('button');
     b.className = 'tile' + (equipped ? ' on' : '');
     const owned = key ? Hub.has(key) : true;
@@ -296,8 +299,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     else if (price != null) status = GEM + ' ' + price;
     else status = LOCK + ' Earn it';
     if (!owned && price == null) b.classList.add('locked');
-    if (img) b.classList.add('has-img');
-    b.innerHTML = (img ? `<img class="tile-img" src="${img}" alt="">` : '') + (swatch ? `<span class="tile-sw" style="background:${swatch}"></span>` : '') + `<b>${esc(name)}</b>` + (sub ? `<small>${esc(sub)}</small>` : '') + `<span class="tile-st">${status}</span>`;
+    if (img) b.classList.add('has-img'); if (small) b.classList.add('img-s');
+    b.innerHTML = (img ? `<img class="tile-img" src="${img}" alt="" onerror="this.remove()">` : '') + (swatch ? `<span class="tile-sw" style="background:${swatch}"></span>` : '') + `<b>${esc(name)}</b>` + (sub ? `<small>${esc(sub)}</small>` : '') + `<span class="tile-st">${status}</span>`;
     b.addEventListener('click', () => {
       if (Hub.has(key || '') || !key) { onEquip(); render(); return; }
       if (price == null) { say(Hub.earnInfo(key) ? 'Unlock it: ' + Hub.earnInfo(key) + '.' : 'Keep playing to unlock this!'); return; }
@@ -326,19 +329,19 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
 
   const builders = {
     outfits() {
-      section('Outfits', C().outfits.map((o) => tile({ key: o.id, name: o.name, sub: o.placeholder ? 'Stand-in look for now' : '', equipped: look.outfit === o.id, onEquip: () => setLook({ outfit: o.id }) })));
+      section('Outfits', C().outfits.map((o) => tile({ key: o.id, img: THUMB(o.id), name: o.name, sub: o.placeholder ? 'Stand-in look for now' : '', equipped: look.outfit === o.id, onEquip: () => setLook({ outfit: o.id }) })));
       const cur = C().outfits.find((x) => x.id === look.outfit) || {};
       if (!cur.fixedColor) section('Outfit color', [swatches(C().tints, look.outfitColor, (c) => setLook({ outfitColor: c }), 'Outfit color')], false);
     },
     hats() {
-      section('Hats', C().hats.map((h) => tile({ key: h.id, name: h.name, sub: h.placeholder ? 'Stand-in look for now' : '', equipped: look.hat === h.id, onEquip: () => setLook({ hat: h.id }) })));
+      section('Hats', C().hats.map((h) => tile({ key: h.id, img: THUMB(h.id), name: h.name, sub: h.placeholder ? 'Stand-in look for now' : '', equipped: look.hat === h.id, onEquip: () => setLook({ hat: h.id }) })));
       if (look.hat !== 'hat:cap') section('Hat color', [swatches(C().tints.slice(0, 6), look.hatColor, (c) => setLook({ hatColor: c }), 'Hat color')], false);
     },
     extras() {
       // 'Wear with any outfit' accessories removed (Julian, Dec 10: they looked bad on every outfit)
       // Sunglasses: the one wear-with-anything item Julian asked for (Dec 18), fitted to Avi's face
-      section('Glasses', [tile({ name: 'No glasses', equipped: !look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: false }) }) }),
-        tile({ key: 'acc:sunglasses', name: 'Sunglasses', equipped: !!look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: true }) }) })]);
+      section('Glasses', [tile({ name: 'No glasses', img: THUMB('hat:none'), equipped: !look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: false }) }) }),
+        tile({ key: 'acc:sunglasses', img: THUMB('acc:sunglasses'), name: 'Sunglasses', equipped: !!look.acc.glasses, onEquip: () => setLook({ acc: Object.assign({}, look.acc, { glasses: true }) }) })]);
       section('Title on your badge', [tile({ name: 'No title', equipped: !look.title, onEquip: () => setLook({ title: null }) })].concat(C().titles.map((t) => tile({ key: t.id, name: t.name, equipped: look.title === t.id, onEquip: () => setLook({ title: t.id }) }))));
     },
     saber() {
@@ -347,7 +350,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       const setS = (patch) => { if (Hub.saber()) Hub.setSaber(patch); else Hub.setWardrobe('saberDraft', patch); if (look.acc.saber) onAvatarChange(avatarParams(look)); };
       const cur = Object.assign({}, sab, Hub.saber() ? {} : (Hub.wardrobe().saberDraft || {}));
       section('Blade color', cat.blades.map((b) => tile({ key: 'blade:' + b[0], name: b[1], swatch: b[2] === 'rainbow' ? 'linear-gradient(90deg,#ff3b3b,#ffe14d,#3dff6e,#3fa9ff,#b36bff)' : b[2], equipped: cur.blade === b[0], onEquip: () => setS({ blade: b[0] }) })));
-      Object.keys(cat.slots).forEach((slot) => section(cat.slotNames[slot], cat.slots[slot].map((r) => tile({ key: 'saber:' + slot + ':' + r[0], name: r[1], equipped: cur[slot] === r[0], onEquip: () => setS({ [slot]: r[0] }) }))));
+      Object.keys(cat.slots).forEach((slot) => section(cat.slotNames[slot], cat.slots[slot].map((r) => tile({ key: 'saber:' + slot + ':' + r[0], img: r[0] === 'none' ? undefined : THUMB('saber_' + slot + '_' + r[0]), small: true, name: r[1], equipped: cur[slot] === r[0], onEquip: () => setS({ [slot]: r[0] }) }))));
       section('Metal', cat.metals.map((mt) => tile({ key: 'metal:' + mt[0], name: mt[1], swatch: mt[2], equipped: cur.metal === mt[0], onEquip: () => setS({ metal: mt[0] }) })));
       preview2d.innerHTML = saberSVG(cur); saber3dPreview(preview2d, cur); // 3D replaces the drawing once loaded (it knows every part)
     },
@@ -361,7 +364,7 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
     boat() {
       const b = Hub.boat(), c = C().boat;
       // Whole boats only (Julian, Dec 10): no figurehead, sail or flag choices.
-      section('Your boat', c.hull.map((r) => tile({ key: 'boat:hull:' + r[0], name: r[1], equipped: b.hull === r[0], onEquip: () => Hub.setWardrobe('boat', { hull: r[0] }) })));
+      section('Your boat', c.hull.map((r) => tile({ key: 'boat:hull:' + r[0], img: BOAT_ART + 'greece_boat_' + r[0] + '.webp', name: r[1], equipped: b.hull === r[0], onEquip: () => Hub.setWardrobe('boat', { hull: r[0] }) })));
       const hull = Hub.boat().hull;
       preview2d.innerHTML = '<div class="boat-scene"></div>';
       const scene = preview2d.firstChild;
@@ -388,7 +391,8 @@ export function createWardrobe({ box, tabsBox, preview2d, canvasWrap, gemsEl, ms
       });
       if (armed === 'chariot' && next) { up.classList.add('armed'); up.querySelector('.tile-st').innerHTML = 'Buy for ' + GEM + ' ' + next[1] + '? Tap again'; }
       section('Chariot', [up]);
-      const part = (k, list, title) => section(title, list.map((r) => tile({ key: 'stable:' + k + ':' + r[0], name: r[1], img: k === 'emblem' && r[0] !== 'none' ? 'games/rome/assets/emblems/' + r[0] + '.webp' : undefined, equipped: st[k] === r[0], onEquip: () => Hub.setWardrobe('stable', { [k]: r[0] }) })));
+      const PLUME = { red: '#c43c2c', blue: '#2f6fb0', green: '#2f8f4e', white: '#f4efe6', gold: '#e8c04a', purple: '#7b4bc4' };
+      const part = (k, list, title) => section(title, list.map((r) => tile({ key: 'stable:' + k + ':' + r[0], name: r[1], img: k === 'emblem' && r[0] !== 'none' ? 'games/rome/assets/emblems/' + r[0] + '.webp' : undefined, swatch: k !== 'emblem' && r[0] !== 'none' ? PLUME[r[0]] : undefined, equipped: st[k] === r[0], onEquip: () => Hub.setWardrobe('stable', { [k]: r[0] }) })));
       part('emblem', c.emblems, 'Chariot emblem');
       section('Chariot paint (free)', [swatches(c.paints, st.paint, (col) => { Hub.setWardrobe('stable', { paint: col }); if (look.acc.cape) onAvatarChange(avatarParams(look)); }, 'Paint')], false);
       part('plume', c.plumes, 'Horse plume'); part('blanket', c.blankets, 'Horse blanket');
