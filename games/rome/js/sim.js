@@ -5,7 +5,7 @@
 export const TUNE = {
   urge: 1.22, burst: 1.34, trot: 0.62, sand: 0.8, puddle: 0.84, draft: 1.035,
   accelUp: 3.0, accelDown: 5.0, drain: 1.2, refill: 0.45, draftRefill: 0.9,
-  trotTime: 2.8, burstTime: 4.0, perfectStart: 0.55, autoStart: 1.0,
+  trotTime: 2.8, burstTime: 4.0, perfectStart: 0.55, autoStart: 0.7, launch: 1.8, launchV: 9,   // launch: extra pull away from a standstill, fading out by launchV m/s
   len: 4.6, back: 0.9 // a team takes up from s-back to s+len (horses in front of the axle)
 };
 
@@ -108,16 +108,19 @@ export class Sim {
     this.t += dt;
     const T = this.track, W = T.W;
     if (this.phase === 'ready') {
-      if (input.go && !this.earlyWarned) { this.earlyWarned = true; this.emit('early'); }
+      if (input.go) { input.go = false; if (!this.earlyWarned) { this.earlyWarned = true; this.emit('early'); } }   // an early tap is forgotten, so it cannot turn into a flying start
+      this.urgeHeld = !!input.urge;
       if (this.t >= this.dropAt) { this.phase = 'race'; this.goT = this.t; this.emit('drop'); }
       return;
     }
     const since = this.t - this.goT;
     // ---- start: player taps GO after the cloth drops (or the horses go by themselves)
     const p = this.player;
-    if (!p.started && (input.go || since >= TUNE.autoStart)) {
+    if (!input.urge) this.urgeHeld = false;
+    const go = input.go || (input.urge && !this.urgeHeld);   // pressing URGE after the drop starts the team too
+    if (!p.started && (go || since >= TUNE.autoStart)) {
       p.started = true;
-      if (input.go && since <= TUNE.perfectStart) { p.v = 7; this.emit('perfectStart'); } else this.emit('start');
+      if (go && since <= TUNE.perfectStart) { p.v = 8; this.emit('perfectStart'); } else this.emit('start');
     }
     for (const c of this.cars) if (!c.isPlayer && !c.started && since >= c.react) { c.started = true; }
 
@@ -155,7 +158,7 @@ export class Sim {
       c.inZone = !!zone;
       if (c.spin > 0) target = c.base * 0.3;
       if (c.finished) target = c.base * 0.55;
-      const a = target > c.v ? TUNE.accelUp * (c.v < 6 ? 1.4 : 1) : TUNE.accelDown;
+      const a = target > c.v ? TUNE.accelUp * (1 + TUNE.launch * Math.max(0, 1 - c.v / TUNE.launchV)) : TUNE.accelDown;   // horses dig in hardest from a standstill
       c.v += Math.sign(target - c.v) * Math.min(Math.abs(target - c.v), a * dt);
       // ---- sideways: steering, drift on turns, wind
       const lat = c.lat * (c.trot > 0 ? 0.7 : 1);
@@ -283,6 +286,10 @@ export class Sim {
     }
     // lane choice
     let want = c.steady ? T.lineD(c.s) : T.lineD(c.s) + (c.laneOff || 0);
+    // out of the gates everyone holds their own lane, then eases across over the next 30 m (no pile-up on the line)
+    if (c.d0 === undefined) c.d0 = c.d;
+    const open = Math.min(1, Math.max(0, (c.s - T.startS - 4) / 30));
+    if (open < 1) want = c.d0 + (want - c.d0) * open * open;
     if (!c.steady) {
       if (c.laneOff === undefined) c.laneOff = (c.lane - 1) * 1.6;
       c.laneOff *= 1 - 0.04 * dt; // drift toward the golden line over the race
