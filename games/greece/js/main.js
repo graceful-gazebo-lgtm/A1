@@ -444,7 +444,8 @@
     const q = new URLSearchParams(location.search);
     const qp = q.get('play'), qs = q.get('sail');
     noHelp = q.get('nohelp') === '1';
-    if ((qp && byId(qp)) || qs === 'storm' || qs === 'sirens') {
+    // They only work while the hub's tester mode is on, so Avi's voyage is never skipped ahead.
+    if (((qp && byId(qp)) || qs === 'storm' || qs === 'sirens') && window.Hub && Hub.isTester()) {
       slotN = 1; S = api.loadSlot(1) || newSlot();
       S.lexicon = S.lexicon || {}; S.seen = S.seen || {}; S.pots = S.pots || {}; S.introDone = true;
       if (qs) {

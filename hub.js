@@ -94,7 +94,7 @@
         const s = load(), keep = { settings: s.settings, unlocked: s.unlocked };
         if (keep.settings) { delete keep.settings.unlockAll; delete keep.settings.contentUnlocked; }
         save(keep);
-        [KEY + '.realSave', 'aviHub.play', 'rome.warmRecent'].forEach((k) => localStorage.removeItem(k));
+        [KEY + '.realSave', 'aviHub.play', 'rome.warmRecent', 'greece.fallback', 'egyptSave'].forEach((k) => localStorage.removeItem(k));
         return;
       }
       Hub.update((s) => {
@@ -254,6 +254,17 @@
       window.dispatchEvent(new CustomEvent('hub:break', { detail: { on: false } }));
     });
   }
+  // One-time fresh start on every device (Julian, Dec 23): the first time a device loads this version, whatever was
+  // played or tested on it before Christmas is cleared and tester mode ends. The sign-in and parent settings stay.
+  // It runs once per device and never again, so Avi's own progress is safe. Do not change FRESH_ID after Christmas.
+  const FRESH = 'aviHub.fresh', FRESH_ID = '2026-12-24';
+  try {
+    if (localStorage.getItem(FRESH) !== FRESH_ID) {
+      if (localStorage.getItem(KEY)) Hub.resetProgress('all');
+      localStorage.setItem(FRESH, FRESH_ID);
+    }
+  } catch (e) { /* storage blocked: nothing saved, nothing to clear */ }
+
   Hub.showBreak = showBreak;
   setInterval(breakTick, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { const p = JSON.parse(localStorage.getItem(PLAY)) || {}; if (p.last && Date.now() - p.last > 5 * 60 * 1000) localStorage.setItem(PLAY, JSON.stringify({ secs: 0, last: Date.now() })); } catch (e) {} } });
