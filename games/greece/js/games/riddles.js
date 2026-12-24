@@ -50,7 +50,7 @@
     start(host, ctx) {
       const list = shuffle(POOL[ctx.round]).slice(0, 5);
       const wrap = document.createElement('div'); wrap.className = 'mg-center';
-      wrap.innerHTML = '<style>.rid-q{width:900px;background:rgba(20,24,43,.94);border:3px solid #c8763a;border-radius:18px;padding:26px 32px;font:400 30px/1.4 Literata,Georgia,serif;text-align:center}.rid-a{display:flex;gap:18px}.rid-a .btn{min-width:240px;min-height:80px;font-size:24px;white-space:normal}.rid-a .btn.wrong{opacity:.4}.rid-a .btn.right{background:#2a8a4a;border-color:#2a8a4a}.rid-top{display:flex;align-items:center;gap:18px}.rid-top .char .ph-body{width:120px;height:120px}.rid-top .char .ph-body span{font-size:64px}.rid-top .char img{max-height:160px}.rid-top .ph-name{display:none}</style>' +
+      wrap.innerHTML = '<style>.rid-q{width:900px;background:rgba(20,24,43,.94);border:3px solid #c8763a;border-radius:18px;padding:26px 32px;font:400 30px/1.4 Literata,Georgia,serif;text-align:center}.rid-a{display:flex;gap:18px}.rid-a .btn{min-width:240px;min-height:80px;font-size:24px;white-space:normal}.rid-a .btn.wrong{opacity:.4}.rid-a .btn.right{background:#2a8a4a;border-color:#2a8a4a}.rid-top{display:flex;align-items:center;gap:18px}.rid-top .char .ph-body{width:160px;height:160px}.rid-top .char .ph-body span{font-size:64px}.rid-top .char img{max-height:215px}.rid-top .ph-name{display:none}</style>' +
         '<div class="rid-top"><div class="who"></div><div class="mg-msg" id="ridMsg"></div></div><div class="rid-q" id="ridQ"></div><div class="rid-a" id="ridA"></div>';
       host.append(wrap);
       wrap.querySelector('.who').append(ctx.art.char('sphinx'));
